@@ -1,0 +1,81 @@
+### 1. Get BASIC authentication
+### Admin token: Authorization: Basic YWRtaW46QWRtaW4xMjM=
+GET http://localhost/openmrs/ws/rest/v1/session
+Content-Type: application/json
+###
+
+### 2. Get identifiersource UUID: retreive from list the first uuid
+GET http://localhost/openmrs/ws/rest/v1/idgen/identifiersource?v=full
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 3. Apply uuid from previous Get between identifiersource and identifier
+POST http://localhost/openmrs/ws/rest/v1/idgen/identifiersource/8549f706-7e85-4c1d-9424-217d50a2988b/identifier
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+{}
+###
+
+### 4. Get patientidentifiertype UUID: retreive "OpenMRS ID" uuid
+GET http://localhost/openmrs/ws/rest/v1/patientidentifiertype?v=default
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 5. Get location UUID: retreive any location uuid from list, e.g. "Community Outreach" uuid
+GET http://localhost/openmrs/ws/rest/v1/location?v=default
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 6. Create Patient
+### use "identifier", "identifierType" and "location" from steps 3, 4, 5
+POST http://localhost/openmrs/ws/rest/v1/patient
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+{
+   "identifiers":[
+      {
+         "identifier":"10001RC",
+         "identifierType":"05a29f94-c0ed-11e2-94be-8c13b969e334",
+         "location":"1ce1b7d4-c865-4178-82b0-5932e51503d6",
+         "preferred":true
+      }
+   ],
+   "person":{
+      "gender":"M",
+      "age":59,
+      "birthdate":"1970-01-01T00:00:00.000+0100",
+      "birthdateEstimated":false,
+      "dead":false,
+      "deathDate":null,
+      "causeOfDeath":null,
+      "names":[
+         {
+            "givenName":"Wulf",
+            "familyName":"Darman"
+         }
+      ],
+      "addresses": [
+        {
+        "address1": "53, North Street",
+        "cityVillage": "New York",
+        "country": "USA",
+        "postalCode": "56007"
+        }
+      ]
+    }
+}
+###
+
+### 7. Verify created patient by name
+GET http://localhost/openmrs/ws/rest/v1/patient?q=Wulf
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 8. Verify created patient by uuid
+GET http://localhost/openmrs/ws/rest/v1/patient/0304c555-76b6-49a8-a7b2-d9afff546d69
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
