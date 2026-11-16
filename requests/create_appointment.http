@@ -68,7 +68,6 @@ Authorization: Basic YWRtaW46QWRtaW4xMjM=
 
 {
   "appointmentKind": "Scheduled",
-  "status": "",
   "patientUuid": "{{patientUuid}}",
   "serviceUuid": "{{serviceUuid}}",
   "locationUuid": "{{locationUuid}}",
@@ -79,7 +78,6 @@ Authorization: Basic YWRtaW46QWRtaW4xMjM=
   ],
   "startDateTime": "{{startDateTime}}",
   "endDateTime": "{{endDateTime}}",
-  "dateAppointmentScheduled": "{{dateAppointmentScheduled}}",
   "comments": ""
 }
 ###
@@ -103,6 +101,7 @@ Authorization: Basic YWRtaW46QWRtaW4xMjM=
 
 {
   "patientUuid": "{{patientUuid}}",
-  "startDate": "{{searchStartDate}}"
+  "startDate": "{{searchStartDate}}",
+  "endDate": "{{searchEndDate}}"
 }
 ###
