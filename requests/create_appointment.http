@@ -1,0 +1,108 @@
+### 1. Get BASIC authentication
+### Expected: HTTP 200, authenticated = true
+GET http://localhost/openmrs/ws/rest/v1/session
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 2. Get existing Patient by UUID
+### Use patientUuid from previously created Patient
+### Expected: HTTP 200, patient.uuid = patientUuid
+GET http://localhost/openmrs/ws/rest/v1/patient/{{patientUuid}}
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 3. Get Appointment Services
+### Retrieve "General Medicine service" uuid from the list
+### Use service.uuid, NOT service.speciality.uuid
+GET http://localhost/openmrs/ws/rest/v1/appointmentService/all/default
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 4. Get Appointment Locations
+### Retrieve "Outpatient Clinic" uuid from the list
+GET http://localhost/openmrs/ws/rest/v1/location?tag=Appointment+Location
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 5. Get Providers
+### Retrieve an available Provider uuid from the list
+GET http://localhost/openmrs/ws/rest/v1/provider
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 6. Check Appointment Conflicts
+### Use patientUuid from step 2
+### Use serviceUuid from step 3
+### Use locationUuid from step 4
+### Use providerUuid from step 5
+### Set future startDateTime and endDateTime
+### Expected: HTTP 204 No Content if no conflicts
+POST http://localhost/openmrs/ws/rest/v1/appointments/conflicts
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+{
+  "patientUuid": "{{patientUuid}}",
+  "serviceUuid": "{{serviceUuid}}",
+  "locationUuid": "{{locationUuid}}",
+  "providers": [
+    {
+      "uuid": "{{providerUuid}}"
+    }
+  ],
+  "startDateTime": "{{startDateTime}}",
+  "endDateTime": "{{endDateTime}}",
+  "appointmentKind": "Scheduled"
+}
+###
+
+### 7. Create Appointment
+### Use the same UUIDs and dates as in step 6
+### Expected: HTTP 200, status = Scheduled
+### Retrieve appointmentUuid from response.uuid
+POST http://localhost/openmrs/ws/rest/v1/appointment
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+{
+  "appointmentKind": "Scheduled",
+  "status": "",
+  "patientUuid": "{{patientUuid}}",
+  "serviceUuid": "{{serviceUuid}}",
+  "locationUuid": "{{locationUuid}}",
+  "providers": [
+    {
+      "uuid": "{{providerUuid}}"
+    }
+  ],
+  "startDateTime": "{{startDateTime}}",
+  "endDateTime": "{{endDateTime}}",
+  "dateAppointmentScheduled": "{{dateAppointmentScheduled}}",
+  "comments": ""
+}
+###
+
+### 8. Verify created Appointment by UUID
+### Use appointmentUuid returned in step 7
+### Expected: HTTP 200, status = Scheduled
+### Verify patient, service, location, provider and dates
+GET http://localhost/openmrs/ws/rest/v1/appointment/{{appointmentUuid}}
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 9. Verify created Appointment in search results
+### Use a date range that includes the created Appointment
+### Expected: HTTP 200, appointmentUuid is present in results
+### Use the search body supported by your OpenMRS instance
+POST http://localhost/openmrs/ws/rest/v1/appointments/search
+Content-Type: application/json
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+{
+  "patientUuid": "{{patientUuid}}",
+  "startDate": "{{searchStartDate}}"
+}
+###
