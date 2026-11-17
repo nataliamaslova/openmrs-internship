@@ -114,7 +114,7 @@ Content-Type: application/json
 
 ### 3. Замер · создать запись на приём
 # 200, статус Scheduled. Скопируй uuid в appointmentUuid и запиши время ответа.
-POST {{api}}/appointments
+POST {{api}}/appointment
 Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
 Accept: application/json
 Content-Type: application/json
