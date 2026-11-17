@@ -1,0 +1,66 @@
+
+ // 01 - Get Patient UUID
+GET http://localhost/openmrs/ws/rest/v1/patient?q=Wulf
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+###
+
+// 02 - Get Visit Types
+GET http://localhost/openmrs/ws/rest/v1/visittype?v=default
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+###
+
+
+// 03 - Create Visit
+POST http://localhost/openmrs/ws/rest/v1/visit
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "3441fa27-9da4-4f51-b99d-045b5e5a3107",
+  "visitType": "7b0f5697-27e3-40c4-8bae-f4049abfb4ed",
+  "location": "1ce1b7d4-c865-4178-82b0-5932e51503d6",
+  "startDatetime": "2026-11-15T12:00:00.000Z"
+}
+
+###
+
+// 04 - Get Visit by UUID
+GET http://localhost/openmrs/ws/rest/v1/visit/f75cf799-f06f-4513-876d-f3cb08167494?v=full
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+###
+
+// 05 - Get Visits List
+GET http://localhost/openmrs/ws/rest/v1/visit?v=default
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+###
+
+// 06 - End Visit
+POST http://localhost/openmrs/ws/rest/v1/visit/f75cf799-f06f-4513-876d-f3cb08167494
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "stopDatetime": "2026-11-15T13:00:00.000Z"
+}
+
+###
+
+// 07 - Verify Ended Visit
+GET http://localhost/openmrs/ws/rest/v1/visit/f75cf799-f06f-4513-876d-f3cb08167494?v=full
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+###
+
+// 08 - Delete Visit
+DELETE http://localhost/openmrs/ws/rest/v1/visit/f75cf799-f06f-4513-876d-f3cb08167494
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+
+###
+
+// 09 - Verify Deleted Visit
+GET http://localhost/openmrs/ws/rest/v1/visit/f75cf799-f06f-4513-876d-f3cb08167494?v=full
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
