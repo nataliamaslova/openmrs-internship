@@ -46,7 +46,7 @@
 @visitUuid = ВСТАВЬ_UUID
 
 # Номер пациента, который выдал генератор. По нему можно найти карточку в интерфейсе.
-@patientIdentifier = ВСТАВЬ_UUID
+@patientIdentifier = ВСТАВЬ_ID
 
 # Внутренний UUID карточки пациента. Берём из ответа POST /patient.
 @patientUuid = ВСТАВЬ_UUID
