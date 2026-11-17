@@ -1,0 +1,123 @@
+# E-03. Базовая проверка ввода и сохранности данных
+# В IDEA выбераем окружение local. Запускаем запросы по одному сверху вниз.
+# Перед прогоном заменяем missingQuery на уникальную строку из латинских букв и цифр.
+
+@api = http://127.0.0.1:8080/openmrs/ws/rest/v1
+@identifierSourceUuid = ВСТАВЬ_UUID
+@identifierTypeUuid = ВСТАВЬ_UUID
+@locationUuid = ВСТАВЬ_UUID
+@controlPatientId = ВСТАВЬ_ID
+@controlPatientUuid = ВСТАВЬ_UUID
+@rejectedPatientId = ВСТАВЬ_ID
+@missingQuery = QANoResults20261117001
+
+### Перед выдачей ID. Найти генератор OpenMRS ID
+# 200. В results найди Generator for OpenMRS ID.
+# UUID генератора вставь в identifierSourceUuid, а identifierType.uuid — в identifierTypeUuid.
+GET {{api}}/idgen/identifiersource?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед созданием пациента. Получить новый OpenMRS ID
+# 201. Скопируй identifier из ответа в controlPatientId.
+POST {{api}}/idgen/identifiersource/{{identifierSourceUuid}}/identifier
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{}
+
+### Перед созданием пациента. Найти локацию для пациента
+# 200. Найди Outpatient Clinic или согласованную тестовую локацию. Скопируй uuid в locationUuid.
+GET {{api}}/location?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 1. Создать контрольного пациента
+# 201. Скопируй uuid из ответа в controlPatientUuid.
+POST {{api}}/patient
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "identifiers": [
+    {
+      "identifier": "{{controlPatientId}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ],
+  "person": {
+    "gender": "M",
+    "birthdate": "1990-01-01",
+    "names": [
+      {
+        "givenName": "Synthetic",
+        "familyName": "QA Input Control"
+      }
+    ]
+  }
+}
+
+### 2. Прочитать контрольную карточку до проверки
+# 200. Зафиксируй uuid, имя, дату рождения и OpenMRS ID. Они пригодятся в шаге 7.
+GET {{api}}/patient/{{controlPatientUuid}}?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 3. Поиск пациента по строке без совпадений
+# 200 и пустой results.
+GET {{api}}/patient?q={{missingQuery}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 4. Выдать новый OpenMRS ID для проверки даты
+# 201. Скопируй identifier из ответа в rejectedPatientId.
+POST {{api}}/idgen/identifiersource/{{identifierSourceUuid}}/identifier
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{}
+
+### 5. Отправить регистрацию с неверным форматом даты рождения
+# 400. В ответе ошибка преобразования даты рождения (birthdate).
+POST {{api}}/patient
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "identifiers": [
+    {
+      "identifier": "{{rejectedPatientId}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ],
+  "person": {
+    "gender": "M",
+    "birthdate": "not-a-date",
+    "names": [
+      {
+        "givenName": "Synthetic",
+        "familyName": "QA Invalid Date"
+      }
+    ]
+  }
+}
+
+### 6. Проверить, что после отказа карточка не появилась
+# 200 и пустой results.
+GET {{api}}/patient?q={{rejectedPatientId}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 7. Проверить, что контрольная карточка не изменилась
+# 200. UUID, имя, дата рождения и OpenMRS ID совпадают с шагом 2.
+GET {{api}}/patient/{{controlPatientUuid}}?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
