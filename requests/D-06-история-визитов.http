@@ -1,0 +1,214 @@
+# D-06. Закрытый визит и результаты доступны в истории
+# Выполняем запросы сверху вниз. UUID из ответов подставляем вручную в переменные вверху файла.
+# В IDEA выберем окружение local. Значения ВСТАВЬ_ID и ВСТАВЬ_UUID заменяем вручную по подсказкам возле запросов.
+# Время клинической записи должно быть между началом и окончанием визита.
+
+# Базовый адрес REST API твоего локального OpenMRS.
+@api = http://127.0.0.1:8080/openmrs/ws/rest/v1
+
+# UUID генератора, у которого запрашиваем новый номер пациента.
+@identifierSourceUuid = 8549f706-7e85-4c1d-9424-217d50a2988b
+
+# UUID типа номера «OpenMRS ID». Указываем его при создании пациента.
+@identifierTypeUuid = 05a29f94-c0ed-11e2-94be-8c13b969e334
+
+# UUID места проведения визита — Outpatient Clinic.
+@locationUuid = 44c3efb0-2583-4c80-a79e-1f756a03c0a1
+
+# UUID медработника, которого указываем в записи измерений.
+@providerUuid = 705f5791-07a7-44b8-932f-a81f3526fc98
+
+# UUID роли этого медработника в конкретной клинической записи.
+@encounterRoleUuid = 240b26f9-dd88-4172-823d-4a8bfeb7841f
+
+# Время записи измерений — 10:15 UTC.
+@encounterTime = 2026-11-14T10:15:00.000Z
+
+# UUID типа клинической записи «Vitals» — запись показателей пациента.
+@vitalsTypeUuid = 67a71486-1a54-468f-ac3e-7091a9a79584
+
+# UUID показателя «Вес в килограммах» в справочнике OpenMRS.
+@weightConceptUuid = 5089AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+# UUID показателя «Рост в сантиметрах» в справочнике OpenMRS.
+@heightConceptUuid = 5090AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+# UUID типа визита «Facility Visit» — визит в медучреждение.
+@visitTypeUuid = 7b0f5697-27e3-40c4-8bae-f4049abfb4ed
+
+# Время начала визита — 10:00 UTC.
+@visitStart = 2026-11-14T10:00:00.000Z
+
+# Время окончания визита — 10:30 UTC.
+@visitEnd = 2026-11-14T10:30:00.000Z
+
+# UUID конкретного визита. Берём из ответа POST /visit.
+@visitUuid = ВСТАВЬ_UUID
+
+# Номер пациента, который выдал генератор. По нему можно найти карточку в интерфейсе.
+@patientIdentifier = ВСТАВЬ_UUID
+
+# Внутренний UUID карточки пациента. Берём из ответа POST /patient.
+@patientUuid = ВСТАВЬ_UUID
+
+# UUID конкретной записи с весом и ростом. Берём из ответа POST /encounter.
+@encounterUuid = ВСТАВЬ_UUID
+
+### Перед выдачей ID. Найти генератор OpenMRS ID
+# 200. В results найди Generator for OpenMRS ID и скопируй его uuid в identifierSourceUuid.
+GET {{api}}/idgen/identifiersource?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед созданием пациента. Получить новый OpenMRS ID
+# 201. Скопируй identifier из ответа в patientIdentifier.
+POST {{api}}/idgen/identifiersource/{{identifierSourceUuid}}/identifier
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{}
+
+### Перед созданием пациента. Найти тип идентификатора OpenMRS ID
+# 200. В results найди OpenMRS ID и скопируй его uuid в identifierTypeUuid. UUID должен совпасть с identifierType.uuid генератора, если это поле есть в ответе.
+GET {{api}}/patientidentifiertype?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед созданием пациента. Найти локацию для пациента
+# 200. Найди Outpatient Clinic или согласованную тестовую локацию. Скопируй uuid в locationUuid. Для встречи используй локацию, где доступна выбранная услуга.
+GET {{api}}/location?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 1. Создать пациента
+# 201. Скопируй uuid из ответа в patientUuid.
+POST {{api}}/patient
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "identifiers": [
+    {
+      "identifier": "{{patientIdentifier}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ],
+  "person": {
+    "gender": "M",
+    "birthdate": "1990-01-01",
+    "names": [
+      {
+        "givenName": "Synthetic",
+        "familyName": "QA Visit History"
+      }
+    ]
+  }
+}
+
+### Перед открытием визита. Найти тип визита Facility Visit
+# 200. В results найди Facility Visit и скопируй uuid в visitTypeUuid.
+GET {{api}}/visittype?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 2. Открыть визит для пациента
+# 201. Скопируй uuid в visitUuid. Проверь stopDatetime=null.
+POST {{api}}/visit
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visitType": "{{visitTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "startDatetime": "{{visitStart}}"
+}
+
+### Перед сохранением результатов. Найти тип клинической записи Vitals
+# 200. В results найди Vitals и скопируй uuid в vitalsTypeUuid.
+GET {{api}}/encountertype?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед сохранением результатов. Найти роль исполнителя Clinician
+# 200. В results найди Clinician и скопируй uuid в encounterRoleUuid.
+GET {{api}}/encounterrole?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед сохранением результатов. Найти исполнителя на стенде
+# 200. Выбери тестового исполнителя и скопируй uuid в providerUuid. Для встречи подойдёт исполнитель, доступный для выбранной услуги.
+GET {{api}}/provider?v=ref
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед сохранением результатов. Проверить справочное поле веса
+# 200. Код CIEL 5089. Сверь Weight (kg), тип Numeric и скопируй uuid в weightConceptUuid.
+GET {{api}}/concept/5089AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?v=custom:(uuid,display,datatype:(name))
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед сохранением результатов. Проверить справочное поле роста
+# 200. Код CIEL 5090. Сверь Height (cm), тип Numeric и скопируй uuid в heightConceptUuid.
+GET {{api}}/concept/5090AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?v=custom:(uuid,display,datatype:(name))
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 3. Сохранить клиническую запись с двумя наблюдениями
+# 201. Скопируй uuid в encounterUuid. Проверь связь записи с визитом.
+POST {{api}}/encounter
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visit": "{{visitUuid}}",
+  "encounterType": "{{vitalsTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "encounterDatetime": "{{encounterTime}}",
+  "encounterProviders": [
+    {
+      "provider": "{{providerUuid}}",
+      "encounterRole": "{{encounterRoleUuid}}"
+    }
+  ],
+  "obs": [
+    {
+      "concept": "{{weightConceptUuid}}",
+      "value": 70
+    },
+    {
+      "concept": "{{heightConceptUuid}}",
+      "value": 172
+    }
+  ]
+}
+
+### 4. Закрыть визит
+# 200. Сверь stopDatetime с visitEnd.
+POST {{api}}/visit/{{visitUuid}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "stopDatetime": "{{visitEnd}}"
+}
+
+### 5. Найти закрытый визит в истории пациента
+# 200. В results найди visitUuid, сверяй stopDatetime и наличие encounterUuid в encounters.
+GET {{api}}/visit?patient={{patientUuid}}&includeInactive=true&v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 6. Прочитать клиническую запись
+# 200. В obs проверь вес 70 кг и рост 172 см.
+GET {{api}}/encounter/{{encounterUuid}}?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json

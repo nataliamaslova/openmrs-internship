@@ -1,0 +1,215 @@
+# D-09. Сохранение текста врачебной заметки
+# В IDEA выбераем Run with: local. Запускаем запросы по одному.
+# В одном тестовом визите создаём две записи Visit Note и перечитываем текст каждой.
+# 1–2 — создать пациента и открыть визит. 3–5 — короткая заметка. 6–8 — длинная заметка.
+# longNote уже содержит 2048 символов, включая начало QA-D09-BEGIN- и конец -QA-D09-END.
+
+@api = http://127.0.0.1:8080/openmrs/ws/rest/v1
+@identifierSourceUuid = 8549f706-7e85-4c1d-9424-217d50a2988b
+@identifierTypeUuid = 05a29f94-c0ed-11e2-94be-8c13b969e334
+@locationUuid = 44c3efb0-2583-4c80-a79e-1f756a03c0a1
+@visitTypeUuid = 7b0f5697-27e3-40c4-8bae-f4049abfb4ed
+@visitStart = 2026-11-14T10:00:00.000Z
+@visitEnd = 2026-11-14T10:30:00.000Z
+@visitUuid = 06499775-f5ae-4a81-a7dd-06dd3654eef7
+@providerUuid = 705f5791-07a7-44b8-932f-a81f3526fc98
+@encounterRoleUuid = 240b26f9-dd88-4172-823d-4a8bfeb7841f
+@encounterTime = 2026-11-14T10:15:00.000Z
+@patientIdentifier = 100027E
+@patientUuid = 1aa47723-ef52-4039-9b0d-72c9158860b4
+@visitNoteTypeUuid = d7151f82-c1f3-4152-a605-2f9ea7414a79
+@noteConceptUuid = 162169AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+@longEncounterTime = 2026-11-14T10:20:00.000Z
+@shortEncounterUuid = 966cf581-e6a7-4252-ba42-c327fdbaa86e
+@longEncounterUuid = f924336b-baa0-4958-b235-1901a8f18e18
+@shortObsUuid = 0ec55634-1700-4199-b6d6-47d12d012203
+@longObsUuid = 68e57832-cc69-474b-9bc7-1ef4e3ce66d3
+@longNote = QA-D09-BEGIN-0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF01234567-QA-D09-END
+
+### Перед выдачей ID. Найти генератор OpenMRS ID
+# 200. В results найди Generator for OpenMRS ID.
+# Верхний uuid вставь в identifierSourceUuid, вложенный identifierType.uuid — в identifierTypeUuid.
+GET {{api}}/idgen/identifiersource?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед созданием пациента. Получить новый OpenMRS ID
+# 201. Скопируй identifier из ответа в patientIdentifier.
+POST {{api}}/idgen/identifiersource/{{identifierSourceUuid}}/identifier
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{}
+
+
+### Перед созданием пациента. Найти локацию для пациента
+# 200. Найди Outpatient Clinic и скопируй её uuid в locationUuid.
+GET {{api}}/location?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 1. Создать пациента
+# 201. Скопируй uuid из ответа в patientUuid.
+POST {{api}}/patient
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "identifiers": [
+    {
+      "identifier": "{{patientIdentifier}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ],
+  "person": {
+    "gender": "M",
+    "birthdate": "1990-01-01",
+    "names": [
+      {
+        "givenName": "Synthetic",
+        "familyName": "QA Visit Note"
+      }
+    ]
+  }
+}
+
+### Перед открытием визита. Найти тип визита Facility Visit
+# 200. В results найди Facility Visit и скопируй uuid в visitTypeUuid.
+GET {{api}}/visittype?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 2. Открыть визит
+# 201. Скопируй uuid в visitUuid. Проверь stopDatetime=null.
+POST {{api}}/visit
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visitType": "{{visitTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "startDatetime": "{{visitStart}}"
+}
+
+### Перед сохранением результатов. Найти тип клинической записи Visit Note
+# 200. В results найди Visit Note и скопируй uuid в visitNoteTypeUuid.
+GET {{api}}/encountertype?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед сохранением результатов. Найти роль исполнителя Clinician
+# 200. В results найди Clinician и скопируй uuid в encounterRoleUuid.
+GET {{api}}/encounterrole?v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед сохранением результатов. Найти исполнителя на стенде
+# 200. Выбери тестового медработника и скопируй его uuid в providerUuid.
+GET {{api}}/provider?v=ref
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед сохранением результатов. Проверить текстовое поле врачебной заметки
+# 200. Сверь display = Text of encounter note и datatype.name = Text. UUID уже указан в noteConceptUuid.
+GET {{api}}/concept/{{noteConceptUuid}}?v=custom:(uuid,display,datatype:(name))
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 3. Сохранить заметку со спецсимволами и переносом строки
+### 3. Сохранить клиническую запись типа Visit Note с одним текстовым наблюдением
+# 201. Скопируй uuid в shortEncounterUuid.
+POST {{api}}/encounter
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visit": "{{visitUuid}}",
+  "encounterType": "{{visitNoteTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "encounterDatetime": "{{encounterTime}}",
+  "encounterProviders": [
+    {
+      "provider": "{{providerUuid}}",
+      "encounterRole": "{{encounterRoleUuid}}"
+    }
+  ],
+  "obs": [
+    {
+      "concept": "{{noteConceptUuid}}",
+      "value": "Пример: Français, O’Connor, \"цитата\".\nВторая строка."
+    }
+  ]
+}
+
+### 4. Найти текстовое наблюдение в первой записи
+# 200. Сверь visit.uuid с visitUuid. В obs найди запись с нужным concept.uuid.
+# Скопируй uuid этого наблюдения в shortObsUuid.
+GET {{api}}/encounter/{{shortEncounterUuid}}?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 5. Перечитать первую заметку
+# 200. В value должны сохраниться кириллица, Français, O’Connor, кавычки и перенос строки.
+# В сыром JSON перенос показан как \n, а кавычки внутри текста как \".
+GET {{api}}/obs/{{shortObsUuid}}?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 6. Сохранить заметку длиной 2048 символов
+# 201. Скопируй uuid в longEncounterUuid.
+POST {{api}}/encounter
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visit": "{{visitUuid}}",
+  "encounterType": "{{visitNoteTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "encounterDatetime": "{{longEncounterTime}}",
+  "encounterProviders": [
+    {
+      "provider": "{{providerUuid}}",
+      "encounterRole": "{{encounterRoleUuid}}"
+    }
+  ],
+  "obs": [
+    {
+      "concept": "{{noteConceptUuid}}",
+      "value": "{{longNote}}"
+    }
+  ]
+}
+
+### 7. Найти текстовое наблюдение во второй записи
+# 200. Сверь visit.uuid с visitUuid. В obs найди запись с нужным concept.uuid.
+# Скопируй uuid этого наблюдения в longObsUuid.
+GET {{api}}/encounter/{{longEncounterUuid}}?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 8. Перечитать длинную заметку
+# 200. Сверь value с longNote целиком. Начало и конец помогают быстро заметить обрезку.
+GET {{api}}/obs/{{longObsUuid}}?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 9. Закрыть визит
+# 200. Сверь stopDatetime с visitEnd.
+POST {{api}}/visit/{{visitUuid}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "stopDatetime": "{{visitEnd}}"
+}
