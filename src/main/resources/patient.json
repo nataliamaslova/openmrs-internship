@@ -1,0 +1,33 @@
+{
+  "identifiers":[
+    {
+      "identifier":"10001T9",
+      "identifierType":"05a29f94-c0ed-11e2-94be-8c13b969e334",
+      "location":"1ce1b7d4-c865-4178-82b0-5932e51503d6",
+      "preferred":true
+    }
+  ],
+  "person":{
+    "gender":"F",
+    "age":25,
+    "birthdate":"1970-01-01T00:00:00.000+0100",
+    "birthdateEstimated":false,
+    "dead":false,
+    "deathDate":null,
+    "causeOfDeath":null,
+    "names":[
+      {
+        "givenName":"Linda",
+        "familyName":"Mayson"
+      }
+    ],
+    "addresses": [
+      {
+        "address1": "80, Lane Street",
+        "cityVillage": "Montreal",
+        "country": "Canada",
+        "postalCode": "32003"
+      }
+    ]
+  }
+}
