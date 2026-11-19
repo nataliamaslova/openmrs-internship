@@ -3,6 +3,7 @@ package org.openmrs.testing.api.requests.skeleton;
 public enum Endpoint {
 
     PATIENT("/patient"),
+    PERSON("/person"),
     GENERATE_IDENTIFIER("/idgen/identifiersource/{sourceUuid}/identifier"),
     IDENTIFIER_SOURCES("/idgen/identifiersource"),
     PATIENT_IDENTIFIER_TYPES("/patientidentifiertype"),

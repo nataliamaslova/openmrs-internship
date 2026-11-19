@@ -5,13 +5,13 @@ import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import org.openmrs.testing.api.requests.skeleton.Endpoint;
 import org.openmrs.testing.api.requests.skeleton.HttpRequest;
-import org.openmrs.testing.api.requests.skeleton.interfaces.CreateReadEndpointInterface;
+import org.openmrs.testing.api.requests.skeleton.interfaces.CrudEndpointInterface;
 
 import java.util.Map;
 
-public class CreateReadRequester extends HttpRequest implements CreateReadEndpointInterface {
+public class CrudRequester extends HttpRequest implements CrudEndpointInterface {
 
-    public CreateReadRequester(
+    public CrudRequester(
             RequestSpecification requestSpecification,
             Endpoint endpoint,
             ResponseSpecification responseSpecification
@@ -41,6 +41,33 @@ public class CreateReadRequester extends HttpRequest implements CreateReadEndpoi
                 .queryParams(queryParameters)
                 .when()
                 .get(endpoint.getUrl() + "/{uuid}")
+                .then()
+                .spec(responseSpecification);
+    }
+
+    @Override
+    public ValidatableResponse update(String uuid, Object model) {
+        return newRequest()
+                .pathParam("uuid", uuid)
+                .body(model)
+                .when()
+                .post(endpoint.getUrl() + "/{uuid}")
+                .then()
+                .spec(responseSpecification);
+    }
+
+    @Override
+    public ValidatableResponse delete(String uuid) {
+        return delete(uuid, Map.of());
+    }
+
+    @Override
+    public ValidatableResponse delete(String uuid, Map<String, ?> queryParameters) {
+        return newRequest()
+                .pathParam("uuid", uuid)
+                .queryParams(queryParameters)
+                .when()
+                .delete(endpoint.getUrl() + "/{uuid}")
                 .then()
                 .spec(responseSpecification);
     }

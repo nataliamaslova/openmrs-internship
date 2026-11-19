@@ -6,12 +6,13 @@ import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_request.PersonRequest;
+import org.openmrs.testing.api.models.patient_request.PersonUpdateRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.reference.IdentifierSourceResponse;
 import org.openmrs.testing.api.models.reference.ReferenceItemResponse;
 import org.openmrs.testing.api.requests.skeleton.Endpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
-import org.openmrs.testing.api.requests.skeleton.requesters.CreateReadRequester;
+import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
@@ -69,17 +70,34 @@ public class PatientSteps {
     }
 
     public PatientResponse createPatient(PatientRequest patient) {
-        return new CreateReadRequester(requestSpecification,
+        return new CrudRequester(requestSpecification,
                 Endpoint.PATIENT, ResponseSpecs.entityWasCreated())
                 .create(patient)
                 .extract().as(PatientResponse.class);
     }
 
     public PatientResponse getPatient(String patientUuid) {
-        return new CreateReadRequester(requestSpecification,
+        return new CrudRequester(requestSpecification,
                 Endpoint.PATIENT, ResponseSpecs.requestReturnsOK())
                 .get(patientUuid, Map.of("v", "full"))
                 .extract().as(PatientResponse.class);
+    }
+
+    public PatientResponse updatePatient(String patientUuid, PersonUpdateRequest personUpdate) {
+        PatientResponse patient = getPatient(patientUuid);
+
+        new CrudRequester(requestSpecification,
+                Endpoint.PERSON, ResponseSpecs.requestReturnsOK())
+                .update(patient.getPerson().getUuid(), personUpdate);
+
+        return getPatient(patientUuid);
+    }
+
+    /** Архивирует карточку пациента через DELETE. */
+    public void deletePatient(String patientUuid, String reason) {
+        new CrudRequester(requestSpecification,
+                Endpoint.PATIENT, ResponseSpecs.requestReturnsNoContent())
+                .delete(patientUuid, Map.of("reason", reason));
     }
 
     public List<String> findPatientUuids(String query) {

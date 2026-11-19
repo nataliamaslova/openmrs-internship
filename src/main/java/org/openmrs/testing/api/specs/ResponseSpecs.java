@@ -23,4 +23,10 @@ public final class ResponseSpecs {
                 .expectContentType(ContentType.JSON)
                 .build();
     }
+
+    public static ResponseSpecification requestReturnsNoContent() {
+        return new ResponseSpecBuilder()
+                .expectStatusCode(HttpStatus.SC_NO_CONTENT)
+                .build();
+    }
 }

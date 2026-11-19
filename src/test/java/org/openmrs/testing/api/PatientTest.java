@@ -7,6 +7,7 @@ import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_request.PersonRequest;
+import org.openmrs.testing.api.models.patient_request.PersonUpdateRequest;
 import org.openmrs.testing.api.models.patient_response.IdentifierResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.patient_response.PersonResponse;
@@ -69,5 +70,44 @@ public class PatientTest extends BaseApiTest {
                         expectedName.getGivenName() + " " + expectedName.getFamilyName()))
                 .as("Поиск по имени возвращает созданного пациента")
                 .contains(createdPatient.getUuid());
+    }
+
+    @Test
+    @DisplayName("Данные пациента обновляются, карточка архивируется через DELETE")
+    public void updateAndArchivePatientTest() {
+        PatientSteps patientSteps = new PatientSteps(requestSpecification);
+        PatientRequest patientRequest = patientSteps.prepareNewPatient();
+        PatientResponse createdPatient = patientSteps.createPatient(patientRequest);
+        String patientUuid = createdPatient.getUuid();
+        assertThat(patientUuid).as("UUID созданного пациента").isNotBlank();
+
+        PersonUpdateRequest personUpdate = PersonUpdateRequest.builder()
+                .gender("M")
+                .birthdate("1991-02-03")
+                .build();
+        String patientIdentifier = patientRequest.getIdentifiers().getFirst().getIdentifier();
+
+        try {
+            PatientResponse updatedPatient = patientSteps.updatePatient(patientUuid, personUpdate);
+            softy.assertThat(updatedPatient.getUuid()).isEqualTo(patientUuid);
+            softy.assertThat(updatedPatient.isVoided()).isFalse();
+            softy.assertThat(updatedPatient.getPerson().getGender()).isEqualTo(personUpdate.getGender());
+            softy.assertThat(updatedPatient.getPerson().getBirthdate()).startsWith(personUpdate.getBirthdate());
+            softy.assertThat(updatedPatient.getPerson().getPreferredName().getFamilyName())
+                    .isEqualTo(patientRequest.getPerson().getNames().getFirst().getFamilyName());
+            softy.assertThat(updatedPatient.getPerson().getPreferredAddress().getAddress1())
+                    .isEqualTo(patientRequest.getPerson().getAddresses().getFirst().getAddress1());
+            softy.assertThat(updatedPatient.getIdentifiers())
+                    .extracting(IdentifierResponse::getIdentifier)
+                    .contains(patientIdentifier);
+        } finally {
+            patientSteps.deletePatient(patientUuid, "API CRUD test cleanup");
+        }
+
+        PatientResponse archivedPatient = patientSteps.getPatient(patientUuid);
+        softy.assertThat(archivedPatient.isVoided()).as("Карточка пациента архивирована").isTrue();
+        softy.assertThat(patientSteps.findPatientUuids(patientIdentifier))
+                .as("Архивированный пациент отсутствует в обычном поиске")
+                .doesNotContain(patientUuid);
     }
 }
