@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.openmrs.testing.api.models.BaseModel;
 
 import java.util.List;
 
@@ -13,7 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class PersonRequest {
+public class PersonRequest extends BaseModel {
     private String gender;
     private int age;
 //    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSZ") // for LocalDateTime
@@ -23,6 +24,6 @@ public class PersonRequest {
 //    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSZ") // for LocalDateTime
     private String deathDate;
     private String causeOfDeath;
-    private List<Name> names;
+    private List<NameRequest> names;
     private List<Address> addresses;
 }

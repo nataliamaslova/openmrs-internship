@@ -11,9 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class Identifier {
-    private String identifier;
-    private String identifierType;
-    private String location;
-    private boolean preferred;
+public class NameRequest {
+    private String givenName;
+    private String familyName;
 }

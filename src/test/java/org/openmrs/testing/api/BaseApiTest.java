@@ -14,7 +14,7 @@ import org.openmrs.testing.config.Config;
 import static io.restassured.RestAssured.given;
 
 public class BaseApiTest {
-    protected SoftAssertions softy;
+    protected SoftAssertions softly;
 
     @BeforeAll
     public static void setupApiTests() {
@@ -34,12 +34,12 @@ public class BaseApiTest {
 
     @BeforeEach
     public void beforeTest() {
-        softy = new SoftAssertions();
+        softly = new SoftAssertions();
     }
 
     @AfterEach
     public void afterTest() {
-        softy.assertAll();
+        softly.assertAll();
     }
 
 }
