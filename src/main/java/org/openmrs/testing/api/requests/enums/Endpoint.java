@@ -1,4 +1,4 @@
 package org.openmrs.testing.api.requests.enums;
 
-public class Endpoint {
+public interface Endpoint {
 }

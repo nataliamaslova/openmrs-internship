@@ -1,12 +1,13 @@
 package org.openmrs.testing.api.requests.interfaces;
 
+import io.restassured.response.ValidatableResponse;
 import org.openmrs.testing.api.models.BaseModel;
 
 public interface CrudInterface {
 
-    Object get(String uuid);
+    ValidatableResponse get(String uuid);
 
-    Object create(BaseModel model);
+    ValidatableResponse create(BaseModel model);
 
-    Object delete(String uuid);
+    ValidatableResponse delete(String uuid);
 }

@@ -5,8 +5,8 @@ import io.restassured.response.Response;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.models.patient_request.Address;
-import org.openmrs.testing.api.models.patient_request.Identifier;
-import org.openmrs.testing.api.models.patient_request.Name;
+import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_request.PersonRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
@@ -99,7 +99,7 @@ public class PatientTest extends BaseApiTest {
         // POST http://localhost/openmrs/ws/rest/v1/patient
         PatientRequest patient = PatientRequest.builder()
                 .identifiers(List.of(
-                        Identifier.builder()
+                        IdentifierRequest.builder()
                                 .identifier(identifier)
                                 .identifierType(identifierTypeUUID)
                                 .location(locationUUID)
@@ -115,7 +115,7 @@ public class PatientTest extends BaseApiTest {
                         .deathDate(null)
                         .causeOfDeath(null)
                         .names(List.of(
-                                Name.builder()
+                                NameRequest.builder()
                                         .givenName("Kelly")
                                         .familyName("Layson")
                                         .build()
