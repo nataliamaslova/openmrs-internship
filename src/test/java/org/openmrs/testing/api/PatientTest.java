@@ -1,187 +1,73 @@
 package org.openmrs.testing.api;
 
-import io.restassured.http.ContentType;
-import io.restassured.response.Response;
-import org.apache.http.HttpStatus;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.openmrs.testing.api.models.patient_request.Address;
-import org.openmrs.testing.api.models.patient_request.Identifier;
-import org.openmrs.testing.api.models.patient_request.Name;
+import org.openmrs.testing.api.models.patient_request.AddressRequest;
+import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_request.PersonRequest;
+import org.openmrs.testing.api.models.patient_response.IdentifierResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.models.patient_response.PersonResponse;
+import org.openmrs.testing.api.models.patient_response.PreferredAddressResponse;
+import org.openmrs.testing.api.models.patient_response.PreferredName;
+import org.openmrs.testing.api.requests.steps.PatientSteps;
 
-import java.util.List;
-
-import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class PatientTest extends BaseApiTest {
+
     @Test
+    @DisplayName("Новый пациент сохраняется и находится по номеру и имени")
     public void createAndValidateNewPatientTest() {
-        // 1. Get identifiersource UUID: retrieve the first uuid from list
-        // GET http://localhost/openmrs/ws/rest/v1/idgen/identifiersource?v=full
-        Response response =
-                given()
-                        .contentType(ContentType.JSON)
-                        .accept(ContentType.JSON)
-                        .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=")
-                        .param("v", "full")
-                        .when()
-                        .get("/idgen/identifiersource")
-                        .then()
-                        .statusCode(HttpStatus.SC_OK)
-                        .extract()
-                        .response();
+        PatientSteps patientSteps = new PatientSteps(requestSpecification);
+        PatientRequest expectedPatient = patientSteps.prepareNewPatient();
 
-        String identifiersourceUUID = response.jsonPath().getString("results[0].uuid");
+        PatientResponse createdPatient = patientSteps.createPatient(expectedPatient);
+        assertThat(createdPatient.getUuid()).as("UUID созданного пациента").isNotBlank();
 
-        softy.assertThat(identifiersourceUUID).isNotBlank();
+        PatientResponse savedPatient = patientSteps.getPatient(createdPatient.getUuid());
+        softy.assertThat(savedPatient.getUuid()).isEqualTo(createdPatient.getUuid());
+        softy.assertThat(savedPatient.isVoided()).as("Карточка пациента активна").isFalse();
 
-        // 2. Get identifier from POST
-        // Apply uuid from previous Get between identifiersource and identifier
-        // POST http://localhost/openmrs/ws/rest/v1/idgen/identifiersource/8549f706-7e85-4c1d-9424-217d50a2988b/identifier
-        Response responsePost =
-                given()
-                        .contentType(ContentType.JSON)
-                        .accept(ContentType.JSON)
-                        .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=")
-                        .body("{}")
-                        .when()
-                        .post("/idgen/identifiersource/" + identifiersourceUUID + "/identifier")
-                        .then()
-                        .statusCode(HttpStatus.SC_CREATED)
-                        .extract()
-                        .response();
+        PersonRequest expectedPerson = expectedPatient.getPerson();
+        PersonResponse savedPerson = savedPatient.getPerson();
+        assertThat(savedPerson).as("Данные пациента в сохранённой карточке").isNotNull();
+        softy.assertThat(savedPerson.getGender()).isEqualTo(expectedPerson.getGender());
+        softy.assertThat(savedPerson.getBirthdate()).startsWith(expectedPerson.getBirthdate());
+        softy.assertThat(savedPerson.isBirthdateEstimated()).isEqualTo(expectedPerson.isBirthdateEstimated());
+        softy.assertThat(savedPerson.isDead()).isFalse();
 
-        String identifier = responsePost.jsonPath().getString("identifier");
+        NameRequest expectedName = expectedPerson.getNames().getFirst();
+        PreferredName savedName = savedPerson.getPreferredName();
+        assertThat(savedName).as("Имя пациента").isNotNull();
+        softy.assertThat(savedName.getGivenName()).isEqualTo(expectedName.getGivenName());
+        softy.assertThat(savedName.getFamilyName()).isEqualTo(expectedName.getFamilyName());
 
-        softy.assertThat(identifier).isNotBlank();
+        AddressRequest expectedAddressRequest = expectedPerson.getAddresses().getFirst();
+        PreferredAddressResponse savedAddress = savedPerson.getPreferredAddress();
+        assertThat(savedAddress).as("Адрес пациента").isNotNull();
+        softy.assertThat(savedAddress.getAddress1()).isEqualTo(expectedAddressRequest.getAddress1());
+        softy.assertThat(savedAddress.getCityVillage()).isEqualTo(expectedAddressRequest.getCityVillage());
+        softy.assertThat(savedAddress.getCountry()).isEqualTo(expectedAddressRequest.getCountry());
+        softy.assertThat(savedAddress.getPostalCode()).isEqualTo(expectedAddressRequest.getPostalCode());
 
-        // 3. Get patientidentifiertype UUID: retrieve "OpenMRS ID" uuid
-        // GET http://localhost/openmrs/ws/rest/v1/patientidentifiertype?v=default
-        Response responseGet2 =
-                given()
-                        .contentType(ContentType.JSON)
-                        .accept(ContentType.JSON)
-                        .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=")
-                        .param("v", "default")
-                        .when()
-                        .get("patientidentifiertype")
-                        .then()
-                        .statusCode(HttpStatus.SC_OK)
-                        .extract()
-                        .response();
+        IdentifierRequest expectedIdentifier = expectedPatient.getIdentifiers().getFirst();
+        assertThat(savedPatient.getIdentifiers()).as("Номер пациента").hasSize(1);
+        IdentifierResponse savedIdentifier = savedPatient.getIdentifiers().getFirst();
+        softy.assertThat(savedIdentifier.getIdentifier()).isEqualTo(expectedIdentifier.getIdentifier());
+        assertThat(savedIdentifier.getIdentifierType()).as("Тип номера пациента").isNotNull();
+        softy.assertThat(savedIdentifier.getIdentifierType().getUuid())
+                .isEqualTo(expectedIdentifier.getIdentifierType());
+        softy.assertThat(savedIdentifier.isPreferred()).isTrue();
 
-        String identifierTypeUUID = responseGet2.jsonPath().getString("results[0].uuid");
-
-        softy.assertThat(identifierTypeUUID).isNotBlank();
-
-        // 4. Get location UUID: retrieve any location uuid from list, e.g. "Community Outreach" uuid
-        // GET http://localhost/openmrs/ws/rest/v1/location?v=default
-        Response responseGet3 =
-                given()
-                        .contentType(ContentType.JSON)
-                        .accept(ContentType.JSON)
-                        .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=")
-                        .param("v", "default")
-                        .when()
-                        .get("location")
-                        .then()
-                        .statusCode(HttpStatus.SC_OK)
-                        .extract()
-                        .response();
-
-        String locationUUID = responseGet3.jsonPath().getString("results[0].uuid");
-
-        softy.assertThat(locationUUID).isNotBlank();
-
-        // 5. Create Patient: authorized user can create patient
-        // POST http://localhost/openmrs/ws/rest/v1/patient
-        PatientRequest patient = PatientRequest.builder()
-                .identifiers(List.of(
-                        Identifier.builder()
-                                .identifier(identifier)
-                                .identifierType(identifierTypeUUID)
-                                .location(locationUUID)
-                                .preferred(true)
-                                .build()
-                ))
-                .person(PersonRequest.builder()
-                        .gender("F")
-                        .age(46)
-                        .birthdate("1979-01-01T00:00:00.000+0100")
-                        .birthdateEstimated(false)
-                        .dead(false)
-                        .deathDate(null)
-                        .causeOfDeath(null)
-                        .names(List.of(
-                                Name.builder()
-                                        .givenName("Kelly")
-                                        .familyName("Layson")
-                                        .build()
-                        ))
-                        .addresses(List.of(
-                                Address.builder()
-                                        .address1("32, Park Lane")
-                                        .cityVillage("Vancouver")
-                                        .country("Canada")
-                                        .postalCode("38019")
-                                        .build()
-                        ))
-                        .build()
-                )
-                .build();
-
-        PatientResponse actualPatient = given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=")
-                .body(patient)
-                .when()
-                .post("/patient")
-                .then()
-                .statusCode(HttpStatus.SC_CREATED)
-                .extract()
-                .as(PatientResponse.class);
-
-        softy.assertThat(actualPatient.getPerson().getPreferredName().getDisplay())
-                .contains(patient.getPerson().getNames().getFirst().getGivenName());
-
-        // 6. Verify created patient by name
-        // GET http://localhost/openmrs/ws/rest/v1/patient?q=Genry
-        String name = actualPatient.getPerson().getDisplay();
-        Response responseGet4 =
-                given()
-                        .contentType(ContentType.JSON)
-                        .accept(ContentType.JSON)
-                        .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=")
-                        .param("q", name)
-                        .when()
-                        .get("/patient")
-                        .then()
-                        .statusCode(HttpStatus.SC_OK)
-                        .extract()
-                        .response();
-
-        String displayName = responseGet4.jsonPath().getString("results[0].display");
-
-        softy.assertThat(displayName).contains(name);
-
-        // 7. Verify created patient by uuid
-        // GET http://localhost/openmrs/ws/rest/v1/patient/0304c555-76b6-49a8-a7b2-d9afff546d69
-        PatientResponse responseGet5 =
-                given()
-                        .contentType(ContentType.JSON)
-                        .accept(ContentType.JSON)
-                        .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=")
-                        .when()
-                        .get("/patient" + "/" + actualPatient.getUuid())
-                        .then()
-                        .statusCode(HttpStatus.SC_OK)
-                        .extract()
-                        .as(PatientResponse.class);
-
-        softy.assertThat(responseGet5.getUuid()).isEqualTo(actualPatient.getUuid());
-
+        softy.assertThat(patientSteps.findPatientUuids(expectedIdentifier.getIdentifier()))
+                .as("Поиск по выданному номеру возвращает созданного пациента")
+                .contains(createdPatient.getUuid());
+        softy.assertThat(patientSteps.findPatientUuids(
+                        expectedName.getGivenName() + " " + expectedName.getFamilyName()))
+                .as("Поиск по имени возвращает созданного пациента")
+                .contains(createdPatient.getUuid());
     }
 }

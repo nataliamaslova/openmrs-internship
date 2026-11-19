@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class Address {
+public class AddressRequest {
     private String address1;
     private String cityVillage;
     private String country;

@@ -24,11 +24,11 @@ public class PersonResponse {
     private String deathDate;
     private String causeOfDeath;
     private PreferredName preferredName;
-    private PreferredAddress preferredAddress;
+    private PreferredAddressResponse preferredAddress;
     private List<Object> attributes;
     private boolean voided;
     private String birthtime;
     private boolean deathdateEstimated;
-    private List<Link> links;
+    private List<LinkResponse> links;
     private String resourceVersion;
 }

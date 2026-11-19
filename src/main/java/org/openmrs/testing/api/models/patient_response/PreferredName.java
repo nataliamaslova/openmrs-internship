@@ -16,5 +16,7 @@ import java.util.List;
 public class PreferredName {
     private String uuid;
     private String display;
-    private List<Link> links;
+    private String givenName;
+    private String familyName;
+    private List<LinkResponse> links;
 }

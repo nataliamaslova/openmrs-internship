@@ -1,4 +1,4 @@
-package org.openmrs.testing.api.models.patient_response;
+package org.openmrs.testing.api.models.patient_request;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
@@ -6,15 +6,14 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class PreferredAddress {
-    private String uuid;
-    private String display;
-    private List<Link> links;
+public class IdentifierRequest {
+    private String identifier;
+    private String identifierType;
+    private String location;
+    private boolean preferred;
 }

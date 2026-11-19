@@ -19,6 +19,6 @@ public class PatientResponse {
     private List<IdentifierResponse> identifiers;
     private PersonResponse person;
     private boolean voided;
-    private List<Link> links;
+    private List<LinkResponse> links;
     private String resourceVersion;
 }

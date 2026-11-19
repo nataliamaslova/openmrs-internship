@@ -1,4 +1,4 @@
-package org.openmrs.testing.api.models.patient_request;
+package org.openmrs.testing.api.models.patient_response;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
@@ -11,7 +11,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class Name {
-    private String givenName;
-    private String familyName;
+public class LinkResponse {
+    private String rel;
+    private String uri;
+    private String resourceAlias;
 }
