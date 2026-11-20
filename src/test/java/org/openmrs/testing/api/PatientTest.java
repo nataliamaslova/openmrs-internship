@@ -5,8 +5,8 @@ import io.restassured.response.Response;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.models.patient_request.Address;
-import org.openmrs.testing.api.models.patient_request.Identifier;
-import org.openmrs.testing.api.models.patient_request.Name;
+import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_request.PersonRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
@@ -35,7 +35,7 @@ public class PatientTest extends BaseApiTest {
 
         String identifiersourceUUID = response.jsonPath().getString("results[0].uuid");
 
-        softy.assertThat(identifiersourceUUID).isNotBlank();
+        softly.assertThat(identifiersourceUUID).isNotBlank();
 
         // 2. Get identifier from POST
         // Apply uuid from previous Get between identifiersource and identifier
@@ -55,7 +55,7 @@ public class PatientTest extends BaseApiTest {
 
         String identifier = responsePost.jsonPath().getString("identifier");
 
-        softy.assertThat(identifier).isNotBlank();
+        softly.assertThat(identifier).isNotBlank();
 
         // 3. Get patientidentifiertype UUID: retrieve "OpenMRS ID" uuid
         // GET http://localhost/openmrs/ws/rest/v1/patientidentifiertype?v=default
@@ -74,7 +74,7 @@ public class PatientTest extends BaseApiTest {
 
         String identifierTypeUUID = responseGet2.jsonPath().getString("results[0].uuid");
 
-        softy.assertThat(identifierTypeUUID).isNotBlank();
+        softly.assertThat(identifierTypeUUID).isNotBlank();
 
         // 4. Get location UUID: retrieve any location uuid from list, e.g. "Community Outreach" uuid
         // GET http://localhost/openmrs/ws/rest/v1/location?v=default
@@ -93,13 +93,13 @@ public class PatientTest extends BaseApiTest {
 
         String locationUUID = responseGet3.jsonPath().getString("results[0].uuid");
 
-        softy.assertThat(locationUUID).isNotBlank();
+        softly.assertThat(locationUUID).isNotBlank();
 
         // 5. Create Patient: authorized user can create patient
         // POST http://localhost/openmrs/ws/rest/v1/patient
         PatientRequest patient = PatientRequest.builder()
                 .identifiers(List.of(
-                        Identifier.builder()
+                        IdentifierRequest.builder()
                                 .identifier(identifier)
                                 .identifierType(identifierTypeUUID)
                                 .location(locationUUID)
@@ -115,7 +115,7 @@ public class PatientTest extends BaseApiTest {
                         .deathDate(null)
                         .causeOfDeath(null)
                         .names(List.of(
-                                Name.builder()
+                                NameRequest.builder()
                                         .givenName("Kelly")
                                         .familyName("Layson")
                                         .build()
@@ -144,7 +144,7 @@ public class PatientTest extends BaseApiTest {
                 .extract()
                 .as(PatientResponse.class);
 
-        softy.assertThat(actualPatient.getPerson().getPreferredName().getDisplay())
+        softly.assertThat(actualPatient.getPerson().getPreferredName().getDisplay())
                 .contains(patient.getPerson().getNames().getFirst().getGivenName());
 
         // 6. Verify created patient by name
@@ -165,7 +165,7 @@ public class PatientTest extends BaseApiTest {
 
         String displayName = responseGet4.jsonPath().getString("results[0].display");
 
-        softy.assertThat(displayName).contains(name);
+        softly.assertThat(displayName).contains(name);
 
         // 7. Verify created patient by uuid
         // GET http://localhost/openmrs/ws/rest/v1/patient/0304c555-76b6-49a8-a7b2-d9afff546d69
@@ -181,7 +181,7 @@ public class PatientTest extends BaseApiTest {
                         .extract()
                         .as(PatientResponse.class);
 
-        softy.assertThat(responseGet5.getUuid()).isEqualTo(actualPatient.getUuid());
+        softly.assertThat(responseGet5.getUuid()).isEqualTo(actualPatient.getUuid());
 
     }
 }

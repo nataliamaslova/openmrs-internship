@@ -15,6 +15,6 @@ import java.util.List;
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PatientRequest extends BaseModel {
-    private List<Identifier> identifiers;
+    private List<IdentifierRequest> identifiers;
     private PersonRequest person;
 }
