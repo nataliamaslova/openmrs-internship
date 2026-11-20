@@ -80,7 +80,7 @@ public class PatientValidationTest extends BaseApiTest {
                         hasItem(ApiErrorMessage.NONSENSICAL_DATE));
     }
 
-    @DisplayName("B06 | Reject invalid phone, email, and postal code formats")
+    @DisplayName("B06 | Create patient with unusual phone, email, or postal code formats")
     @ParameterizedTest(name = "Invalid {0} format")
     @MethodSource("invalidPatientFormats")
     void rejectsPatientCreationWithInvalidFormat(String field, String invalidValue) {
@@ -168,7 +168,7 @@ public class PatientValidationTest extends BaseApiTest {
                 .post("/patient")
                 .then()
                 .log().ifValidationFails()
-                .statusCode(HttpStatus.SC_CREATED);
+                .statusCode(HttpStatus.SC_CREATED);// fields accept all parameters
     }
 
     private static Stream<Arguments> invalidPatientFormats() {
@@ -178,6 +178,4 @@ public class PatientValidationTest extends BaseApiTest {
                 Arguments.of("postalCode", "###")//201
         );
     }
-
-
 }
