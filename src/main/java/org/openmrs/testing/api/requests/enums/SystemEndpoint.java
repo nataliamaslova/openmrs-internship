@@ -1,6 +1,4 @@
-package org.openmrs.testing.api.requests.skeleton.enums;
-
-import org.openmrs.testing.api.requests.skeleton.Endpoint;
+package org.openmrs.testing.api.requests.enums;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

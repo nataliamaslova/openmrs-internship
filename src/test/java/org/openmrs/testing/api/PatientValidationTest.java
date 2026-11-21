@@ -13,9 +13,9 @@ import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.constants.TestErrorMessages;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PersonAttributeTypesResponse;
-import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
-import org.openmrs.testing.api.requests.skeleton.requesters.PersonAttributeTypeRequester;
-import org.openmrs.testing.api.requests.steps.PatientIdentifierSteps;
+import org.openmrs.testing.api.requests.enums.ReferenceEndpoint;
+import org.openmrs.testing.api.requests.requesters.PersonAttributeTypeRequester;
+import org.openmrs.testing.api.steps.PatientIdentifierSteps;
 
 import org.apache.http.HttpStatus;
 

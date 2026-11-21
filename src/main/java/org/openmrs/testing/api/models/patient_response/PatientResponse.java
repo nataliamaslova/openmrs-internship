@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.openmrs.testing.api.models.BaseModel;
 
 import java.util.List;
 
@@ -14,7 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class PatientResponse extends BaseModel {
+public class PatientResponse {
     private String uuid;
     private String display;
     private List<IdentifierResponse> identifiers;

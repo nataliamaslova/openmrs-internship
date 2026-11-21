@@ -16,9 +16,5 @@ import java.util.List;
 public class PreferredAddress {
     private String uuid;
     private String display;
-    private String address1;
-    private String cityVillage;
-    private String country;
-    private String postalCode;
     private List<Link> links;
 }
