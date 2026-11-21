@@ -1,29 +1,33 @@
 package org.openmrs.testing.api.specs;
+
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.config.Config;
 
-import java.util.HashMap;
-import java.util.Map;
+import static io.restassured.RestAssured.preemptive;
 
 public class RequestsSpecs {
 
-    private static Map<String, String> authHeaders = new HashMap<>(Map.of("admin", "Basic YWRtaW46QWRtaW4xMjM="));
-
-    private RequestsSpecs() {};
+    private RequestsSpecs() {
+    }
 
     private static RequestSpecBuilder defaultRequestSpecBuilder() {
         return new RequestSpecBuilder()
+                .setBaseUri(
+                        Config.getProperty("host")
+                                + Config.getProperty("apiVersion")
+                )
                 .setContentType(ContentType.JSON)
-                .setAccept(ContentType.JSON)
-                .setBaseUri(Config.getProperty("host") + Config.getProperty("apiVersion"));
+                .setAccept(ContentType.JSON);
     }
 
-    private static RequestSpecification authAdminSpec() {
+    public static RequestSpecification authAdminSpec() {
         return defaultRequestSpecBuilder()
-                .addHeader("Authorization", authHeaders.get("admin"))
+                .setAuth(preemptive().basic(
+                        Config.getProperty("admin.username"),
+                        Config.getProperty("admin.password")
+                ))
                 .build();
     }
-
 }

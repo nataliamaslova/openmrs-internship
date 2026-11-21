@@ -1,4 +1,4 @@
-package org.openmrs.testing.api.requests.enums;
+package org.openmrs.testing.api.requests.skeleton;
 
 public interface Endpoint {
     String getUrl();
