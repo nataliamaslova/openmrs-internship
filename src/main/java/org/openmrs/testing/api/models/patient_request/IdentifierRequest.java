@@ -5,14 +5,13 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.openmrs.testing.api.models.BaseModel;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class IdentifierRequest extends BaseModel {
+public class IdentifierRequest {
     private String identifier;
     private String identifierType;
     private String location;
