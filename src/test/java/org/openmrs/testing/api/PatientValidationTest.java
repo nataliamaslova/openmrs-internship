@@ -13,7 +13,7 @@ import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.constants.TestErrorMessages;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PersonAttributeTypesResponse;
-import org.openmrs.testing.api.requests.enums.PatientEndpoint;
+import org.openmrs.testing.api.requests.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.requesters.PersonAttributeTypeRequester;
 import org.openmrs.testing.api.steps.PatientIdentifierSteps;
 
@@ -97,7 +97,7 @@ public class PatientValidationTest extends BaseApiTest {
 
         PersonAttributeTypeRequester requester = new PersonAttributeTypeRequester(
                 requestSpec,
-                PatientEndpoint.GET_PERSON_ATTRIBUTE_TYPES,
+                ReferenceEndpoint.GET_PERSON_ATTRIBUTE_TYPES,
                 okResponseSpec
         );
 

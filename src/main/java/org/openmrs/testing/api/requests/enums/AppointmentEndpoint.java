@@ -2,12 +2,48 @@ package org.openmrs.testing.api.requests.enums;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import org.openmrs.testing.api.models.BaseModel;
 
 @Getter
 @AllArgsConstructor
 public enum AppointmentEndpoint implements Endpoint {
-    //constants
-;
+    CREATE_OR_UPDATE(
+            "/appointment",
+            null,
+            null
+    ),
+    GET_BY_UUID(
+            "/appointments/{uuid}",
+            null,
+            null
+    ),
+    GET_ALL_FOR_DATE(
+            "/appointment/all?forDate={date}",
+            null,
+            null
+    ),
+    SEARCH(
+            "/appointments/search",
+            null,
+            null
+    ),
+    CHECK_CONFLICTS(
+            "/appointments/conflicts",
+            null,
+            null
+    ),
+    CHANGE_STATUS(
+           "/appointments/{uuid}/status-change",
+           null,
+           null
+    ),
+    UNDO_STATUS_CHANGE(
+            "/appointment/undoStatusChange/{uuid}",
+            null,
+            null
+    );
 
     private final String url;
+    private final Class<? extends BaseModel> requestModel;
+    private final Class<? extends BaseModel> responseModel;
 }
