@@ -1,19 +1,22 @@
-package org.openmrs.testing.api.requests.enums;
+package org.openmrs.testing.api.requests.skeleton.enums;
+
+import org.openmrs.testing.api.requests.skeleton.Endpoint;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.openmrs.testing.api.models.BaseModel;
 
-@Getter@AllArgsConstructor
-public enum IdentifierEndpoint implements Endpoint {
+@Getter
+@AllArgsConstructor
+public enum SessionEndpoint implements Endpoint {
 
-    GET_SOURCES(
-            "/idgen/identifiersource",
+    GET_SESSION(
+            "/session",
             null,
             null
     ),
-    GENERATE(
-            "/idgen/identifiersource/{uuid}/identifier",
+    DELETE_SESSION(
+            "/session",
             null,
             null
     );

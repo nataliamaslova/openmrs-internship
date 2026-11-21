@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.openmrs.testing.api.models.BaseModel;
+import org.openmrs.testing.api.models.identifier_response.IdentifierTypeResponse;
 
 import java.util.List;
 
@@ -17,5 +18,8 @@ import java.util.List;
 public class IdentifierResponse extends BaseModel {
     private String uuid;
     private String display;
+    private String identifier;
+    private IdentifierTypeResponse identifierType;
+    private boolean preferred;
     private List<Link> links;
 }
