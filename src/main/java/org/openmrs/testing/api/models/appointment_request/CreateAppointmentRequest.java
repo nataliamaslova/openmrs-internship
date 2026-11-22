@@ -22,6 +22,7 @@ public class CreateAppointmentRequest extends BaseModel {
     private List<AppointmentProviderRequest> providers;
     private String appointmentKind;
     private String status;
+    private String comments;
     private String startDateTime;
     private String endDateTime;
 }
