@@ -21,7 +21,7 @@ public class VisitResponse extends BaseModel {
     private String display;
     private ReferenceResponse patient;
     private ReferenceResponse visitType;
-    private String indication;
+    private ReferenceResponse indication;
     private ReferenceResponse location;
     private String startDatetime;
     private String stopDatetime;
