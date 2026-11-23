@@ -34,3 +34,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+# Local HTTP client credentials
+http-client.private.env.json
+.idea/

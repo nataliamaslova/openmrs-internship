@@ -1,6 +1,7 @@
 package org.openmrs.testing.api.models.patient_request;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -10,13 +11,14 @@ import org.openmrs.testing.api.models.BaseModel;
 import java.util.List;
 
 @Data
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PersonRequest extends BaseModel {
     private String gender;
-    private int age;
+    private Integer age;
 //    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSZ") // for LocalDateTime
     private String birthdate;
     private boolean birthdateEstimated;
