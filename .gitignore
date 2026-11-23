@@ -6,6 +6,7 @@ target/
 
 ### IntelliJ IDEA ###
 .idea/
+config.local.properties
 *.iws
 *.iml
 *.ipr
