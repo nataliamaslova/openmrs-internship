@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.openmrs.testing.api.generation.GenerateRules;
 import org.openmrs.testing.api.models.BaseModel;
 
 @Data
@@ -13,6 +14,7 @@ import org.openmrs.testing.api.models.BaseModel;
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class PersonUpdateRequest extends BaseModel {
+    @GenerateRules(regex = "M|F")
     private String gender;
     private String birthdate;
 }

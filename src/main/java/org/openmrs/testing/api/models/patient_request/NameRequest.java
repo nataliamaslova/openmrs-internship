@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.openmrs.testing.api.generation.GenerateRules;
 
 @Data
 @NoArgsConstructor
@@ -12,6 +13,9 @@ import lombok.NoArgsConstructor;
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class NameRequest {
+    @GenerateRules(regex = "[A-Za-z0-9]{3,15}$")
     private String givenName;
+
+    @GenerateRules(regex = "[A-Za-z0-9]{3,15}$")
     private String familyName;
 }
