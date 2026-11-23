@@ -3,88 +3,210 @@ package org.openmrs.testing.api.generation;
 import com.github.curiousoddman.rgxgen.RgxGen;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.*;
 
+/**
+случайное заполнение моделей
+Эта реализация:
+обрабатывает поля superclass'ов;
+пропускает служебные поля;
+использует RandomData;
+поддерживает @GenerateRules;
+рекурсивно создаёт вложенные объекты;
+создаёт один элемент для List<T>;
+поддерживает enum, Date и основные примитивы;
+ограничивает глубину рекурсии.
+ */
 public class RandomModelGenerator {
-	private static final Random random = new Random();
+	private static final int MAX_DEPTH = 10;
+	private static final int DEFAULT_LIST_SIZE = 1;
 
-	public static  <T> T generate(Class<T> clazz) {
+	private RandomModelGenerator() {
+	}
+
+	public static <T> T generate(Class<T> clazz) {
+		Objects.requireNonNull(clazz, "clazz must not be null");
+
 		try {
-			T instance = clazz.getDeclaredConstructor().newInstance();
-			for (Field field : getAllFields(clazz)) {
-				field.setAccessible(true);
-
-				Object value;
-				GenerateRules rule = field.getAnnotation(GenerateRules.class);
-				if (rule != null) {
-					value = generateFromRegex(rule.regex(), field.getType());
-				} else {
-					value = generateRandomValue(field);
-				}
-				field.set(instance, value);
-			}
-			return instance;
-		} catch (Exception e) {
-			throw new RuntimeException("Failed to generate entity", e);
+			return generateInternal(clazz, 0);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(
+					"Failed to generate model: " + clazz.getName(),
+					e
+			);
 		}
+	}
+
+	private static <T> T generateInternal(Class<T> clazz, int depth)
+			throws ReflectiveOperationException {
+
+		if (depth > MAX_DEPTH) {
+			throw new IllegalStateException(
+					"Maximum generation depth exceeded for: " + clazz.getName()
+			);
+		}
+
+		T instance = clazz.getDeclaredConstructor().newInstance();
+
+		for (Field field : getAllFields(clazz)) {
+			if (shouldSkip(field)) {
+				continue;
+			}
+
+			field.setAccessible(true);
+
+			Object value;
+			GenerateRules rules = field.getAnnotation(GenerateRules.class);
+
+			if (rules != null) {
+				value = generateFromRegex(rules.regex(), field.getType());
+			} else {
+				value = generateRandomValue(field, depth);
+			}
+
+			try {
+				field.set(instance, value);
+			} catch (IllegalAccessException e) {
+				throw new IllegalStateException(
+						"Failed to set field: "
+								+ clazz.getName() + "." + field.getName(),
+						e
+				);
+			}
+		}
+
+		return instance;
 	}
 
 	private static List<Field> getAllFields(Class<?> clazz) {
 		List<Field> fields = new ArrayList<>();
-		while (clazz != null && clazz != Object.class) {
-			fields.addAll(Arrays.asList(clazz.getDeclaredFields()));
-			clazz = clazz.getSuperclass();
+		Class<?> currentClass = clazz;
+
+		while (currentClass != null && currentClass != Object.class) {
+			fields.addAll(Arrays.asList(currentClass.getDeclaredFields()));
+			currentClass = currentClass.getSuperclass();
 		}
+
 		return fields;
 	}
 
-	private static Object generateRandomValue(Field field) {
+	private static boolean shouldSkip(Field field) {
+		int modifiers = field.getModifiers();
+
+		return Modifier.isStatic(modifiers)
+				|| Modifier.isFinal(modifiers)
+				|| field.isSynthetic();
+	}
+
+	private static Object generateRandomValue(Field field, int depth)
+			throws ReflectiveOperationException {
+
 		Class<?> type = field.getType();
-		if (type.equals(String.class)) {
-			return UUID.randomUUID().toString().substring(0, 8);
-		} else if (type.equals(Integer.class) || type.equals(int.class)) {
-			return random.nextInt(1000);
-		} else if (type.equals(Long.class) || type.equals(long.class)) {
-			return random.nextLong();
-		} else if (type.equals(Double.class) || type.equals(double.class)) {
-			return random.nextDouble() * 100;
-		} else if (type.equals(Boolean.class) || type.equals(boolean.class)) {
-			return random.nextBoolean();
-		} else if (type.equals(List.class)) {
-			return generateRandomList(field);
-		} else if (type.equals(Date.class)) {
-			return new Date(System.currentTimeMillis() - random.nextInt(1000000000));
-		} else {
-			// Вложенный объект
-			return generate(type);
+
+		if (List.class.isAssignableFrom(type)) {
+			return generateRandomList(field, depth);
 		}
+
+		return generateValueForType(type, depth);
+	}
+
+	private static Object generateValueForType(Class<?> type, int depth)
+			throws ReflectiveOperationException {
+
+		if (type == String.class) {
+			return RandomData.randomString();
+		}
+
+		if (type == Integer.class || type == int.class) {
+			return RandomData.randomInt(0, 1_000);
+		}
+
+		if (type == Long.class || type == long.class) {
+			return RandomData.randomLong(0, 1_000_000);
+		}
+
+		if (type == Double.class || type == double.class) {
+			return RandomData.randomDouble(0, 100);
+		}
+
+		if (type == Boolean.class || type == boolean.class) {
+			return RandomData.randomBoolean();
+		}
+
+		if (Date.class.isAssignableFrom(type)) {
+			long millisAgo = RandomData.randomLong(0, 1_000_000_000L);
+			return new Date(System.currentTimeMillis() - millisAgo);
+		}
+
+		if (type.isEnum()) {
+			Object[] values = type.getEnumConstants();
+			return values[RandomData.randomInt(0, values.length)];
+		}
+
+		return generateInternal(type, depth + 1);
+	}
+
+	private static List<Object> generateRandomList(Field field, int depth)
+			throws ReflectiveOperationException {
+
+		Class<?> elementType = getListElementType(field);
+		List<Object> result = new ArrayList<>(DEFAULT_LIST_SIZE);
+
+		for (int i = 0; i < DEFAULT_LIST_SIZE; i++) {
+			Object element = generateValueForType(elementType, depth + 1);
+			result.add(element);
+		}
+
+		return result;
+	}
+
+	private static Class<?> getListElementType(Field field) {
+		Type genericType = field.getGenericType();
+
+		if (!(genericType instanceof ParameterizedType parameterizedType)) {
+			throw new IllegalArgumentException(
+					"Cannot determine list element type for field: "
+							+ field.getName()
+			);
+		}
+
+		Type[] typeArguments = parameterizedType.getActualTypeArguments();
+
+		if (typeArguments.length != 1
+				|| !(typeArguments[0] instanceof Class<?> elementType)) {
+			throw new IllegalArgumentException(
+					"Unsupported list generic type for field: "
+							+ field.getName()
+			);
+		}
+
+		return elementType;
 	}
 
 	private static Object generateFromRegex(String regex, Class<?> type) {
-		RgxGen rgxGen = new RgxGen(regex);
-		String result = rgxGen.generate();
-		if (type.equals(Integer.class) || type.equals(int.class)) {
-			return Integer.parseInt(result);
-		} else if (type.equals(Long.class) || type.equals(long.class)) {
-			return Long.parseLong(result);
-		} else {
-			return result;
-		}
-	}
+		String value = RandomData.randomFromRegex(regex);
 
-	private static List<String> generateRandomList(Field field) {
-		// Пытаемся определить generic-параметр списка
-		Type genericType = field.getGenericType();
-		if (genericType instanceof ParameterizedType) {
-			ParameterizedType pt = (ParameterizedType) genericType;
-			Type actualType = pt.getActualTypeArguments()[0];
-			if (actualType == String.class) {
-				return List.of(UUID.randomUUID().toString().substring(0, 5),
-						UUID.randomUUID().toString().substring(0, 5));
-			}
+		if (type == String.class) {
+			return value;
 		}
-		return Collections.emptyList();
+
+		if (type == Integer.class || type == int.class) {
+			return Integer.valueOf(value);
+		}
+
+		if (type == Long.class || type == long.class) {
+			return Long.valueOf(value);
+		}
+
+		if (type == Double.class || type == double.class) {
+			return Double.valueOf(value);
+		}
+
+		throw new IllegalArgumentException(
+				"@GenerateRules does not support type: " + type.getName()
+		);
 	}
 }

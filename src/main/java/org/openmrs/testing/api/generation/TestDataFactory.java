@@ -1,0 +1,135 @@
+package org.openmrs.testing.api.generation;
+
+
+import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
+import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.patient_request.*;
+import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
+
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+/**
+ * сборка валидных OpenMRS-запросов
+ * Фабрика не обращается к API сама.
+ * Она получает реальные идентификаторы через параметры. Благодаря этому её можно использовать с
+ * любыми  requester'ами и steps.
+ */
+public final class TestDataFactory {
+	private static final DateTimeFormatter API_DATE_TIME_FORMATTER =
+			DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+
+	private static final int APPOINTMENT_DURATION_MINUTES = 30;
+
+	private TestDataFactory() {
+	}
+
+	/**
+	 * identifier должен быть допустимым идентификатором пациента.
+	 * identifierTypeUuid и locationUuid должны существовать на стенде.
+	 */
+	public static PatientRequest validPatientRequest(
+			String identifier,
+			String identifierTypeUuid,
+			String locationUuid
+	) {
+		IdentifierRequest identifierRequest = IdentifierRequest.builder()
+				.identifier(identifier)
+				.identifierType(identifierTypeUuid)
+				.location(locationUuid)
+				.preferred(true)
+				.build();
+
+		PersonRequest person = PersonRequest.builder()
+				.gender(RandomData.randomElement(List.of("M", "F")))
+				.birthdate(RandomData.randomPastDate().toString())
+				.birthdateEstimated(false)
+				.dead(false)
+				.names(List.of(randomName()))
+				.addresses(List.of(randomAddress()))
+				.build();
+
+		return PatientRequest.builder()
+				.identifiers(List.of(identifierRequest))
+				.person(person)
+				.build();
+	}
+
+	/**
+	 * Все UUID и справочные значения appointmentKind/status
+	 * должны быть допустимы для текущего стенда.
+	 */
+	public static CreateAppointmentRequest validAppointmentRequest(
+			String patientUuid,
+			String serviceUuid,
+			String locationUuid,
+			String providerUuid,
+			String appointmentKind,
+			String status
+	) {
+		OffsetDateTime start = RandomData.randomFutureDateTime()
+				.atOffset(ZoneOffset.UTC)
+				.truncatedTo(ChronoUnit.SECONDS);
+
+		OffsetDateTime end = start.plusMinutes(APPOINTMENT_DURATION_MINUTES);
+
+		AppointmentProviderRequest provider = AppointmentProviderRequest.builder()
+				.uuid(providerUuid)
+				.build();
+
+		return CreateAppointmentRequest.builder()
+				.patientUuid(patientUuid)
+				.serviceUuid(serviceUuid)
+				.locationUuid(locationUuid)
+				.providers(List.of(provider))
+				.appointmentKind(appointmentKind)
+				.status(status)
+				.comments("API autotest " + RandomData.randomString())
+				.startDateTime(format(start))
+				.endDateTime(format(end))
+				.build();
+	}
+
+	public static CreateVisitRequest validVisitRequest(
+			String patientUuid,
+			String visitTypeUuid,
+			String locationUuid
+	) {
+		OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC)
+				.truncatedTo(ChronoUnit.SECONDS);
+
+		return CreateVisitRequest.builder()
+				.patient(patientUuid)
+				.visitType(visitTypeUuid)
+				.startDatetime(format(start))
+				.location(locationUuid)
+				.encounters(List.of())
+				.build();
+	}
+
+	private static NameRequest randomName() {
+		/*
+		 * NameRequest не содержит ссылок на другие сущности,
+		 * поэтому здесь можно использовать reflection-генератор.
+		 * Значения givenName и familyName будут созданы по @GenerateRules.
+		 */
+		return RandomModelGenerator.generate(NameRequest.class);
+	}
+
+	private static Address randomAddress() {
+		return Address.builder()
+				.address1("Test street " + RandomData.randomInt(1, 1_000))
+				.cityVillage("Test city " + RandomData.randomString())
+				.country("Test country")
+				.postalCode(RandomData.randomDigits(6))
+				.build();
+	}
+
+	private static String format(OffsetDateTime dateTime) {
+		return API_DATE_TIME_FORMATTER.format(dateTime);
+	}
+
+}
