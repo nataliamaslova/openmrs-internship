@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.openmrs.testing.api.generation.GenerateRules;
 import org.openmrs.testing.api.models.BaseModel;
 
 @Data
@@ -16,5 +17,7 @@ public class Address {
     private String address1;
     private String cityVillage;
     private String country;
+
+    @GenerateRules(regex = "[0-9]{6}")
     private String postalCode;
 }
