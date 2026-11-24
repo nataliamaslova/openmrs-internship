@@ -2,12 +2,14 @@ package org.openmrs.testing.api.requests.steps;
 
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
+import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
+import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import java.time.format.DateTimeFormatter;
 
@@ -118,6 +120,20 @@ public class AppointmentSteps {
                 .as(AppointmentResponse.class);
     }
 
+    // Поиск созданной встречи
+    public List<AppointmentResponse> searchAppointments(
+            AppointmentSearchRequest searchRequest
+    ) {
+        return new SearchRequester(
+                requestSpecification,
+                AppointmentEndpoint.SEARCH,
+                ResponseSpecs.ok()
+        )
+                .search(searchRequest)
+                .extract()
+                .jsonPath()
+                .getList("", AppointmentResponse.class);
+    }
 
 }
 
