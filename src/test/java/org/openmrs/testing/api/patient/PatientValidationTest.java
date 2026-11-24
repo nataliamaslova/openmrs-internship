@@ -16,7 +16,7 @@ import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PersonAttributeTypesResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.PersonAttributeTypeRequester;
-import org.openmrs.testing.api.requests.steps.PatientIdentifierSteps;
+import org.openmrs.testing.api.requests.steps.PatientSteps;
 
 import org.apache.http.HttpStatus;
 
@@ -42,7 +42,7 @@ public class PatientValidationTest extends BaseApiTest {
 
         //prepare identifier
         IdentifierRequest patientIdentifier =
-                PatientIdentifierSteps.preparePatientIdentifier(requestSpec);
+                new PatientSteps(requestSpec).preparePatientIdentifier();
 
         LocalDate birthdate = LocalDate.now().minusYears(140).minusDays(1);
 
@@ -115,7 +115,7 @@ public class PatientValidationTest extends BaseApiTest {
 
         //Prepare Identifier
         IdentifierRequest patientIdentifier =
-                PatientIdentifierSteps.preparePatientIdentifier(requestSpec);
+                new PatientSteps(requestSpec).preparePatientIdentifier();
         //prepare valid DOB
         LocalDate birthdate = LocalDate.now().minusYears(30);
 
