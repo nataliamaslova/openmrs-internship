@@ -18,6 +18,19 @@ public class Config {
         } catch (IOException e) {
             throw new RuntimeException("Fail to load config.properties", e);
         }
+        // Загружаем локальные настройки поверх общих
+        try (InputStream localInput = Config.class.getClassLoader()
+                .getResourceAsStream("config.local.properties")) {
+
+            if (localInput != null) {
+                properties.load(localInput);
+            }
+
+        } catch (IOException e) {
+            throw new RuntimeException(
+                    "Fail to load config.local.properties", e
+            );
+        }
     }
 
     public static String getProperty(String key) {

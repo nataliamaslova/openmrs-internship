@@ -1,5 +1,6 @@
 package org.openmrs.testing.api.requests.skeleton.requesters;
 
+import org.openmrs.testing.api.models.BaseModel;
 import org.openmrs.testing.api.requests.skeleton.HttpRequest;
 
 import io.restassured.response.ValidatableResponse;
@@ -28,6 +29,17 @@ public class SearchRequester extends HttpRequest
                 .queryParams(queryParameters)
                 .when()
                 .get(endpoint.getUrl())
+                .then()
+                .spec(responseSpecification);
+    }
+
+    @Override
+    public ValidatableResponse search(BaseModel model) {
+        return given()
+                .spec(requestSpecification)
+                .body(model)
+                .when()
+                .post(endpoint.getUrl())
                 .then()
                 .spec(responseSpecification);
     }
