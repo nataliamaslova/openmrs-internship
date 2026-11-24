@@ -25,4 +25,5 @@ public class CreateAppointmentRequest extends BaseModel {
     private String comments;
     private String startDateTime;
     private String endDateTime;
+    private String dateAppointmentScheduled;
 }
