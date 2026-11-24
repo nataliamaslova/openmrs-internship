@@ -11,6 +11,7 @@ import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import io.restassured.response.Response;
 import java.time.format.DateTimeFormatter;
 
 import java.time.OffsetDateTime;
@@ -133,6 +134,18 @@ public class AppointmentSteps {
                 .extract()
                 .jsonPath()
                 .getList("", AppointmentResponse.class);
+    }
+
+    // Получение информации о конфликтах при создании встречи
+    public Response getAppointmentConflicts(CreateAppointmentRequest request) {
+        return new ActionRequester(
+                requestSpecification,
+                AppointmentEndpoint.CHECK_CONFLICTS,
+                ResponseSpecs.ok()
+        )
+                .execute(Map.of(), request)
+                .extract()
+                .response();
     }
 
 }
