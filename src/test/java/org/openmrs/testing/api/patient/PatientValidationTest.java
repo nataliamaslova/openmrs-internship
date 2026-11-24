@@ -1,4 +1,4 @@
-package org.openmrs.testing.api;
+package org.openmrs.testing.api.patient;
 
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.http.ContentType;
@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.constants.ApiErrorMessage;
 import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.constants.TestErrorMessages;
