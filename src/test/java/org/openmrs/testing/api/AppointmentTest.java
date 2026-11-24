@@ -3,13 +3,16 @@ package org.openmrs.testing.api;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -132,6 +135,26 @@ public class AppointmentTest extends BaseApiTest {
             softly.assertThat(actual.getEndDateTime())
                     .as("Appointment end date and time")
                     .isEqualTo(expectedEnd);
+
+            // Поиск созданной встречи по пациенту и диапазону дат
+            LocalDate appointmentDate = OffsetDateTime
+                    .parse(expected.getStartDateTime())
+                    .toLocalDate();
+
+            AppointmentSearchRequest searchRequest =
+                    AppointmentSearchRequest.builder()
+                            .patientUuid(patient.getUuid())
+                            .startDate(appointmentDate.minusDays(1).toString())
+                            .endDate(appointmentDate.plusDays(1).toString())
+                            .build();
+
+            List<AppointmentResponse> foundAppointments =
+                    appointmentSteps.searchAppointments(searchRequest);
+
+            softly.assertThat(foundAppointments)
+                    .as("Search results contain created appointment UUID")
+                    .extracting(AppointmentResponse::getUuid)
+                    .contains(appointmentUuid);
 
         } finally {
             try {
