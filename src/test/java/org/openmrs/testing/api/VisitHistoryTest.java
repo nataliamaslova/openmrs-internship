@@ -69,11 +69,8 @@ public class VisitHistoryTest extends BaseApiTest {
 
         // 1. Создать нового пациента.
         IdentifierRequest identifier = patientSteps.preparePatientIdentifier();
-        PatientRequest patientRequest = TestDataFactory.validPatientRequest(
-                identifier.getIdentifier(),
-                identifier.getIdentifierType(),
-                identifier.getLocation()
-        );
+        TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
+        PatientRequest patientRequest = testDataFactory.validPatientRequest();
         patientUuid = patientSteps.createPatient(patientRequest).getUuid();
         assertThat(patientUuid).as("UUID созданного пациента").isNotBlank();
 

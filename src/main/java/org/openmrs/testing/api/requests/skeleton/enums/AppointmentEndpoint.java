@@ -20,15 +20,9 @@ public enum AppointmentEndpoint implements Endpoint {
             null
     ),
     GET_ALL_FOR_DATE(
-<<<<<<< Updated upstream
             "/appointment/all",
             null,
             null
-=======
-        "/appointment/all",          // исправление от Жуковой СЮ
-        null,
-        null
->>>>>>> Stashed changes
     ),
     SEARCH(
             "/appointments/search",
