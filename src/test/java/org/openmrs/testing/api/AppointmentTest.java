@@ -8,12 +8,16 @@ import org.openmrs.testing.api.models.appointment_request.AppointmentSearchReque
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.RequestsSpecs;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -316,8 +320,6 @@ public class AppointmentTest extends BaseApiTest {
         }
     }
 
-
-
     @Test
     @DisplayName("C-03 Concurrent appointment booking")
     public void concurrentAppointmentBookingTest() throws Exception {
@@ -618,6 +620,255 @@ public class AppointmentTest extends BaseApiTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("C-04 Create appointment with past date")
+    public void createAppointmentWithPastDateTest() {
+
+        PatientSteps patientSteps = new PatientSteps(requestSpecification);
+        AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
+
+        String appointmentUuid = null;
+
+        // 1. Создание тестового пациента
+        PatientResponse patient = patientSteps.createPatient(
+                patientSteps.prepareNewPatient()
+        );
+
+        assertThat(patient.getUuid())
+                .as("Created patient UUID")
+                .isNotBlank();
+
+        try {
+            // 2. Подготовка записи на приём
+            CreateAppointmentRequest request =
+                    appointmentSteps.prepareScheduledAppointment(patient.getUuid());
+
+            // Устанавливаем дату на семь дней раньше текущей
+            OffsetDateTime pastStart = OffsetDateTime.now(ZoneOffset.UTC)
+                    .minusDays(7)
+                    .withHour(10)
+                    .withMinute(0)
+                    .withSecond(0)
+                    .withNano(0);
+
+            OffsetDateTime pastEnd = pastStart.plusMinutes(20);
+
+            request.setStartDateTime(pastStart.toString());
+            request.setEndDateTime(pastEnd.toString());
+
+            // 3. Проверка, что время приёма находится в прошлом
+            assertThat(pastStart)
+                    .as("Appointment start time is in the past")
+                    .isBefore(OffsetDateTime.now(ZoneOffset.UTC));
+
+            // 4. Создание Appointment на прошедшую дату
+            AppointmentResponse created =
+                    appointmentSteps.createAppointment(request);
+
+            appointmentUuid = created.getUuid();
+
+            assertThat(appointmentUuid)
+                    .as("Created appointment UUID")
+                    .isNotBlank();
+
+            softly.assertThat(created.getStatus())
+                    .as("Created appointment status")
+                    .isEqualTo("Scheduled");
+
+            // 5. Получение сохранённой записи через GET
+            AppointmentResponse actual =
+                    appointmentSteps.getAppointment(appointmentUuid);
+
+            assertThat(actual)
+                    .as("Retrieved appointment")
+                    .isNotNull();
+
+            softly.assertThat(actual.getUuid())
+                    .as("Retrieved appointment UUID")
+                    .isEqualTo(appointmentUuid);
+
+            softly.assertThat(actual.getPatient().getUuid())
+                    .as("Appointment patient UUID")
+                    .isEqualTo(patient.getUuid());
+
+            softly.assertThat(actual.getStatus())
+                    .as("Saved appointment status")
+                    .isEqualTo("Scheduled");
+
+            // 6. Проверка сохранённых даты и времени
+            softly.assertThat(actual.getStartDateTime())
+                    .as("Saved appointment start time")
+                    .isEqualTo(pastStart.toInstant().toEpochMilli());
+
+            softly.assertThat(actual.getEndDateTime())
+                    .as("Saved appointment end time")
+                    .isEqualTo(pastEnd.toInstant().toEpochMilli());
+
+        } finally {
+            try {
+                // 7. Отмена созданной записи
+                if (appointmentUuid != null && !appointmentUuid.isBlank()) {
+                    appointmentSteps.cancelAppointment(appointmentUuid);
+                }
+            } finally {
+                // 8. Архивация тестового пациента
+                patientSteps.deletePatient(
+                        patient.getUuid(),
+                        "C-04 API test cleanup"
+                );
+            }
+        }
+    }
+
+
+    @Test
+    @DisplayName("C-05 Appointment service unavailable warning")
+    public void appointmentServiceUnavailableTest() {
+
+        PatientSteps patientSteps = new PatientSteps(requestSpecification);
+        AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
+        AppointmentServiceSteps serviceSteps =
+                new AppointmentServiceSteps(requestSpecification);
+
+        String patientUuid = null;
+        String serviceUuid = null;
+        String appointmentUuid = null;
+
+        try {
+            // 1. Создаём пациента
+            PatientResponse patient = patientSteps.createPatient(
+                    patientSteps.prepareNewPatient()
+            );
+
+            patientUuid = patient.getUuid();
+
+            assertThat(patientUuid)
+                    .as("Created patient UUID")
+                    .isNotBlank();
+
+            // 2. Создаём услугу и сохраняем UUID для очистки
+            serviceUuid = serviceSteps.createUnavailableService();
+
+            assertThat(serviceUuid)
+                    .as("Created appointment service UUID")
+                    .isNotBlank();
+
+            // 3. Проверяем сохранённое расписание
+            serviceSteps.verifyServiceAvailability(serviceUuid);
+
+            // 4. Подготавливаем Appointment
+            CreateAppointmentRequest request =
+                    appointmentSteps.prepareScheduledAppointment(patientUuid);
+
+            request.setServiceUuid(serviceUuid);
+            request.setComments("C-05 API autotest");
+
+            // Выбираем следующий понедельник в 15:00 UTC
+            // Услуга доступна только с 09:00 до 12:00
+            OffsetDateTime startDateTime = OffsetDateTime
+                    .now(ZoneOffset.UTC)
+                    .with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+                    .withHour(15)
+                    .withMinute(0)
+                    .withSecond(0)
+                    .withNano(0);
+
+            OffsetDateTime endDateTime = startDateTime.plusMinutes(20);
+
+            request.setStartDateTime(startDateTime.toString());
+            request.setEndDateTime(endDateTime.toString());
+
+            // 5. Проверяем предупреждение о недоступности услуги
+            Response conflictsResponse =
+                    appointmentSteps.getAppointmentConflicts(request);
+
+            assertThat(conflictsResponse.statusCode())
+                    .as("Service conflict check HTTP status")
+                    .isEqualTo(200);
+
+            List<String> conflictingServiceUuids = conflictsResponse
+                    .jsonPath()
+                    .getList("SERVICE_UNAVAILABLE.service.uuid", String.class);
+
+            assertThat(conflictingServiceUuids)
+                    .as("SERVICE_UNAVAILABLE contains test service UUID")
+                    .contains(serviceUuid);
+
+            // 6. Создаём Appointment несмотря на предупреждение
+            AppointmentResponse created =
+                    appointmentSteps.createAppointment(request);
+
+            appointmentUuid = created.getUuid();
+
+            assertThat(appointmentUuid)
+                    .as("Created appointment UUID")
+                    .isNotBlank();
+
+            softly.assertThat(created.getStatus())
+                    .as("Created appointment status")
+                    .isEqualTo("Scheduled");
+
+            softly.assertThat(created.getService().getUuid())
+                    .as("Created appointment service UUID")
+                    .isEqualTo(serviceUuid);
+
+            // 7. Получаем Appointment через GET
+            AppointmentResponse actual =
+                    appointmentSteps.getAppointment(appointmentUuid);
+
+            assertThat(actual)
+                    .as("Retrieved appointment")
+                    .isNotNull();
+
+            softly.assertThat(actual.getUuid())
+                    .as("Retrieved appointment UUID")
+                    .isEqualTo(appointmentUuid);
+
+            softly.assertThat(actual.getPatient().getUuid())
+                    .as("Appointment patient UUID")
+                    .isEqualTo(patientUuid);
+
+            softly.assertThat(actual.getService().getUuid())
+                    .as("Appointment service UUID")
+                    .isEqualTo(serviceUuid);
+
+            softly.assertThat(actual.getStatus())
+                    .as("Saved appointment status")
+                    .isEqualTo("Scheduled");
+
+            softly.assertThat(actual.getStartDateTime())
+                    .as("Saved appointment start time")
+                    .isEqualTo(startDateTime.toInstant().toEpochMilli());
+
+            softly.assertThat(actual.getEndDateTime())
+                    .as("Saved appointment end time")
+                    .isEqualTo(endDateTime.toInstant().toEpochMilli());
+
+        } finally {
+
+            // 8. Очищаем тестовые данные
+            try {
+                if (appointmentUuid != null && !appointmentUuid.isBlank()) {
+                    appointmentSteps.cancelAppointment(appointmentUuid);
+                }
+            } finally {
+                try {
+                    if (patientUuid != null && !patientUuid.isBlank()) {
+                        patientSteps.deletePatient(
+                                patientUuid,
+                                "C-05 API test cleanup"
+                        );
+                    }
+                } finally {
+                    if (serviceUuid != null && !serviceUuid.isBlank()) {
+                        serviceSteps.deleteService(serviceUuid);
+                    }
+                }
+            }
+        }
+    }
+
 
 
 }
