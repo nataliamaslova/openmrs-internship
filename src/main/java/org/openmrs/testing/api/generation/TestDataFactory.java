@@ -13,7 +13,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * сборка валидных OpenMRS-запросов
+ * сборка валидных  и намеренно невалидных OpenMRS-запросов
  * Фабрика не обращается к API сама.
  * Она получает реальные идентификаторы через параметры. Благодаря этому её можно использовать с
  * любыми  requester'ами и steps.
@@ -58,6 +58,26 @@ public final class TestDataFactory {
 				.build();
 	}
 
+	/**
+	 * Creates invalid patient test data for B-05 with a birthdate more than 140 years ago.
+	 */
+	public static PatientRequest patientWithBirthdateMoreThan140YearsAgo(
+			String identifier,
+			String identifierTypeUuid,
+			String locationUuid
+	) {
+		PatientRequest patient = validPatientRequest(
+				identifier,
+				identifierTypeUuid,
+				locationUuid
+		);
+
+		patient.getPerson().setBirthdate(
+				RandomData.randomBirthdateMoreThan140YearsAgo().toString()
+		);
+
+		return patient;
+	}
 	/**
 	 * Все UUID и справочные значения appointmentKind/status
 	 * должны быть допустимы для текущего стенда.

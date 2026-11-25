@@ -74,6 +74,11 @@ public class RandomData {
 		return LocalDate.now().minusDays(daysAgo);
 	}
 
+	//Creates patient test data for B-05 with a birthdate more than 140 years ago.
+	public static LocalDate randomBirthdateMoreThan140YearsAgo() {
+		return LocalDate.now().minusYears(140).minusDays(1);
+	}
+
 	public static LocalDateTime randomFutureDateTime() {
 		long secondsInFuture = randomLong(
 				Duration.ofHours(1).toSeconds(),

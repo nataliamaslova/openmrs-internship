@@ -1,8 +1,6 @@
 package org.openmrs.testing.api;
 
 import io.restassured.builder.ResponseSpecBuilder;
-import io.restassured.http.ContentType;
-import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,11 +9,15 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.openmrs.testing.api.constants.ApiErrorMessage;
 import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.constants.TestErrorMessages;
+import org.openmrs.testing.api.generation.TestDataFactory;
+import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
+import org.openmrs.testing.api.models.error_response.FieldError;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PersonAttributeTypesResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.PersonAttributeTypeRequester;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import org.apache.http.HttpStatus;
 
@@ -29,74 +31,43 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.hasItem;
 
 import org.junit.jupiter.api.DisplayName;
+import org.openmrs.testing.api.specs.ResponseSpecs;
 
 public class PatientValidationTest extends BaseApiTest {
     @Test
     @DisplayName("B-05 | Reject patient creation when birthdate is more than 140 years ago")
     void rejectsPatientCreationWhenBirthdateIsMoreThan140YearsAgo() {
-        RequestSpecification requestSpec = given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=");
+        PatientSteps patientSteps = new PatientSteps(requestSpecification);
+        IdentifierRequest identifier = patientSteps.preparePatientIdentifier();
 
-        //prepare identifier
-        IdentifierRequest patientIdentifier =
-                new PatientSteps(requestSpec).preparePatientIdentifier();
+        PatientRequest patient = TestDataFactory.patientWithBirthdateMoreThan140YearsAgo(
+                identifier.getIdentifier(),
+                identifier.getIdentifierType(),
+                identifier.getLocation()
+        );
 
-        LocalDate birthdate = LocalDate.now().minusYears(140).minusDays(1);
+        ApiErrorResponse errorResponse = patientSteps
+                .createPatient(patient, ResponseSpecs.badRequest())
+                .extract()
+                .as(ApiErrorResponse.class);
 
-        PatientRequest patient = PatientRequest.builder()
-                .identifiers(List.of(patientIdentifier))
-                .person(PersonRequest.builder()
-                        .gender("F")
-                        .birthdate(birthdate + "T00:00:00.000+0100")
-                        .birthdateEstimated(false)
-                        .dead(false)
-                        .deathDate(null)
-                        .causeOfDeath(null)
-                        .names(List.of(NameRequest.builder()
-                                .givenName("Kelly")
-                                .familyName("Layson")
-                                .build()))
-                        .addresses(List.of(Address.builder()
-                                .address1("32, Park Lane")
-                                .cityVillage("Vancouver")
-                                .country("Canada")
-                                .postalCode("38019")
-                                .build()))
-                        .build())
-                .build();
-
-
-        given()
-                .spec(requestSpec)
-                .body(patient)
-                .when()
-                .post("/patient")
-                .then()
-                .log().ifValidationFails()
-                .statusCode(HttpStatus.SC_BAD_REQUEST)
-                .body("error.fieldErrors.birthdate.message",
-                        hasItem(ApiErrorMessage.NONSENSICAL_DATE));
+        assertThat(errorResponse.getError().getBirthdateErrors())
+                .extracting(FieldError::getMessage)
+                .contains(ApiErrorMessage.NONSENSICAL_DATE);
     }
+
 
     @DisplayName("B06 | Create patient with unusual phone, email, or postal code formats")
     @ParameterizedTest(name = "Invalid {0} format")
     @MethodSource("invalidPatientFormats")
     void rejectsPatientCreationWithInvalidFormat(String field, String invalidValue) {
-        //RequestSpecification → модель PatientRequest → ResponseSpecification → POST /patient
-        //Request Specification
-        RequestSpecification requestSpec = given()
-                .contentType(ContentType.JSON)
-                .accept(ContentType.JSON)
-                .header("Authorization", "Basic YWRtaW46QWRtaW4xMjM=");
 
         ResponseSpecification okResponseSpec = new ResponseSpecBuilder()
                 .expectStatusCode(HttpStatus.SC_OK)
                 .build();
 
         PersonAttributeTypeRequester requester = new PersonAttributeTypeRequester(
-                requestSpec,
+                requestSpecification,
                 ReferenceEndpoint.GET_PERSON_ATTRIBUTE_TYPES,
                 okResponseSpec
         );
@@ -114,7 +85,7 @@ public class PatientValidationTest extends BaseApiTest {
 
         //Prepare Identifier
         IdentifierRequest patientIdentifier =
-                new PatientSteps(requestSpec).preparePatientIdentifier();
+                new PatientSteps(requestSpecification).preparePatientIdentifier();
         //prepare valid DOB
         LocalDate birthdate = LocalDate.now().minusYears(30);
 
@@ -162,7 +133,7 @@ public class PatientValidationTest extends BaseApiTest {
                 "person", personBody
         );
         given()
-                .spec(requestSpec)
+                .spec(requestSpecification)
                 .body(requestBody)
                 .when()
                 .post("/patient")
