@@ -1,6 +1,7 @@
-package org.openmrs.testing.api.Appoitments;
+package org.openmrs.testing.api.Appointments;
 
 import io.restassured.common.mapper.TypeRef;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import org.openmrs.testing.api.specs.ResponseSpecs;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -34,6 +36,34 @@ public class Appointments extends BaseApiTest {
 	private static final DateTimeFormatter OPENMRS_DATE_TIME =
 			DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
 
+	private final List<String> createdAppointmentUuids = new ArrayList<>();
+	private final List<String> createdPatientUuids     = new ArrayList<>();
+
+	@AfterEach
+	void cleanup() {
+		createdAppointmentUuids.forEach(this::safeCancelAppointment);
+		createdPatientUuids.forEach(this::safeDeletePatient);
+
+		createdAppointmentUuids.clear();
+		createdPatientUuids.clear();
+	}
+
+	private void safeCancelAppointment(String uuid) {
+		try {
+			new AppointmentSteps(requestSpecification).cancelAppointment(uuid);
+		} catch (Exception e) {
+			System.err.println("Failed to cancel appointment " + uuid + ": " + e.getMessage());
+		}
+	}
+
+	private void safeDeletePatient(String uuid) {
+		try {
+			new PatientSteps(requestSpecification).deletePatient(uuid, "Cleanup");
+		} catch (Exception e) {
+			System.err.println("Failed to delete patient " + uuid + ": " + e.getMessage());
+		}
+	}
+
 	@Test
 	@DisplayName("C-09. Встреча без указания врача (только услуга)")
 	@Tag("positive")
@@ -41,6 +71,7 @@ public class Appointments extends BaseApiTest {
 		// 1. Создание пациента
 		TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
 		PatientResponse patientResponse = testDataFactory.createPatient();
+		createdPatientUuids.add(patientResponse.getUuid());
 
 		// 2. Получение обязательных справочных данных
 		String serviceUuid = getFirstAppointmentServiceUuid();
@@ -81,6 +112,8 @@ public class Appointments extends BaseApiTest {
 				.create(createAppointmentRequest)
 				.extract()
 				.as(AppointmentResponse.class);
+
+		        createdAppointmentUuids.add(createdAppointment.getUuid());
 
 		assertNotNull(createdAppointment, "Ответ на создание встречи пустой");
 		assertNotNull(createdAppointment.getUuid(), "Сервер не вернул UUID встречи");
@@ -148,12 +181,6 @@ public class Appointments extends BaseApiTest {
 						"Во встрече не должно быть назначенного врача"
 				)
 		);
-		//удаляем пациента
-		PatientSteps patientSteps = new PatientSteps(requestSpecification);
-		patientSteps.deletePatient(patientResponse.getUuid(), "Тестовый пациент");
-		// отменяем  встречу
-		AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
-		appointmentSteps.cancelAppointment(createdAppointment.getUuid());
 
 	}
 
@@ -172,9 +199,17 @@ public class Appointments extends BaseApiTest {
 		PatientResponse p2 = testDataFactory.createPatient();
 		PatientResponse p3 = testDataFactory.createPatient();
 
+		createdPatientUuids.add(p1.getUuid());
+		createdPatientUuids.add(p2.getUuid());
+		createdPatientUuids.add(p3.getUuid());
+
 		AppointmentResponse a1 = createAppointment(p1, sharedStart);
 		AppointmentResponse a2 = createAppointment(p2, sharedStart);
 		AppointmentResponse a3 = createAppointment(p3, sharedStart);
+
+		createdAppointmentUuids.add(a1.getUuid());
+		createdAppointmentUuids.add(a2.getUuid());
+		createdAppointmentUuids.add(a3.getUuid());
 
 		String forDate = formatDateTime(sharedStart);
 
@@ -191,26 +226,26 @@ public class Appointments extends BaseApiTest {
 				.collect(Collectors.toList());
 
 		assertAll(
-				() -> assertEquals(3, list.size(),
+				() -> assertEquals(3, actualPatientUuids.size(),
 						"Размер списка не совпадает с ожидаемым"),
 				() -> assertTrue(actualPatientUuids.contains(p1.getUuid()),
 						"Пациент 1 не найден"),
 				() -> assertTrue(actualPatientUuids.contains(p2.getUuid()),
 						"Пациент 2 не найден"),
 				() -> assertTrue(actualPatientUuids.contains(p3.getUuid()),
-						"Пациент 3 не найден")
+						"Пациент 3 не найден"),
+				() -> assertEquals(sharedStart.toInstant().toEpochMilli(),
+						a1.getStartDateTime(),
+						"startDateTime созданной встречи не совпадает с ожидаемой датой"),
+				() -> assertEquals(sharedStart.toInstant().toEpochMilli(),
+						a2.getStartDateTime(),
+						"startDateTime созданной встречи не совпадает с ожидаемой датой"),
+				() -> assertEquals(sharedStart.toInstant().toEpochMilli(),
+						a3.getStartDateTime(),
+						"startDateTime созданной встречи не совпадает с ожидаемой датой")
+
 		);
 
-		//удаляем пациента
-		PatientSteps patientSteps = new PatientSteps(requestSpecification);
-		patientSteps.deletePatient(p1.getUuid(), "Тестовый пациент");
-		patientSteps.deletePatient(p2.getUuid(), "Тестовый пациент");
-		patientSteps.deletePatient(p3.getUuid(), "Тестовый пациент");
-		// отменяем встречу
-		AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
-		appointmentSteps.cancelAppointment(a1.getUuid());
-		appointmentSteps.cancelAppointment(a2.getUuid());
-		appointmentSteps.cancelAppointment(a3.getUuid());
 
 	}
 
