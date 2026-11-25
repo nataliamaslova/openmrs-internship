@@ -20,7 +20,7 @@ public enum AppointmentEndpoint implements Endpoint {
             null
     ),
     GET_ALL_FOR_DATE(
-            "/appointment/all?forDate={date}",
+            "/appointment/all",
             null,
             null
     ),

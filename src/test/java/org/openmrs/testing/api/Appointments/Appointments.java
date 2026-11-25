@@ -1,12 +1,10 @@
 package org.openmrs.testing.api.Appoitments;
 
 import io.restassured.common.mapper.TypeRef;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.PatientTest;
 import org.openmrs.testing.api.generation.RandomData;
 import org.openmrs.testing.api.generation.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
@@ -16,11 +14,10 @@ import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
+import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 
-import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -30,7 +27,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 import static io.restassured.RestAssured.given;
-import static io.restassured.RestAssured.responseSpecification;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class Appointments extends BaseApiTest {
@@ -155,7 +151,9 @@ public class Appointments extends BaseApiTest {
 		//удаляем пациента
 		PatientSteps patientSteps = new PatientSteps(requestSpecification);
 		patientSteps.deletePatient(patientResponse.getUuid(), "Тестовый пациент");
-		// удаляем встречу
+		// отменяем  встречу
+		AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
+		appointmentSteps.cancelAppointment(createdAppointment.getUuid());
 
 	}
 
@@ -202,18 +200,153 @@ public class Appointments extends BaseApiTest {
 				() -> assertTrue(actualPatientUuids.contains(p3.getUuid()),
 						"Пациент 3 не найден")
 		);
+
+		//удаляем пациента
+		PatientSteps patientSteps = new PatientSteps(requestSpecification);
+		patientSteps.deletePatient(p1.getUuid(), "Тестовый пациент");
+		patientSteps.deletePatient(p2.getUuid(), "Тестовый пациент");
+		patientSteps.deletePatient(p3.getUuid(), "Тестовый пациент");
+		// отменяем встречу
+		AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
+		appointmentSteps.cancelAppointment(a1.getUuid());
+		appointmentSteps.cancelAppointment(a2.getUuid());
+		appointmentSteps.cancelAppointment(a3.getUuid());
+
 	}
 
 	@Test
-	@DisplayName("C-11. Назначение встречи архивному/несуществующему пациенту — отказ")
-	@Tag("positive")
+	@DisplayName("C-11. Назначение встречи архивному пациенту — отказ")
+	@Tag("negative")
 	public void createAppointmentForArchivePatient(){
 
 		TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
 		//создаем пользователя
+		PatientResponse patientResponse = testDataFactory.createPatient();
 		// архивируем(мягкое удаление)
+		new PatientSteps(requestSpecification).deletePatient(patientResponse.getUuid(), "From testing");
 		// назначаем встречу
-		// проверяем в отказе
+		ZonedDateTime sharedStart = ZonedDateTime.now(ZoneOffset.UTC)
+				.plusDays(30 + ThreadLocalRandom.current().nextInt(335))
+				.withHour(10).withMinute(0).withSecond(0).withNano(0);
+
+		String serviceUuid = getFirstAppointmentServiceUuid();
+		String locationUuid = getFirstLocationUuid();
+
+		ZonedDateTime end = sharedStart.plusMinutes(30);
+		ZonedDateTime dateAppointmentScheduled = sharedStart;
+
+		CreateAppointmentRequest req = CreateAppointmentRequest.builder()
+				.patientUuid(patientResponse.getUuid())
+				.serviceUuid(serviceUuid)
+				.locationUuid(locationUuid)
+				.providers(List.of())
+				.dateAppointmentScheduled(formatDateTime(dateAppointmentScheduled))
+				.appointmentKind("Scheduled")
+				.comments("C-11. Назначение встречи архивному/несуществующему пациенту — отказ")
+				.startDateTime(formatDateTime(sharedStart))
+				.endDateTime(formatDateTime(end))
+				.build();
+
+		String forDate = formatDateTime(sharedStart);
+		List<AppointmentResponse> listBefore = new SearchRequester(
+				requestSpecification,
+				AppointmentEndpoint.GET_ALL_FOR_DATE,
+				ResponseSpecs.ok())
+				.search(Map.of("forDate", forDate))
+				.extract()
+				.as(new TypeRef<List<AppointmentResponse>>() {});
+
+		List<String> actualAppointmentUuidsBefore = listBefore.stream()
+				.map(a -> a.getUuid())
+				.collect(Collectors.toList());
+
+	new CrudRequester(requestSpecification,
+				AppointmentEndpoint.CREATE_OR_UPDATE,
+				ResponseSpecs.badRequest())
+				.create(req);
+
+		List<AppointmentResponse> listAfter = new SearchRequester(
+				requestSpecification,
+				AppointmentEndpoint.GET_ALL_FOR_DATE,
+				ResponseSpecs.ok())
+				.search(Map.of("forDate", forDate))
+				.extract()
+				.as(new TypeRef<List<AppointmentResponse>>() {});
+
+		List<String> actualAppointmentUuidsAfter = listAfter.stream()
+				.map(a -> a.getUuid())
+				.collect(Collectors.toList());
+
+		softly.assertThat(actualAppointmentUuidsBefore.size()).isEqualTo(actualAppointmentUuidsAfter.size());
+		softly.assertAll();
+		//удаляем пациента
+		PatientSteps patientSteps = new PatientSteps(requestSpecification);
+		patientSteps.deletePatient(patientResponse.getUuid(), "Тестовый пациент");
+
+
+	}
+
+	@Test
+	@DisplayName("C-11. Назначение встречи несуществующему пациенту — отказ")
+	@Tag("negative")
+	public void createAppointmentForNotBePatient(){
+
+		//создаем пользователя
+		String patientUUID = RandomData.randomUUID();
+		// назначаем встречу
+		ZonedDateTime sharedStart = ZonedDateTime.now(ZoneOffset.UTC)
+				.plusDays(30 + ThreadLocalRandom.current().nextInt(335))
+				.withHour(10).withMinute(0).withSecond(0).withNano(0);
+
+		String serviceUuid = getFirstAppointmentServiceUuid();
+		String locationUuid = getFirstLocationUuid();
+
+		ZonedDateTime end = sharedStart.plusMinutes(30);
+		ZonedDateTime dateAppointmentScheduled = sharedStart;
+
+		CreateAppointmentRequest req = CreateAppointmentRequest.builder()
+				.patientUuid(patientUUID)
+				.serviceUuid(serviceUuid)
+				.locationUuid(locationUuid)
+				.providers(List.of())
+				.dateAppointmentScheduled(formatDateTime(dateAppointmentScheduled))
+				.appointmentKind("Scheduled")
+				.comments("C-11. Назначение встречи архивному/несуществующему пациенту — отказ")
+				.startDateTime(formatDateTime(sharedStart))
+				.endDateTime(formatDateTime(end))
+				.build();
+
+		String forDate = formatDateTime(sharedStart);
+		List<AppointmentResponse> listBefore = new SearchRequester(
+				requestSpecification,
+				AppointmentEndpoint.GET_ALL_FOR_DATE,
+				ResponseSpecs.ok())
+				.search(Map.of("forDate", forDate))
+				.extract()
+				.as(new TypeRef<List<AppointmentResponse>>() {});
+
+		List<String> actualAppointmentUuidsBefore = listBefore.stream()
+				.map(a -> a.getUuid())
+				.collect(Collectors.toList());
+
+		new CrudRequester(requestSpecification,
+				AppointmentEndpoint.CREATE_OR_UPDATE,
+				ResponseSpecs.badRequest())
+				.create(req);
+
+		List<AppointmentResponse> listAfter = new SearchRequester(
+				requestSpecification,
+				AppointmentEndpoint.GET_ALL_FOR_DATE,
+				ResponseSpecs.ok())
+				.search(Map.of("forDate", forDate))
+				.extract()
+				.as(new TypeRef<List<AppointmentResponse>>() {});
+
+		List<String> actualAppointmentUuidsAfter = listAfter.stream()
+				.map(a -> a.getUuid())
+				.collect(Collectors.toList());
+
+		softly.assertThat(actualAppointmentUuidsBefore.size()).isEqualTo(actualAppointmentUuidsAfter.size());
 	}
 
 	private String getFirstAppointmentServiceUuid() {
@@ -269,5 +402,18 @@ public class Appointments extends BaseApiTest {
 				.create(req)
 				.extract()
 				.as(AppointmentResponse.class);
+	}
+
+	private List<AppointmentResponse> getAllAppointments(String forDate){
+		 List<AppointmentResponse> list = new SearchRequester(
+				requestSpecification,
+				AppointmentEndpoint.GET_ALL_FOR_DATE,
+				ResponseSpecs.ok())
+				.search(Map.of("forDate", forDate))
+				.extract()
+				.as(new TypeRef<List<AppointmentResponse>>() {});
+
+		 return list;
+
 	}
 }
