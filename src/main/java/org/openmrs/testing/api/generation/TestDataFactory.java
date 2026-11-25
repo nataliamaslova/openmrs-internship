@@ -1,10 +1,13 @@
 package org.openmrs.testing.api.generation;
 
 
+import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.patient_request.*;
+import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
+import org.openmrs.testing.api.requests.steps.PatientSteps;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -24,24 +27,25 @@ public final class TestDataFactory {
 
 	private static final int APPOINTMENT_DURATION_MINUTES = 30;
 
-	private TestDataFactory() {
+	private final PatientSteps patientSteps;
+
+	public TestDataFactory(RequestSpecification requestSpecification) {
+		this.patientSteps = new PatientSteps(requestSpecification);
 	}
+
 
 	/**
 	 * identifier должен быть допустимым идентификатором пациента.
 	 * identifierTypeUuid и locationUuid должны существовать на стенде.
 	 */
-	public static PatientRequest validPatientRequest(
-			String identifier,
-			String identifierTypeUuid,
-			String locationUuid
-	) {
-		IdentifierRequest identifierRequest = IdentifierRequest.builder()
-				.identifier(identifier)
-				.identifierType(identifierTypeUuid)
-				.location(locationUuid)
-				.preferred(true)
-				.build();
+	public PatientRequest validPatientRequest() {
+		/*
+		 * Внутри PatientSteps выполняются:
+		 * 1. Поиск identifier source.
+		 * 2. Поиск location.
+		 * 3. Генерация identifier.
+		 */
+		IdentifierRequest identifier = patientSteps.preparePatientIdentifier();
 
 		PersonRequest person = PersonRequest.builder()
 				.gender(RandomData.randomElement(List.of("M", "F")))
@@ -53,11 +57,15 @@ public final class TestDataFactory {
 				.build();
 
 		return PatientRequest.builder()
-				.identifiers(List.of(identifierRequest))
+				.identifiers(List.of(identifier))
 				.person(person)
 				.build();
 	}
 
+	public PatientResponse createPatient() {
+		PatientRequest request = validPatientRequest();
+		return patientSteps.createPatient(request);
+	}
 	/**
 	 * Creates invalid patient test data for B-05 with a birthdate more than 140 years ago.
 	 */
