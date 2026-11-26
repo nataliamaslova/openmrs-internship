@@ -1,4 +1,4 @@
-package org.openmrs.testing.api.appointments;
+package org.openmrs.testing.api.appointment;
 
 import io.restassured.common.mapper.TypeRef;
 import org.junit.jupiter.api.AfterEach;

@@ -184,6 +184,26 @@ public class VisitsCreationTest extends BaseApiTest {
 
 	}
 
+	@Test
+	@DisplayName("D-2. Запись результатов приёма (наблюдения, диагноз, назначения) — сохранение")
+	@Tag("positive")
+	@Tag("critical")
+	public void recordingOfResults(){
+		// создаем пациента
+		// создаем визит
+		// создаем Наблюдения (витальные)
+		// создаем Visit Note
+		// создаем Диагноз
+		// создаем Назначения
+		// контроль Наблюдений
+		// контроль Visit Note
+		// контроль Диагноза
+		// контроль Назначения
+
+	}
+
+
+
 	// Метод для извлечения LocationUuid
 	private String getFirstLocationUuid() {
 		List<String> locationUuids = given()
