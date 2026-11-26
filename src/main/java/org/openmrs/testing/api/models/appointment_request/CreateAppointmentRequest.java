@@ -1,6 +1,7 @@
 package org.openmrs.testing.api.models.appointment_request;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,6 +16,9 @@ import java.util.List;
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CreateAppointmentRequest extends BaseModel {
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String uuid;
 
     private String patientUuid;
     private String serviceUuid;

@@ -101,6 +101,34 @@ public final class TestDataFactory {
 				.build();
 	}
 
+    /**
+     * Создаёт валидный запрос встречи с заданным временным интервалом.
+     */
+    public static CreateAppointmentRequest validAppointmentRequest(
+            String patientUuid,
+            String serviceUuid,
+            String locationUuid,
+            String providerUuid,
+            String appointmentKind,
+            String status,
+            OffsetDateTime start,
+            OffsetDateTime end) {
+
+        CreateAppointmentRequest request = validAppointmentRequest(
+                patientUuid,
+                serviceUuid,
+                locationUuid,
+                providerUuid,
+                appointmentKind,
+                status
+        );
+
+        request.setStartDateTime(format(start));
+        request.setEndDateTime(format(end));
+
+        return request;
+    }
+
 	public static CreateVisitRequest validVisitRequest(
 			String patientUuid,
 			String visitTypeUuid,
