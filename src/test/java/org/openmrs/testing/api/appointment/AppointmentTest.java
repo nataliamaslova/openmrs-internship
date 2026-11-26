@@ -5,9 +5,13 @@ import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
-import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.generation.TestDataFactory;
+import org.openmrs.testing.api.models.appointment_request.*;
+import org.openmrs.testing.api.models.appointment_response.AppointmentProviderResponse;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.appointment_response.RecurringAppointmentResponse;
+import org.openmrs.testing.api.models.appointment_response.RecurringPatternResponse;
+import org.openmrs.testing.api.models.comparison.ModelAssertions;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
@@ -19,10 +23,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -722,7 +723,6 @@ public class AppointmentTest extends BaseApiTest {
         }
     }
 
-
     @Test
     @DisplayName("C-05 Appointment service unavailable warning")
     public void appointmentServiceUnavailableTest() {
@@ -870,6 +870,435 @@ public class AppointmentTest extends BaseApiTest {
         }
     }
 
+    @Test
+    @DisplayName("C-06 Reschedule an existing appointment")
+    void rescheduleAppointmentTest() {
 
+        TestDataFactory testDataFactory =
+                new TestDataFactory(requestSpecification);
+
+        AppointmentSteps appointmentSteps =
+                new AppointmentSteps(requestSpecification);
+
+        String appointmentUuid = null;
+
+        try {
+            // 1. Создаём тестового пациента
+            PatientResponse patient = testDataFactory.createPatient();
+
+            // 2. Подготавливаем исходную встречу
+            CreateAppointmentRequest request =
+                    appointmentSteps.prepareScheduledAppointment(patient.getUuid());
+
+            request.setStatus("Scheduled");
+            request.setComments("C-06 API autotest");
+
+            // 3. Задаём исходное время встречи
+            OffsetDateTime originalStart = OffsetDateTime.now(ZoneOffset.UTC)
+                    .plusDays(7)
+                    .withHour(10)
+                    .withMinute(0)
+                    .withSecond(0)
+                    .withNano(0);
+
+            request.setStartDateTime(originalStart.toString());
+            request.setEndDateTime(originalStart.plusMinutes(20).toString());
+
+            // 4. Проверяем отсутствие конфликтов и создаём встречу
+            appointmentSteps.checkNoConflicts(request);
+
+            AppointmentResponse created =
+                    appointmentSteps.createAppointment(request);
+
+            appointmentUuid = created.getUuid();
+
+            // 5. Получаем исходное состояние встречи
+            AppointmentResponse before =
+                    appointmentSteps.getAppointment(appointmentUuid);
+
+            // 6. Подготавливаем перенос на 7 дней вперёд
+            OffsetDateTime newStart = originalStart.plusDays(7);
+            OffsetDateTime newEnd = newStart.plusMinutes(20);
+
+            request.setUuid(appointmentUuid);
+            request.setStartDateTime(newStart.toString());
+            request.setEndDateTime(newEnd.toString());
+
+            // 7. Проверяем отсутствие конфликтов для нового времени
+            appointmentSteps.checkNoConflicts(request);
+
+            // 8. Переносим существующую встречу
+            appointmentSteps.createAppointment(request);
+
+            // 9. Получаем сохранённое состояние после переноса
+            AppointmentResponse actual =
+                    appointmentSteps.getAppointment(appointmentUuid);
+
+            // 10. Сравниваем данные запроса и ответа
+            ModelAssertions.assertThatModels(request, actual)
+                    .match(softly);
+
+            // 11. Проверяем, что UUID встречи не изменился
+            softly.assertThat(actual.getUuid())
+                    .as("C-06: Appointment UUID must remain unchanged")
+                    .isEqualTo(appointmentUuid);
+
+            // 12. Проверяем, что даты действительно изменились
+            softly.assertThat(actual.getStartDateTime())
+                    .as("C-06: Appointment start date must change")
+                    .isNotEqualTo(before.getStartDateTime());
+
+            softly.assertThat(actual.getEndDateTime())
+                    .as("C-06: Appointment end date must change")
+                    .isNotEqualTo(before.getEndDateTime());
+
+            // 13. Проверяем сохранение статуса
+            softly.assertThat(actual.getStatus())
+                    .as("C-06: Appointment status must remain Scheduled")
+                    .isEqualTo("Scheduled");
+
+            // 14. Проверяем неизменность пациента
+            softly.assertThat(actual.getPatient().getUuid())
+                    .as("C-06: Patient UUID must remain unchanged")
+                    .isEqualTo(before.getPatient().getUuid());
+
+            // 15. Проверяем неизменность услуги и локации
+            softly.assertThat(actual.getService().getUuid())
+                    .as("C-06: Service UUID must remain unchanged")
+                    .isEqualTo(before.getService().getUuid());
+
+            softly.assertThat(actual.getLocation().getUuid())
+                    .as("C-06: Location UUID must remain unchanged")
+                    .isEqualTo(before.getLocation().getUuid());
+
+            // 16. Проверяем неизменность провайдеров
+            softly.assertThat(actual.getProviders())
+                    .extracting(AppointmentProviderResponse::getUuid)
+                    .as("C-06: Provider UUIDs must remain unchanged")
+                    .containsExactlyInAnyOrderElementsOf(
+                            before.getProviders().stream()
+                                    .map(AppointmentProviderResponse::getUuid)
+                                    .toList()
+                    );
+
+        } finally {
+            // 17. Отменяем созданную встречу даже при ошибке теста
+            if (appointmentUuid != null) {
+                appointmentSteps.cancelAppointment(appointmentUuid);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("C-07 Cancel a scheduled appointment")
+    void cancelScheduledAppointmentTest() {
+
+        TestDataFactory testDataFactory =
+                new TestDataFactory(requestSpecification);
+
+        AppointmentSteps appointmentSteps =
+                new AppointmentSteps(requestSpecification);
+
+        String appointmentUuid = null;
+        boolean cancelled = false;
+
+        try {
+            // 1. Создаём тестового пациента
+            PatientResponse patient = testDataFactory.createPatient();
+
+            // 2. Подготавливаем запланированную встречу
+            CreateAppointmentRequest request =
+                    appointmentSteps.prepareScheduledAppointment(patient.getUuid());
+
+            request.setStatus("Scheduled");
+            request.setComments("C-07 API autotest");
+
+            // 3. Проверяем конфликты и создаём встречу
+            appointmentSteps.checkNoConflicts(request);
+
+            AppointmentResponse created =
+                    appointmentSteps.createAppointment(request);
+
+            appointmentUuid = created.getUuid();
+
+            // 4. Получаем исходное состояние встречи
+            AppointmentResponse before =
+                    appointmentSteps.getAppointment(appointmentUuid);
+
+            // Проверяем, что исходная встреча создана корректно
+            ModelAssertions.assertThatModels(request, before)
+                    .match(softly);
+
+            softly.assertThat(before.getStatus())
+                    .as("C-07: Initial appointment status must be Scheduled")
+                    .isEqualTo("Scheduled");
+
+            // 5. Отменяем встречу
+            appointmentSteps.cancelAppointment(appointmentUuid);
+            cancelled = true;
+
+            // 6. Получаем встречу после отмены
+            AppointmentResponse actual =
+                    appointmentSteps.getAppointment(appointmentUuid);
+
+            // 7. Проверяем изменение статуса
+            softly.assertThat(actual.getStatus())
+                    .as("C-07: Appointment status after cancellation")
+                    .isEqualTo("Cancelled");
+
+            // Проверяем, что отменённая встреча не удалена
+            softly.assertThat(actual.isVoided())
+                    .as("C-07: Cancelled appointment must not be voided")
+                    .isFalse();
+
+            // 8. Проверяем, что UUID встречи не изменился
+            softly.assertThat(actual.getUuid())
+                    .as("C-07: Appointment UUID must remain unchanged")
+                    .isEqualTo(before.getUuid());
+
+            // 9. Проверяем неизменность пациента
+            softly.assertThat(actual.getPatient().getUuid())
+                    .as("C-07: Patient UUID must remain unchanged")
+                    .isEqualTo(before.getPatient().getUuid());
+
+            // 10. Проверяем неизменность услуги и локации
+            softly.assertThat(actual.getService().getUuid())
+                    .as("C-07: Service UUID must remain unchanged")
+                    .isEqualTo(before.getService().getUuid());
+
+            softly.assertThat(actual.getLocation().getUuid())
+                    .as("C-07: Location UUID must remain unchanged")
+                    .isEqualTo(before.getLocation().getUuid());
+
+            // 11. Проверяем неизменность временного интервала
+            softly.assertThat(actual.getStartDateTime())
+                    .as("C-07: Appointment start date must remain unchanged")
+                    .isEqualTo(before.getStartDateTime());
+
+            softly.assertThat(actual.getEndDateTime())
+                    .as("C-07: Appointment end date must remain unchanged")
+                    .isEqualTo(before.getEndDateTime());
+
+            // 12. Проверяем неизменность провайдеров
+            softly.assertThat(actual.getProviders())
+                    .extracting(AppointmentProviderResponse::getUuid)
+                    .as("C-07: Provider UUIDs must remain unchanged")
+                    .containsExactlyInAnyOrderElementsOf(
+                            before.getProviders().stream()
+                                    .map(AppointmentProviderResponse::getUuid)
+                                    .toList()
+                    );
+
+        } finally {
+            // Если тест завершился до успешной отмены,
+            // пытаемся отменить созданную встречу
+            if (appointmentUuid != null && !cancelled) {
+                appointmentSteps.cancelAppointment(appointmentUuid);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("C-08 Create seven weekly recurring appointments on Mondays")
+    void createWeeklyRecurringAppointmentsTest() {
+
+        TestDataFactory testDataFactory =
+                new TestDataFactory(requestSpecification);
+
+        AppointmentSteps appointmentSteps =
+                new AppointmentSteps(requestSpecification);
+
+        List<String> appointmentUuids = new ArrayList<>();
+
+        try {
+            // 1. Создаём тестового пациента
+            PatientResponse patient = testDataFactory.createPatient();
+
+            // 2. Определяем дату следующего понедельника
+            OffsetDateTime firstStart = OffsetDateTime.now(ZoneOffset.UTC)
+                    .with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+                    .withHour(10)
+                    .withMinute(0)
+                    .withSecond(0)
+                    .withNano(0);
+
+            OffsetDateTime firstEnd = firstStart.plusMinutes(20);
+
+            // 3. Рассчитываем дату последней встречи
+            OffsetDateTime lastStart = firstStart.plusWeeks(6);
+
+            // Правило повторения действует до конца последнего понедельника
+            OffsetDateTime patternEnd = lastStart
+                    .withHour(23)
+                    .withMinute(59);
+
+            // 4. Подготавливаем запрос обычной встречи через фабрику
+            CreateAppointmentRequest appointmentRequest =
+                    TestDataFactory.validAppointmentRequest(
+                            patient.getUuid(),
+                            "4ec5c4fe-cfe0-48ff-9e4d-2f201078feae",
+                            "44c3efb0-2583-4c80-a79e-1f756a03c0a1",
+                            "705f5791-07a7-44b8-932f-a81f3526fc98",
+                            "Scheduled",
+                            "",
+                            firstStart,
+                            firstEnd
+                    );
+
+            appointmentRequest.setComments("C-08 API autotest");
+
+            // 5. Формируем правило еженедельного повторения
+            RecurringPatternRequest recurringPattern =
+                    RecurringPatternRequest.builder()
+                            .type("WEEK")
+                            .period(1)
+                            .daysOfWeek(List.of("MONDAY"))
+                            .endDate(patternEnd.toString())
+                            .build();
+
+            // 6. Собираем общий запрос
+            CreateRecurringAppointmentsRequest request =
+                    CreateRecurringAppointmentsRequest.builder()
+                            .appointmentRequest(appointmentRequest)
+                            .recurringPattern(recurringPattern)
+                            .build();
+
+            // 7. Создаём серию повторяющихся встреч
+            List<RecurringAppointmentResponse> response =
+                    appointmentSteps.createRecurringAppointments(request);
+
+            // 8. Сохраняем UUID созданных встреч для последующей очистки
+            for (RecurringAppointmentResponse item : response) {
+                AppointmentResponse appointment =
+                        item.getAppointmentDefaultResponse();
+
+                if (appointment != null && appointment.getUuid() != null) {
+                    appointmentUuids.add(appointment.getUuid());
+                }
+            }
+
+            // 9. Проверяем количество созданных встреч
+            softly.assertThat(response)
+                    .as("C-08: Exactly seven appointments must be created")
+                    .hasSize(7);
+
+            // 10. Проверяем наличие и уникальность UUID
+            softly.assertThat(appointmentUuids)
+                    .as("C-08: Every appointment must have a UUID")
+                    .hasSize(response.size())
+                    .doesNotContainNull()
+                    .doesNotHaveDuplicates();
+
+            // 11. Сортируем встречи по времени начала
+            List<AppointmentResponse> appointments = response.stream()
+                    .map(RecurringAppointmentResponse::getAppointmentDefaultResponse)
+                    .sorted(Comparator.comparing(AppointmentResponse::getStartDateTime))
+                    .toList();
+
+            // 12. Проверяем каждую встречу в серии
+            for (int i = 0; i < appointments.size(); i++) {
+
+                AppointmentResponse appointment = appointments.get(i);
+
+                OffsetDateTime expectedStart = firstStart.plusWeeks(i);
+                OffsetDateTime expectedEnd = expectedStart.plusMinutes(20);
+
+                softly.assertThat(appointment.getStartDateTime())
+                        .as("C-08: Appointment #" + (i + 1) + " start date")
+                        .isEqualTo(expectedStart.toInstant().toEpochMilli());
+
+                softly.assertThat(appointment.getEndDateTime())
+                        .as("C-08: Appointment #" + (i + 1) + " end date")
+                        .isEqualTo(expectedEnd.toInstant().toEpochMilli());
+
+                softly.assertThat(appointment.getStatus())
+                        .as("C-08: Appointment #" + (i + 1) + " status")
+                        .isEqualTo("Scheduled");
+
+                softly.assertThat(appointment.isRecurring())
+                        .as("C-08: Appointment #" + (i + 1)
+                                + " must be recurring")
+                        .isTrue();
+
+                softly.assertThat(appointment.getPatient().getUuid())
+                        .as("C-08: Appointment #" + (i + 1) + " patient UUID")
+                        .isEqualTo(patient.getUuid());
+
+                softly.assertThat(appointment.getService().getUuid())
+                        .as("C-08: Appointment #" + (i + 1) + " service UUID")
+                        .isEqualTo(appointmentRequest.getServiceUuid());
+
+                softly.assertThat(appointment.getLocation().getUuid())
+                        .as("C-08: Appointment #" + (i + 1) + " location UUID")
+                        .isEqualTo(appointmentRequest.getLocationUuid());
+
+                softly.assertThat(appointment.getProviders())
+                        .extracting(AppointmentProviderResponse::getUuid)
+                        .as("C-08: Appointment #" + (i + 1) + " provider UUID")
+                        .containsExactlyInAnyOrderElementsOf(
+                                appointmentRequest.getProviders().stream()
+                                        .map(AppointmentProviderRequest::getUuid)
+                                        .toList()
+                        );
+
+                softly.assertThat(appointment.getComments())
+                        .as("C-08: Appointment #" + (i + 1) + " comments")
+                        .isEqualTo(appointmentRequest.getComments());
+
+                // 13. Проверяем сохранённую встречу через отдельный GET
+                AppointmentResponse actual =
+                        appointmentSteps.getAppointment(appointment.getUuid());
+
+                softly.assertThat(actual.getUuid())
+                        .as("C-08: Appointment #" + (i + 1) + " UUID after GET")
+                        .isEqualTo(appointment.getUuid());
+
+                softly.assertThat(actual.getStartDateTime())
+                        .as("C-08: Appointment #" + (i + 1) + " start date after GET")
+                        .isEqualTo(appointment.getStartDateTime());
+
+                softly.assertThat(actual.getEndDateTime())
+                        .as("C-08: Appointment #" + (i + 1) + " end date after GET")
+                        .isEqualTo(appointment.getEndDateTime());
+
+                softly.assertThat(actual.getStatus())
+                        .as("C-08: Appointment #" + (i + 1) + " status after GET")
+                        .isEqualTo("Scheduled");
+
+                softly.assertThat(actual.isRecurring())
+                        .as("C-08: Appointment #" + (i + 1)
+                                + " recurring flag after GET")
+                        .isTrue();
+            }
+
+            // 14. Проверяем правило повторения для каждого элемента ответа
+            for (RecurringAppointmentResponse item : response) {
+
+                RecurringPatternResponse pattern = item.getRecurringPattern();
+
+                softly.assertThat(pattern.getType())
+                        .as("C-08: Recurrence type")
+                        .isEqualTo("WEEK");
+
+                softly.assertThat(pattern.getPeriod())
+                        .as("C-08: Recurrence period")
+                        .isEqualTo(1);
+
+                softly.assertThat(pattern.getDaysOfWeek())
+                        .as("C-08: Recurrence days of week")
+                        .containsExactly("MONDAY");
+
+                softly.assertThat(pattern.getEndDate())
+                        .as("C-08: Recurrence end date")
+                        .isEqualTo(patternEnd.toInstant().toEpochMilli());
+            }
+
+        } finally {
+            // 15. Отменяем все созданные встречи независимо от результата проверок
+            for (String appointmentUuid : appointmentUuids) {
+                appointmentSteps.cancelAppointment(appointmentUuid);
+            }
+        }
+    }
 
 }

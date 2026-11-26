@@ -1,11 +1,9 @@
 package org.openmrs.testing.api.requests.skeleton.enums;
 
-import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
-import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
-import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
-import org.openmrs.testing.api.models.appointment_request.CreateAppointmentServiceRequest;
+import org.openmrs.testing.api.models.appointment_request.*;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.appointment_response.AppointmentServiceResponse;
+import org.openmrs.testing.api.models.appointment_response.RecurringAppointmentResponse;
 import org.openmrs.testing.api.requests.skeleton.Endpoint;
 
 import lombok.AllArgsConstructor;
@@ -64,6 +62,11 @@ public enum AppointmentEndpoint implements Endpoint {
             "/appointmentService",
             null,
             AppointmentServiceResponse.class
+    ),
+    CREATE_RECURRING(
+            "/recurring-appointments",
+            CreateRecurringAppointmentsRequest.class,
+            RecurringAppointmentResponse.class
     );
 
     private final String url;
