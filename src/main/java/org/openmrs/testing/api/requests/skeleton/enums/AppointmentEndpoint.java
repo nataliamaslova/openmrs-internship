@@ -1,5 +1,11 @@
 package org.openmrs.testing.api.requests.skeleton.enums;
 
+import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
+import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
+import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.appointment_request.CreateAppointmentServiceRequest;
+import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.appointment_response.AppointmentServiceResponse;
 import org.openmrs.testing.api.requests.skeleton.Endpoint;
 
 import lombok.AllArgsConstructor;
@@ -11,13 +17,13 @@ import org.openmrs.testing.api.models.BaseModel;
 public enum AppointmentEndpoint implements Endpoint {
     CREATE_OR_UPDATE(
             "/appointment",
-            null,
-            null
+            CreateAppointmentRequest.class,
+            AppointmentResponse.class
     ),
     GET_BY_UUID(
             "/appointments/{uuid}",
             null,
-            null
+            AppointmentResponse.class
     ),
     GET_ALL_FOR_DATE(
             "/appointment/all",
@@ -26,23 +32,38 @@ public enum AppointmentEndpoint implements Endpoint {
     ),
     SEARCH(
             "/appointments/search",
-            null,
+            AppointmentSearchRequest.class,
             null
     ),
     CHECK_CONFLICTS(
             "/appointments/conflicts",
-            null,
+            CreateAppointmentRequest.class,
             null
     ),
     CHANGE_STATUS(
            "/appointments/{uuid}/status-change",
-           null,
-           null
+           AppointmentStatusChangeRequest.class,
+           AppointmentResponse.class
     ),
     UNDO_STATUS_CHANGE(
             "/appointment/undoStatusChange/{uuid}",
             null,
             null
+    ),
+    GET_ALL_SERVICES_FULL(
+            "/appointmentService/all/full",
+            null,
+            null
+    ),
+    CREATE_SERVICE(
+            "/appointmentService",
+            CreateAppointmentServiceRequest.class,
+            AppointmentServiceResponse.class
+    ),
+    DELETE_SERVICE(
+            "/appointmentService",
+            null,
+            AppointmentServiceResponse.class
     );
 
     private final String url;
