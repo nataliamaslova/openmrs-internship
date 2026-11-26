@@ -1,11 +1,9 @@
 package org.openmrs.testing.api.requests.steps;
 
 import io.restassured.specification.RequestSpecification;
-import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
-import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
-import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
-import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.appointment_request.*;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.appointment_response.RecurringAppointmentResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
@@ -146,6 +144,23 @@ public class AppointmentSteps {
                 .execute(Map.of(), request)
                 .extract()
                 .response();
+    }
+
+    /**
+     * Создаёт серию повторяющихся встреч.
+     */
+    public List<RecurringAppointmentResponse> createRecurringAppointments(
+            CreateRecurringAppointmentsRequest request) {
+
+        return new ActionRequester(
+                requestSpecification,
+                AppointmentEndpoint.CREATE_RECURRING,
+                ResponseSpecs.ok()
+        )
+                .execute(Map.of(), request)
+                .extract()
+                .jsonPath()
+                .getList("", RecurringAppointmentResponse.class);
     }
 
 }
