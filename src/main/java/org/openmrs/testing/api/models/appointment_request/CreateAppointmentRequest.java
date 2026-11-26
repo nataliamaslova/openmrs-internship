@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.openmrs.testing.api.models.BaseModel;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -25,4 +26,5 @@ public class CreateAppointmentRequest extends BaseModel {
     private String comments;
     private String startDateTime;
     private String endDateTime;
+    private String dateAppointmentScheduled;
 }

@@ -33,4 +33,10 @@ public class ResponseSpecs {
                 .expectStatusCode(HttpStatus.SC_NO_CONTENT)
                 .build();
     }
+
+    public static ResponseSpecification badRequest() {
+        return defaultResponseBuilder()
+                .expectStatusCode(HttpStatus.SC_BAD_REQUEST)
+                .build();
+    }
 }
