@@ -68,9 +68,11 @@ public class VisitHistoryTest extends BaseApiTest {
         OffsetDateTime visitEnd = visitStart.plusMinutes(30);
 
         // 1. Создать нового пациента.
-        IdentifierRequest identifier = patientSteps.preparePatientIdentifier();
-        TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
-        PatientRequest patientRequest = testDataFactory.validPatientRequest();
+        PatientRequest patientRequest =
+                new TestDataFactory(requestSpecification).validPatientRequest();
+
+        IdentifierRequest identifier = patientRequest.getIdentifiers().getFirst();
+
         patientUuid = patientSteps.createPatient(patientRequest).getUuid();
         assertThat(patientUuid).as("UUID созданного пациента").isNotBlank();
 

@@ -1,10 +1,11 @@
-package org.openmrs.testing.api;
+package org.openmrs.testing.api.patient;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.AfterEach;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.models.patient_request.Address;
 import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
