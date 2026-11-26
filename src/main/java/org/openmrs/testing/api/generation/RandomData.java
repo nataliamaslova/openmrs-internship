@@ -121,7 +121,7 @@ public class RandomData {
 		return new RgxGen(regex).generate();
 	}
 
-	private static String randomFromCharacters(int length, String characters) {
+	public static String randomFromCharacters(int length, String characters) {
 		if (length < 0) {
 			throw new IllegalArgumentException("length must not be negative");
 		}
@@ -134,5 +134,9 @@ public class RandomData {
 		}
 
 		return result.toString();
+	}
+
+	public static String randomUUID(){
+		return java.util.UUID.randomUUID().toString();
 	}
 }

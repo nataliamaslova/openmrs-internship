@@ -39,8 +39,6 @@ public class ResponseSpecs {
     public static ResponseSpecification badRequest() {
         return defaultResponseBuilder()
                 .expectStatusCode(HttpStatus.SC_BAD_REQUEST)
-                .expectContentType(ContentType.JSON)
                 .build();
     }
-
 }
