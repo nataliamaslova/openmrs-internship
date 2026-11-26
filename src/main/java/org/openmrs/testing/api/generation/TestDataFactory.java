@@ -90,7 +90,6 @@ public final class TestDataFactory {
         return patient;
     }
 
-
     /**
      * Все UUID и справочные значения appointmentKind/status
      * должны быть допустимы для текущего стенда.
