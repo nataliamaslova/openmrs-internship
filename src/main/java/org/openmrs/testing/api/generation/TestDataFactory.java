@@ -70,7 +70,7 @@ public final class TestDataFactory {
 	 * Все UUID и справочные значения appointmentKind/status
 	 * должны быть допустимы для текущего стенда.
 	 */
-	public static CreateAppointmentRequest validAppointmentRequest(
+	public  CreateAppointmentRequest validAppointmentRequest(
 			String patientUuid,
 			String serviceUuid,
 			String locationUuid,

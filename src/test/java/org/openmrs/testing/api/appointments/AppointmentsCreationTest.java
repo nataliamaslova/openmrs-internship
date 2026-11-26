@@ -31,7 +31,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class Appointments extends BaseApiTest {
+public class AppointmentsCreationTest extends BaseApiTest {
 
 	private static final DateTimeFormatter OPENMRS_DATE_TIME =
 			DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
@@ -67,6 +67,7 @@ public class Appointments extends BaseApiTest {
 	@Test
 	@DisplayName("C-09. Встреча без указания врача (только услуга)")
 	@Tag("positive")
+	@Tag("middle")
 	public void createAppointmentWithoutDoctor() {
 		// 1. Создание пациента
 		TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
@@ -169,6 +170,7 @@ public class Appointments extends BaseApiTest {
 	@Test
 	@DisplayName("C-10. Список встреч на день")
 	@Tag("positive")
+	@Tag("critical")
 	public void getAllAppointmentOfDay() {
 		TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
 
@@ -219,6 +221,7 @@ public class Appointments extends BaseApiTest {
 	@Test
 	@DisplayName("C-11. Назначение встречи архивному пациенту — отказ")
 	@Tag("negative")
+	@Tag("hight")
 	public void createAppointmentForArchivePatient() {
 		TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
 
@@ -283,6 +286,7 @@ public class Appointments extends BaseApiTest {
 	@Test
 	@DisplayName("C-11. Назначение встречи несуществующему пациенту — отказ")
 	@Tag("negative")
+	@Tag("hight")
 	public void createAppointmentForNotBePatient() {
 		// создаем пользователя
 		String patientUUID = RandomData.randomUUID();
@@ -332,6 +336,7 @@ public class Appointments extends BaseApiTest {
 		);
 	}
 
+	// Создание пациента
 	private PatientResponse createPatient(TestDataFactory testDataFactory) {
 		PatientResponse patient = testDataFactory.createPatient();
 
@@ -343,6 +348,7 @@ public class Appointments extends BaseApiTest {
 		return patient;
 	}
 
+	//Подготовка тела к созданию CreateAppointment
 	private CreateAppointmentRequest buildAppointmentRequest(
 			String patientUuid,
 			String serviceUuid,
@@ -356,6 +362,7 @@ public class Appointments extends BaseApiTest {
 				.locationUuid(locationUuid)
 				.providers(List.of())
 				.dateAppointmentScheduled(formatDateTime(ZonedDateTime.now(ZoneOffset.UTC)))
+
 				.appointmentKind("Scheduled")
 				.comments(comments)
 				.startDateTime(formatDateTime(start))
@@ -363,6 +370,7 @@ public class Appointments extends BaseApiTest {
 				.build();
 	}
 
+	// Создание Appointment
 	private AppointmentResponse createAppointment(CreateAppointmentRequest request) {
 		AppointmentResponse response = new CrudRequester(
 				requestSpecification,
@@ -381,6 +389,7 @@ public class Appointments extends BaseApiTest {
 		return response;
 	}
 
+	// Создание Appointment
 	private AppointmentResponse createAppointment(
 			PatientResponse patient,
 			ZonedDateTime sharedStart,
@@ -398,6 +407,7 @@ public class Appointments extends BaseApiTest {
 		return createAppointment(req);
 	}
 
+	// Метод для извлечения ServiceUuid
 	private String getFirstAppointmentServiceUuid() {
 		List<String> serviceUuids = given()
 				.spec(requestSpecification)
@@ -415,6 +425,7 @@ public class Appointments extends BaseApiTest {
 		return serviceUuids.get(0);
 	}
 
+	// Метод для извлечения LocationUuid
 	private String getFirstLocationUuid() {
 		List<String> locationUuids = given()
 				.spec(requestSpecification)
@@ -432,10 +443,12 @@ public class Appointments extends BaseApiTest {
 		return locationUuids.get(0);
 	}
 
+	// Форматирование даты
 	private static String formatDateTime(ZonedDateTime dateTime) {
 		return OPENMRS_DATE_TIME.format(dateTime);
 	}
 
+	// Получение списка Appointments
 	private List<AppointmentResponse> getAllAppointments(String forDate) {
 		return new SearchRequester(
 				requestSpecification,
@@ -448,12 +461,14 @@ public class Appointments extends BaseApiTest {
 				});
 	}
 
+	// Поучение Appointments на определенную дату
 	private List<String> getAppointmentUuidsForDate(String forDate) {
 		return getAllAppointments(forDate).stream()
 				.map(AppointmentResponse::getUuid)
 				.toList();
 	}
 
+	// Метод для проверки наличия встречи среди списка остальных встреч
 	private boolean containsAppointment(
 			List<AppointmentResponse> appointments,
 			String appointmentUuid
@@ -462,6 +477,7 @@ public class Appointments extends BaseApiTest {
 				.anyMatch(appointment -> appointmentUuid.equals(appointment.getUuid()));
 	}
 
+	//Ищет встречу в ответе GET по UUID.
 	private void assertAppointmentInList(
 			List<AppointmentResponse> appointments,
 			AppointmentResponse expected,
