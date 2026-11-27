@@ -38,3 +38,7 @@ build/
 # Local HTTP client credentials
 http-client.private.env.json
 .idea/
+
+# Игнорировать конкретный файл
+src/main/resources/config.local.properties
+config.local.properties

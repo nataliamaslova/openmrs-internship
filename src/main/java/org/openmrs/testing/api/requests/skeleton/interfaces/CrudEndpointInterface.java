@@ -11,4 +11,5 @@ public interface CrudEndpointInterface {
     ValidatableResponse update(String uuid, BaseModel model);
     ValidatableResponse delete(String uuid);
     ValidatableResponse delete(String uuid, Map<String, ?> queryParameters);
+    ValidatableResponse delete(Map<String, ?> queryParameters);
 }

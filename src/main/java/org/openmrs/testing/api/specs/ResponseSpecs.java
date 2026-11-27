@@ -28,13 +28,15 @@ public class ResponseSpecs {
                 .build();
     }
 
+
+
     public static ResponseSpecification noContent() {
         return defaultResponseBuilder()
                 .expectStatusCode(HttpStatus.SC_NO_CONTENT)
                 .build();
     }
 
-    public static ResponseSpecification requestReturnsBadRequest() {
+    public static ResponseSpecification badRequest() {
         return defaultResponseBuilder()
                 .expectStatusCode(HttpStatus.SC_BAD_REQUEST)
                 .build();

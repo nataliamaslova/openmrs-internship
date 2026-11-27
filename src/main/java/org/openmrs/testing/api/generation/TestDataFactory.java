@@ -16,7 +16,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * сборка валидных OpenMRS-запросов
+ * сборка валидных  и намеренно невалидных OpenMRS-запросов
  * Фабрика не обращается к API сама.
  * Она получает реальные идентификаторы через параметры. Благодаря этому её можно использовать с
  * любыми  requester'ами и steps.
@@ -66,6 +66,23 @@ public final class TestDataFactory {
 		PatientRequest request = validPatientRequest();
 		return patientSteps.createPatient(request);
 	}
+  
+  public PatientRequest patientWithBirthdateMoreThan140YearsAgo() {
+    PatientRequest patient = validPatientRequest();
+    patient.getPerson().setBirthdate(
+            RandomData.randomBirthdateMoreThan140YearsAgo().toString()
+    );
+    return patient;
+}
+
+public PatientRequest patientWithSpecialCharactersInName(String givenName, String familyName) {
+    PatientRequest patient = validPatientRequest();
+    NameRequest name = patient.getPerson().getNames().getFirst();
+    name.setGivenName(givenName);
+    name.setFamilyName(familyName);
+    return patient;
+}
+  
 	/**
 	 * Все UUID и справочные значения appointmentKind/status
 	 * должны быть допустимы для текущего стенда.
@@ -100,6 +117,34 @@ public final class TestDataFactory {
 				.endDateTime(format(end))
 				.build();
 	}
+
+    /**
+     * Создаёт валидный запрос встречи с заданным временным интервалом.
+     */
+    public static CreateAppointmentRequest validAppointmentRequest(
+            String patientUuid,
+            String serviceUuid,
+            String locationUuid,
+            String providerUuid,
+            String appointmentKind,
+            String status,
+            OffsetDateTime start,
+            OffsetDateTime end) {
+
+        CreateAppointmentRequest request = validAppointmentRequest(
+                patientUuid,
+                serviceUuid,
+                locationUuid,
+                providerUuid,
+                appointmentKind,
+                status
+        );
+
+        request.setStartDateTime(format(start));
+        request.setEndDateTime(format(end));
+
+        return request;
+    }
 
 	public static CreateVisitRequest validVisitRequest(
 			String patientUuid,
