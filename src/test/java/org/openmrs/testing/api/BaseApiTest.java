@@ -12,6 +12,8 @@ import org.openmrs.testing.config.Config;
 public class BaseApiTest {
     protected SoftAssertions softly;
     protected RequestSpecification requestSpecification;
+    protected TestEntityManager entities;
+
 
     @BeforeAll
     public static void setupApiTests() {
@@ -23,10 +25,18 @@ public class BaseApiTest {
     public void beforeTest() {
         softly = new SoftAssertions();
         requestSpecification = RequestsSpecs.authAdminSpec();
+        entities = new TestEntityManager(requestSpecification);
+
     }
 
     @AfterEach
     public void afterTest() {
-        softly.assertAll();
+        try {
+            if (entities != null) {
+                entities.cleanup();
+            }
+        } finally {
+            softly.assertAll();
+        }
     }
 }

@@ -16,10 +16,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * сборка валидных OpenMRS-запросов
- * Фабрика не обращается к API сама.
- * Она получает реальные идентификаторы через параметры. Благодаря этому её можно использовать с
- * любыми  requester'ами и steps.
+ * Создаёт тестовые данные и собирает OpenMRS-запросы.
+ * Для получения реальных идентификаторов и создания пациента
+ * использует PatientSteps
  */
 public final class TestDataFactory {
 	private static final DateTimeFormatter API_DATE_TIME_FORMATTER =
