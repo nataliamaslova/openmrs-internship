@@ -67,7 +67,7 @@ public class AuthorizationTest extends BaseApiTest {
         SessionResponse sessionResponse = login.then()
                 .spec(ResponseSpecs.ok()).extract().body().as(SessionResponse.class);
 
-        softly.assertThat(sessionResponse.isAuthenticated());
+        softly.assertThat(sessionResponse.isAuthenticated()).isTrue();
         softly.assertThat(sessionResponse.getUser().getSystemId()).isEqualTo(adminCredentials().getUsername());
         softly.assertThat(probeProtectedResource(RequestsSpecs.sessionSpec(sessionId)).statusCode())
                 .as("protected resource with the new session").isEqualTo(HttpStatus.SC_OK);
