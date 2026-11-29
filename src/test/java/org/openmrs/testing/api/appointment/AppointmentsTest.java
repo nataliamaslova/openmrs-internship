@@ -27,11 +27,13 @@ public class AppointmentsTest extends BaseApiTest {
 
 	private String serviceUuid;
 	private String locationUuid;
+	private ZonedDateTime dateTime;
 
 	@BeforeEach
 	void setUpReferenceData() {
 		serviceUuid = entities.getFirstAppointmentServiceUuid();
 		locationUuid = entities.getFirstLocationUuid();
+		dateTime = entities.createDateTime();
 	}
 
 	@Test
@@ -43,21 +45,14 @@ public class AppointmentsTest extends BaseApiTest {
 		PatientResponse patientResponse = entities.createPatient();
 
 		// 2. Подготовка дат встречи
-		ZonedDateTime start = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(1)
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
-
-		ZonedDateTime end = start.plusMinutes(30);
+		ZonedDateTime end = dateTime.plusMinutes(30);
 
 		// 3. Тело запроса: providers пуст, врач не передаётся
 		CreateAppointmentRequest createAppointmentRequest = entities.buildAppointmentRequest(
 				patientResponse.getUuid(),
 				serviceUuid,
 				locationUuid,
-				start,
+				dateTime,
 				"C-09: appointment without provider"
 		);
 
@@ -112,7 +107,7 @@ public class AppointmentsTest extends BaseApiTest {
 						"Новая встреча должна иметь статус Scheduled"
 				),
 				() -> assertEquals(
-						start.toInstant().toEpochMilli(),
+						dateTime.toInstant().toEpochMilli(),
 						actualAppointment.getStartDateTime(),
 						"Дата и время начала не совпадают"
 				),
@@ -135,37 +130,30 @@ public class AppointmentsTest extends BaseApiTest {
 	@Tag("critical")
 	public void getAllAppointmentOfDay() {
 		// Одна фиксированная дата на весь тест — случайная, далеко в будущем
-		ZonedDateTime sharedStart = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(30 + ThreadLocalRandom.current().nextInt(335))
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
-
 		PatientResponse p1 = entities.createPatient();
 		PatientResponse p2 = entities.createPatient();
 		PatientResponse p3 = entities.createPatient();
 
 
 		AppointmentResponse a1 = entities.createAppointment(entities.buildAppointmentRequest(
-				p1.getUuid(),serviceUuid, locationUuid, sharedStart, "C-10. Список встреч на день"));
+				p1.getUuid(),serviceUuid, locationUuid, dateTime, "C-10. Список встреч на день"));
 		AppointmentResponse a2 =entities.createAppointment(entities.buildAppointmentRequest(
-				p2.getUuid(),serviceUuid, locationUuid, sharedStart.plusHours(1), "C-10. Список встреч на день"));
+				p2.getUuid(),serviceUuid, locationUuid, dateTime.plusHours(1), "C-10. Список встреч на день"));
 		AppointmentResponse a3 = entities.createAppointment(entities.buildAppointmentRequest(
-				p3.getUuid(),serviceUuid, locationUuid, sharedStart.plusHours(2), "C-10. Список встреч на день"));
+				p3.getUuid(),serviceUuid, locationUuid, dateTime.plusHours(2), "C-10. Список встреч на день"));
 
 		// Контрольная встреча на завтра: она не должна попасть в список за выбранный день
 		AppointmentResponse nextDayAppointment = entities.createAppointment(entities.buildAppointmentRequest(
-				p1.getUuid(),serviceUuid, locationUuid, sharedStart.plusDays(1), "C-10. Список встреч на день"
+				p1.getUuid(),serviceUuid, locationUuid, dateTime.plusDays(1), "C-10. Список встреч на день"
 		));
 
-		String forDate =  entities.formatDateTime(sharedStart);
+		String forDate =  entities.formatDateTime(dateTime);
 		List<AppointmentResponse> list = getAllAppointments(forDate);
 
 		assertAll(
-				() -> assertAppointmentInList(list, a1, sharedStart),
-				() -> assertAppointmentInList(list, a2, sharedStart.plusHours(1)),
-				() -> assertAppointmentInList(list, a3, sharedStart.plusHours(2)),
+				() -> assertAppointmentInList(list, a1, dateTime),
+				() -> assertAppointmentInList(list, a2, dateTime.plusHours(1)),
+				() -> assertAppointmentInList(list, a3, dateTime.plusHours(2)),
 				() -> assertFalse(
 						containsAppointment(list, nextDayAppointment.getUuid()),
 						"Встреча на завтра не должна присутствовать в списке за выбранный день"
@@ -189,23 +177,15 @@ public class AppointmentsTest extends BaseApiTest {
 		entities.removePatientFromCleanup(patientResponse.getUuid());
 
 		// назначаем встречу
-		ZonedDateTime sharedStart = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(30 + ThreadLocalRandom.current().nextInt(335))
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
-
-
 		CreateAppointmentRequest req = entities.buildAppointmentRequest(
 				patientResponse.getUuid(),
 				serviceUuid,
 				locationUuid,
-				sharedStart,
+				dateTime,
 				"C-11. Назначение встречи архивному пациенту — отказ"
 		);
 
-		String forDate = entities.formatDateTime(sharedStart);
+		String forDate = entities.formatDateTime(dateTime);
 		List<String> actualAppointmentUuidsBefore = getAppointmentUuidsForDate(forDate);
 
 		String errorBody = new CrudRequester(
@@ -240,22 +220,15 @@ public class AppointmentsTest extends BaseApiTest {
 		String patientUUID = RandomData.randomUUID();
 
 		// назначаем встречу
-		ZonedDateTime sharedStart = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(30 + ThreadLocalRandom.current().nextInt(335))
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
-
 		CreateAppointmentRequest req = entities.buildAppointmentRequest(
 				patientUUID,
 				serviceUuid,
 				locationUuid,
-				sharedStart,
+				dateTime,
 				"C-11. Назначение встречи архивному/несуществующему пациенту — отказ"
 		);
 
-		String forDate = entities.formatDateTime(sharedStart);
+		String forDate = entities.formatDateTime(dateTime);
 		List<String> actualAppointmentUuidsBefore = getAppointmentUuidsForDate(forDate);
 
 		String errorBody = new CrudRequester(

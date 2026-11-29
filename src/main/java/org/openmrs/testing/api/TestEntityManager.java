@@ -163,6 +163,18 @@ public class TestEntityManager {
 		return visitTypeUuids.get(0);
 	}
 
+	// Метод подготовки дат для встречи
+	public ZonedDateTime createDateTime(){
+		ZonedDateTime date = ZonedDateTime.now(ZoneOffset.UTC)
+				.plusDays(1)
+				.withHour(10)
+				.withMinute(0)
+				.withSecond(0)
+				.withNano(0);
+		return date;
+	}
+
+
 	public VisitResponse createVisit(CreateVisitRequest createVisitRequest){
 		VisitResponse visitResponse =
 				visitSteps.createVisit(createVisitRequest);
