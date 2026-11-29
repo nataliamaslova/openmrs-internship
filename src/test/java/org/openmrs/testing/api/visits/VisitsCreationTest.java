@@ -34,12 +34,14 @@ public class VisitsCreationTest extends BaseApiTest {
 	private String serviceUuid;
 	private String locationUuid;
 	private String visitTypeUuid;
+	private ZonedDateTime date;
 
 	@BeforeEach
 	void setUpReferenceData() {
 		serviceUuid = entities.getFirstAppointmentServiceUuid();
 		locationUuid = entities.getFirstLocationUuid();
 		visitTypeUuid = entities.getFirstVisitTypeUuid();
+		date = entities.createDateTime();
 	}
 
 	@Test
@@ -51,17 +53,10 @@ public class VisitsCreationTest extends BaseApiTest {
 		PatientResponse patientResponse = entities.createPatient();
 
 		// создаем встречу
-		ZonedDateTime sharedStart = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(30 + ThreadLocalRandom.current().nextInt(335))
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
-
-		String visitStart = entities.formatDateTime(sharedStart);
+		String visitStart = entities.formatDateTime(date);
 
 		CreateAppointmentRequest createAppointmentRequest = entities.buildAppointmentRequest(patientResponse.getUuid(),serviceUuid,
-				locationUuid, sharedStart,
+				locationUuid, date,
 				"D-1. Открытие визита по назначенной встрече: отметка о прибытии пациента переводит встречу в CheckedIn;");
 
 
