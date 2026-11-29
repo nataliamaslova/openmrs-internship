@@ -30,4 +30,5 @@ public class PersonRequest extends BaseModel {
     private String causeOfDeath;
     private List<NameRequest> names;
     private List<Address> addresses;
+    private List<PersonAttributeRequest> attributes;
 }

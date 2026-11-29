@@ -1,7 +1,9 @@
 package org.openmrs.testing.api.requests.steps;
 
 import io.restassured.common.mapper.TypeRef;
+import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.ResponseSpecification;
 import org.openmrs.testing.api.models.ResultsResponse;
 import org.openmrs.testing.api.models.identifier_response.GeneratedIdentifierResponse;
 import org.openmrs.testing.api.models.identifier_response.IdentifierSourceResponse;
@@ -84,6 +86,18 @@ public class PatientSteps {
                 .create(patient).extract().as(PatientResponse.class);
     }
 
+    // Used by patient validation tests that expect an error response
+    public ValidatableResponse createPatient(
+            PatientRequest patient,
+            ResponseSpecification expectedResponse
+    ) {
+        return new CrudRequester(
+                requestSpecification,
+                PatientEndpoint.CREATE,
+                expectedResponse
+        ).create(patient);
+    }
+
     public PatientResponse getPatient(String patientUuid) {
         return new CrudRequester(requestSpecification, PatientEndpoint.GET_BY_UUID, ResponseSpecs.ok())
                 .get(patientUuid, Map.of("v", "full")).extract().as(PatientResponse.class);
@@ -99,7 +113,9 @@ public class PatientSteps {
         return getPatient(patientUuid);
     }
 
-    /** Archives a synthetic patient; it does not permanently purge the record. */
+    /**
+     * Archives a synthetic patient; it does not permanently purge the record.
+     */
     public void deletePatient(String patientUuid, String reason) {
         new CrudRequester(requestSpecification, PatientEndpoint.DELETE, ResponseSpecs.noContent())
                 .delete(patientUuid, Map.of("reason", reason));
@@ -109,7 +125,8 @@ public class PatientSteps {
         ResultsResponse<PatientResponse> response = new SearchRequester(
                 requestSpecification, PatientEndpoint.SEARCH, ResponseSpecs.ok())
                 .search(Map.of("q", query))
-                .extract().as(new TypeRef<ResultsResponse<PatientResponse>>() {});
+                .extract().as(new TypeRef<ResultsResponse<PatientResponse>>() {
+                });
         return results(response, "patient search").stream().map(PatientResponse::getUuid).toList();
     }
 
@@ -119,7 +136,8 @@ public class PatientSteps {
         ResultsResponse<IdentifierSourceResponse> response = new ReferenceRequester(
                 requestSpecification, IdentifierEndpoint.GET_SOURCES, ResponseSpecs.ok())
                 .read(Map.of("v", "full"))
-                .extract().as(new TypeRef<ResultsResponse<IdentifierSourceResponse>>() {});
+                .extract().as(new TypeRef<ResultsResponse<IdentifierSourceResponse>>() {
+                });
 
         return results(response, "identifier sources").stream()
                 .filter(source -> sourceName.equals(source.getName()))
@@ -136,7 +154,8 @@ public class PatientSteps {
         ResultsResponse<LocationResponse> response = new ReferenceRequester(
                 requestSpecification, ReferenceEndpoint.LOCATIONS, ResponseSpecs.ok())
                 .read(Map.of("q", name, "v", "default"))
-                .extract().as(new TypeRef<ResultsResponse<LocationResponse>>() {});
+                .extract().as(new TypeRef<ResultsResponse<LocationResponse>>() {
+                });
 
         return results(response, "locations").stream()
                 .filter(location -> name.equals(location.getName()) && hasText(location.getUuid()))

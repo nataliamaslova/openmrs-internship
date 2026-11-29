@@ -23,7 +23,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class AppointmentsCreationTest extends BaseApiTest {
+public class AppointmentsTest extends BaseApiTest {
 
 	private String serviceUuid;
 	private String locationUuid;
