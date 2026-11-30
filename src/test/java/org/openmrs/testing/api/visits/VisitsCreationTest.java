@@ -1,6 +1,9 @@
 package org.openmrs.testing.api.visits;
 
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
@@ -17,6 +20,9 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 
 import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.common.annotations.PatientSession;
+
+import org.openmrs.testing.storage.SessionStorage;
 
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -27,11 +33,13 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class VisitsCreationTest extends BaseApiTest {
+public class VisitsCreationTest extends BaseApiTest{
 	private String serviceUuid;
 	private String locationUuid;
 	private String visitTypeUuid;
 	private ZonedDateTime date;
+
+
 
 	@BeforeEach
 	void setUpReferenceData() {
@@ -45,9 +53,10 @@ public class VisitsCreationTest extends BaseApiTest {
 	@DisplayName("D-1. Открытие визита по назначенной встрече: отметка о прибытии пациента переводит встречу в CheckedIn;")
 	@Tag("positive")
 	@Tag("critical")
+	@PatientSession
 	public void openVisitOnAppointment() {
-		// создаем пациента
-		PatientResponse patientResponse = entities.createPatient();
+		// Пациент уже создан расширением перед тестом
+		PatientResponse patientResponse = SessionStorage.getPatient();
 
 		// создаем встречу
 		String visitStart = entities.formatDateTime(date);
