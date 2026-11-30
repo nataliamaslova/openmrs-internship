@@ -1,7 +1,7 @@
 package org.openmrs.testing.api;
 
 import io.restassured.specification.RequestSpecification;
-import org.openmrs.testing.api.generation.TestDataFactory;
+import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;

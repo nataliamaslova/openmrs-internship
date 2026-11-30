@@ -2,18 +2,15 @@ package org.openmrs.testing.api.visits;
 
 import org.junit.jupiter.api.*;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.generation.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.encounter_request.CreateEncounterRequest;
 import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
-import org.openmrs.testing.api.models.encounter_response.EncounterResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
-import org.openmrs.testing.api.requests.skeleton.enums.EncounterEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.VisitEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;

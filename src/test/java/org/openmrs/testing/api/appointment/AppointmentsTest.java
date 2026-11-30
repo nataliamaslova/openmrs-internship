@@ -3,7 +3,7 @@ package org.openmrs.testing.api.appointment;
 import io.restassured.common.mapper.TypeRef;
 import org.junit.jupiter.api.*;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.generation.RandomData;
+import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
