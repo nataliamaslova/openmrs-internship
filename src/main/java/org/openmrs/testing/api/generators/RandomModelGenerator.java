@@ -1,6 +1,4 @@
-package org.openmrs.testing.api.generation;
-
-import com.github.curiousoddman.rgxgen.RgxGen;
+package org.openmrs.testing.api.generators;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;

@@ -1,25 +1,28 @@
 package org.openmrs.testing.api.visits;
 
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.generation.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.encounter_request.CreateEncounterRequest;
 import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
-import org.openmrs.testing.api.models.encounter_response.EncounterResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
-import org.openmrs.testing.api.requests.skeleton.enums.EncounterEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.VisitEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 
 import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.common.annotations.PatientSession;
+
+import org.openmrs.testing.storage.SessionStorage;
 
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -30,38 +33,36 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class VisitsCreationTest extends BaseApiTest {
+public class VisitsCreationTest extends BaseApiTest{
 	private String serviceUuid;
 	private String locationUuid;
 	private String visitTypeUuid;
+	private ZonedDateTime date;
+
+
 
 	@BeforeEach
 	void setUpReferenceData() {
 		serviceUuid = entities.getFirstAppointmentServiceUuid();
 		locationUuid = entities.getFirstLocationUuid();
 		visitTypeUuid = entities.getFirstVisitTypeUuid();
+		date = entities.createDateTime();
 	}
 
 	@Test
 	@DisplayName("D-1. Открытие визита по назначенной встрече: отметка о прибытии пациента переводит встречу в CheckedIn;")
 	@Tag("positive")
 	@Tag("critical")
+	@PatientSession
 	public void openVisitOnAppointment() {
-		// создаем пациента
-		PatientResponse patientResponse = entities.createPatient();
+		// Пациент уже создан расширением перед тестом
+		PatientResponse patientResponse = SessionStorage.getPatient();
 
 		// создаем встречу
-		ZonedDateTime sharedStart = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(30 + ThreadLocalRandom.current().nextInt(335))
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
-
-		String visitStart = entities.formatDateTime(sharedStart);
+		String visitStart = entities.formatDateTime(date);
 
 		CreateAppointmentRequest createAppointmentRequest = entities.buildAppointmentRequest(patientResponse.getUuid(),serviceUuid,
-				locationUuid, sharedStart,
+				locationUuid, date,
 				"D-1. Открытие визита по назначенной встрече: отметка о прибытии пациента переводит встречу в CheckedIn;");
 
 

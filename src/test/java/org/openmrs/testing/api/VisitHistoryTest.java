@@ -4,7 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.openmrs.testing.api.generation.TestDataFactory;
+import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.encounter_request.CreateEncounterRequest;
 import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
 import org.openmrs.testing.api.models.encounter_request.EncounterProviderRequest;
