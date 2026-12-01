@@ -18,5 +18,5 @@ public final class AppointmentConstants {
 
     public static final String RECURRENCE_TYPE_WEEK = "WEEK";
 
-    public static final int DEFAULT_DURATION_MINUTES = 20;
+    public static final int DEFAULT_DURATION_MINUTES = 30;
 }

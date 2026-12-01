@@ -88,6 +88,26 @@ public class EncounterSteps {
         return matchingUuids.getFirst();
     }
 
+    public String getAnyActiveProviderUuid() {
+        ResultsResponse<ProviderResponse> response = new ReferenceRequester(
+                requestSpecification,
+                ReferenceEndpoint.PROVIDERS,
+                ResponseSpecs.ok()
+        )
+                .read(Map.of("v", "default"))
+                .extract()
+                .as(new TypeRef<ResultsResponse<ProviderResponse>>() {});
+
+        return response.getResults().stream()
+                .filter(provider -> !provider.isRetired())
+                .map(ProviderResponse::getUuid)
+                .filter(uuid -> uuid != null && !uuid.isBlank())
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "No active provider with UUID was found"
+                ));
+    }
+
     public EncounterResponse createEncounter(CreateEncounterRequest request) {
         return new CrudRequester(
                 requestSpecification,
