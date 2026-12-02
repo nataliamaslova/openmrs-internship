@@ -15,7 +15,7 @@ import org.openmrs.testing.api.constants.ApiErrorMessage;
 import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.constants.TestErrorMessages;
 import org.openmrs.testing.api.constants.TestMessages;
-import org.openmrs.testing.api.generation.TestDataFactory;
+import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.FieldError;
 import org.openmrs.testing.api.models.patient_request.NameRequest;

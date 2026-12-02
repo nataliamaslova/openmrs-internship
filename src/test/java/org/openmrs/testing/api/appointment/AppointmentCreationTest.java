@@ -140,6 +140,10 @@ public class AppointmentCreationTest extends BaseApiTest {
                 "C-01 API autotest"
         );
 
+        assertThat(patient.getUuid())
+                .as("Created patient UUID")
+                .isNotBlank();
+
         // ШАГ 1: проверка конфликтов встречи
         appointmentSteps.checkNoConflicts(expected);
 

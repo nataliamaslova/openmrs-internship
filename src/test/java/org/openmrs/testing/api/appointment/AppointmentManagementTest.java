@@ -7,7 +7,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.generation.TestDataFactory;
+import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.*;
 import org.openmrs.testing.api.models.appointment_response.AppointmentProviderResponse;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
