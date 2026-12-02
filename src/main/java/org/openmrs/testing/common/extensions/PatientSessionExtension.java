@@ -39,7 +39,7 @@ public class PatientSessionExtension implements
 		RequestSpecification requestSpecification =
 				getRequestSpecification(context);
 
-		SessionStorage.clear();
+		SessionStorage.clearPatients();
 
 		TestEntityManager entityManager =
 				new TestEntityManager(requestSpecification);
@@ -90,7 +90,7 @@ public class PatientSessionExtension implements
 				entityManager.cleanup();
 			}
 		} finally {
-			SessionStorage.clear();
+			SessionStorage.clearPatients();
 		}
 	}
 }
