@@ -9,9 +9,11 @@ import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
+import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.storage.EncounterTypeRegistry;
 import org.openmrs.testing.storage.SessionStorage;
 
 import java.time.ZoneOffset;
@@ -29,6 +31,10 @@ public class TestEntityManager {
 	private final AppointmentSteps appointmentSteps;
 	private final VisitSteps visitSteps;
 	private RequestSpecification requestSpecification;
+	private final EncounterTypeRegistry encounterTypeRegistry;
+	private final EncounterSteps encounterSteps;                 // ← добавить
+
+
 
 
 	private final List<String> createdPatientUuids = new ArrayList<>();
@@ -44,6 +50,8 @@ public class TestEntityManager {
 		this.appointmentSteps = new AppointmentSteps(requestSpecification);
 		this.visitSteps = new VisitSteps(requestSpecification);
 		this.requestSpecification = requestSpecification;
+		this.encounterSteps = new EncounterSteps(requestSpecification);                          // ←
+		this.encounterTypeRegistry = new EncounterTypeRegistry(this.encounterSteps);
 	}
 
 	public PatientResponse createPatient() {
@@ -208,6 +216,11 @@ public class TestEntityManager {
 
 		createdVisitUuids.add(visitResponse.getUuid());
 		return visitResponse;
+	}
+
+	/** Типобезопасный доступ к UUID encounter-типа по enum. */
+	public String encounterTypeUuid(EncounterType type) {
+		return encounterTypeRegistry.getUuid(type);
 	}
 
 	public void removePatientFromCleanup(String patientUuid) {
