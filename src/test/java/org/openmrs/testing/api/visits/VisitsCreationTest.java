@@ -2,6 +2,7 @@ package org.openmrs.testing.api.visits;
 
 import org.junit.jupiter.api.*;
 import org.openmrs.testing.api.BaseApiTest;
+import org.openmrs.testing.api.Concept;
 import org.openmrs.testing.api.EncounterType;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
@@ -19,6 +20,7 @@ import org.openmrs.testing.api.requests.skeleton.enums.VisitEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 
+import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.common.annotations.AppointmentSession;
@@ -159,9 +161,11 @@ public class VisitsCreationTest extends BaseApiTest{
 
 		// создаем Наблюдения (витальные)
 
+		String concept = new EncounterSteps(requestSpecification).getEncounterTypeUuid(EncounterType.VITALS.getDisplay());
+
 		EncounterObservationRequest encounterObservationRequest = EncounterObservationRequest.builder()
 				.value(75.0)
-				.concept("Pulse")
+				.concept(entities.conceptUuid(Concept.PULSE))
 				.build();
 
 		List<EncounterObservationRequest> encounterObservationRequestList = new ArrayList<>();
@@ -176,14 +180,14 @@ public class VisitsCreationTest extends BaseApiTest{
 				.obs(encounterObservationRequestList)
 				.build();
 
-		EncounterResponse encounterResponse = new CrudRequester(
+		EncounterResponse vitalsResponse = new CrudRequester(
 				requestSpecification,
 				EncounterEndpoint.CREATE,
 				ResponseSpecs.created())
 				.create(vitals)
 				.extract().as(EncounterResponse.class);
 
-		ModelAssertions.assertThatModels()
+		//ModelAssertions.assertThatModels()
 
 
 

@@ -4,6 +4,7 @@ package org.openmrs.testing.api.generators;
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
@@ -184,5 +185,7 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 	private static String format(OffsetDateTime dateTime) {
 		return API_DATE_TIME_FORMATTER.format(dateTime);
 	}
+
+
 
 }

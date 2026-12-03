@@ -4,6 +4,9 @@ import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.encounter_request.CreateEncounterRequest;
+import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
+import org.openmrs.testing.api.models.encounter_response.EncounterResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
@@ -13,6 +16,7 @@ import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.storage.ConceptRegistry;
 import org.openmrs.testing.storage.EncounterTypeRegistry;
 import org.openmrs.testing.storage.SessionStorage;
 
@@ -32,7 +36,9 @@ public class TestEntityManager {
 	private final VisitSteps visitSteps;
 	private RequestSpecification requestSpecification;
 	private final EncounterTypeRegistry encounterTypeRegistry;
-	private final EncounterSteps encounterSteps;                 // ← добавить
+	private final EncounterSteps encounterSteps;
+	private final ConceptRegistry conceptRegistry;
+
 
 
 
@@ -52,7 +58,13 @@ public class TestEntityManager {
 		this.requestSpecification = requestSpecification;
 		this.encounterSteps = new EncounterSteps(requestSpecification);                          // ←
 		this.encounterTypeRegistry = new EncounterTypeRegistry(this.encounterSteps);
+		this.conceptRegistry = new ConceptRegistry(this.encounterSteps);
+
 	}
+
+	// ===============================
+	// ПАЦИЕНТ
+	// ===============================
 
 	public PatientResponse createPatient() {
 		PatientResponse patient = testDataFactory.createPatient();
@@ -71,6 +83,10 @@ public class TestEntityManager {
 	public  String formatDateTime(ZonedDateTime dateTime) {
 		return OPENMRS_DATE_TIME.format(dateTime);
 	}
+
+	// ===============================
+	// ВСТРЕЧА
+	// ===============================
 
 	//Подготовка тела к созданию CreateAppointment
 	public CreateAppointmentRequest buildAppointmentRequest(
@@ -172,6 +188,10 @@ public class TestEntityManager {
 		return locationUuids.get(0);
 	}
 
+	// ===============================
+	// ВИЗИТ
+	// ===============================
+
 	// Метод для извлечения visitTypeUuid
 	public String getFirstVisitTypeUuid() {
 		List<String> visitTypeUuids = given()
@@ -218,10 +238,61 @@ public class TestEntityManager {
 		return visitResponse;
 	}
 
+	// ===============================
+	// ЭНКАУНТЕРЫ
+	// ===============================
+
+	/**
+	 * Создание энкаунтрера
+	 */
+
+	public EncounterResponse createEncounterVitals(Double value, String concept){
+		PatientResponse patient = SessionStorage.getPatient();
+		AppointmentResponse appointment = SessionStorage.getAppointment();
+		VisitResponse visit = SessionStorage.getVisit();
+
+		String 	dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+
+		List<EncounterObservationRequest> list = new ArrayList<>();
+		EncounterObservationRequest observationRequest = EncounterObservationRequest.builder()
+				.value(value)
+				.concept(concept)
+				.build();
+
+		list.add(observationRequest);
+
+		CreateEncounterRequest vitals = CreateEncounterRequest.builder()
+						.patient(patient.getUuid())
+						.visit(visit.getUuid())
+						.encounterType(encounterTypeUuid(EncounterType.VITALS))
+						.encounterDatetime(dateNow)
+						.location(appointment.getLocation().getUuid())
+						.obs(list)
+						.build();
+
+		EncounterResponse encounterVitals = new EncounterSteps(requestSpecification).createEncounter(vitals);
+		return encounterVitals;
+
+	}
+
 	/** Типобезопасный доступ к UUID encounter-типа по enum. */
 	public String encounterTypeUuid(EncounterType type) {
 		return encounterTypeRegistry.getUuid(type);
 	}
+
+	/**
+	 * Получение UUID concept
+	 * @param concept
+	 * @return UUID concept
+	 */
+	public String conceptUuid(Concept concept) {
+		return conceptRegistry.getUuid(concept);
+	}
+
+	// ===============================
+	// УДАЛЕНИЕ
+	// ===============================
 
 	public void removePatientFromCleanup(String patientUuid) {
 		createdPatientUuids.remove(patientUuid);
