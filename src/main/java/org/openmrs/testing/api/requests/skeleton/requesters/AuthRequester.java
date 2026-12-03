@@ -1,6 +1,6 @@
 package org.openmrs.testing.api.requests.skeleton.requesters;
 
-import io.restassured.response.Response;
+import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import org.openmrs.testing.api.models.auth_request.ChangePasswordCredentials;
@@ -8,7 +8,6 @@ import org.openmrs.testing.api.models.auth_request.Credentials;
 import org.openmrs.testing.api.requests.skeleton.Endpoint;
 import org.openmrs.testing.api.requests.skeleton.HttpRequest;
 import org.openmrs.testing.api.requests.skeleton.interfaces.AuthEndpointInterface;
-import org.openmrs.testing.config.Config;
 
 import java.util.Objects;
 
@@ -24,62 +23,57 @@ public class AuthRequester extends HttpRequest implements AuthEndpointInterface 
         super(requestSpecification, endpoint, responseSpecification);
     }
 
-    // Get session without login and password
+    // Получить сессию по тому, что есть в requestSpecification (session cookie, или ничего)
     @Override
-    public Response getSession() {
+    public ValidatableResponse getSession() {
         return given()
                 .spec(requestSpecification)
-                .get(endpoint.getUrl());
+                .when()
+                .get(endpoint.getUrl())
+                .then()
+                .spec(responseSpecification);
     }
 
+    // Получить сессию по login и password
     @Override
-    public Response logout() {
+    public ValidatableResponse getSession(Credentials credentials) {
+        Credentials requiredCredentials = Objects.requireNonNull(
+                credentials, "credentials must not be null"
+        );
+
         return given()
                 .spec(requestSpecification)
-                .delete(endpoint.getUrl());
-    }
-
-    // Get session by login and password
-    @Override
-    public Response getSession(Credentials credentials) {
-       Credentials requiredCredentials = Objects.requireNonNull(
-               credentials, "credentials must not be null"
-       );
-
-       return given()
-               .spec(requestSpecification)
-               .auth()
-               .preemptive()
-               .basic(requiredCredentials.getUsername(), requiredCredentials.getPassword())
-               .get(endpoint.getUrl());
-    }
-
-    // Get session by login and password and session
-    @Override
-    public Response getSession(Credentials credentials, String sessionId) {
-        return given()
-                .spec(requestSpecification)
-                .cookie(Config.getProperty("cookie.session.name"), sessionId)
                 .auth()
                 .preemptive()
-                .basic(credentials.getUsername(), credentials.getPassword())
-                .get(endpoint.getUrl());
+                .basic(requiredCredentials.getUsername(), requiredCredentials.getPassword())
+                .when()
+                .get(endpoint.getUrl())
+                .then()
+                .spec(responseSpecification);
     }
 
     @Override
-    public Response logout(String sessionId) {
+    public ValidatableResponse logout() {
         return given()
                 .spec(requestSpecification)
-                .cookie(Config.getProperty("cookie.session.name"), sessionId)
-                .delete(endpoint.getUrl());
+                .when()
+                .delete(endpoint.getUrl())
+                .then()
+                .spec(responseSpecification);
     }
 
-    @Override
-    public Response changePassword(ChangePasswordCredentials changePasswordCredentials, String sessionId) {
+    /**
+     * использование:
+     * new AuthRequester(RequestsSpecs.sessionSpec(id), AuthEndpoint.CHANGE_PASSWORD, ResponseSpecs.ok()).changePassword(model)
+     */
+     @Override
+    public ValidatableResponse changePassword(ChangePasswordCredentials changePasswordCredentials) {
         return given()
                 .spec(requestSpecification)
-                .cookie(Config.getProperty("cookie.session.name"), sessionId)
                 .body(changePasswordCredentials)
-                .post(endpoint.getUrl());
+                .when()
+                .post(endpoint.getUrl())
+                .then()
+                .spec(responseSpecification);
     }
 }

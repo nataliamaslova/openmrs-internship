@@ -28,8 +28,6 @@ public class ResponseSpecs {
                 .build();
     }
 
-
-
     public static ResponseSpecification noContent() {
         return defaultResponseBuilder()
                 .expectStatusCode(HttpStatus.SC_NO_CONTENT)
@@ -39,6 +37,21 @@ public class ResponseSpecs {
     public static ResponseSpecification badRequest() {
         return defaultResponseBuilder()
                 .expectStatusCode(HttpStatus.SC_BAD_REQUEST)
+                .build();
+    }
+
+    public static ResponseSpecification anyStatus() {
+        return defaultResponseBuilder().build();
+    }
+
+    /** Доступ без действительной сессии или учётных данных отклонён.
+     * Тип содержимого не проверяется
+     * AuthAssertions.sessionRejected сейчас проверяет код мягко (softly),
+     * вместе с остальными проверками теста.
+     * */
+    public static ResponseSpecification unauthorized() {
+        return defaultResponseBuilder()
+                .expectStatusCode(HttpStatus.SC_UNAUTHORIZED)
                 .build();
     }
 }

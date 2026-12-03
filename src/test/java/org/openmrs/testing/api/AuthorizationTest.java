@@ -1,39 +1,51 @@
 package org.openmrs.testing.api;
 
 import io.restassured.response.Response;
-import io.restassured.specification.RequestSpecification;
-import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.openmrs.testing.api.constants.Authorization;
-import org.openmrs.testing.api.models.auth_request.Credentials;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.openmrs.testing.api.models.auth_response.SessionResponse;
-import org.openmrs.testing.api.requests.skeleton.enums.AuthEndpoint;
-import org.openmrs.testing.api.requests.skeleton.requesters.AuthRequester;
-import org.openmrs.testing.api.specs.RequestsSpecs;
-import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.api.models.auth_response.UserProperties;
+import org.openmrs.testing.api.requests.steps.AuthSteps;
+import org.openmrs.testing.api.requests.steps.AuthSteps.AuthSession;
+import org.openmrs.testing.api.requests.steps.SystemSettingsSteps;
+import org.openmrs.testing.api.requests.steps.UserSteps;
+import org.openmrs.testing.api.requests.steps.UserSteps.TestUser;
+import org.openmrs.testing.api.requests.verify.AuthAssertions;
 import org.openmrs.testing.config.Config;
 
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
-import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.openmrs.testing.api.constants.AuthorizationConstants.EXPIRY_MARGIN_SECONDS;
+import static org.openmrs.testing.api.constants.AuthorizationConstants.LOCKOUT_SETTING;
+import static org.openmrs.testing.api.constants.AuthorizationConstants.MAX_LOCKOUT_ATTEMPTS_TO_TEST;
+import static org.openmrs.testing.api.constants.AuthorizationConstants.WRONG_PASSWORD;
 
 /**
- * Авторизация и сессии: A-01, A-011, A-02, A-04.
+ * Авторизация и сессии:
+ * A-01  (P0) Логин валидного пользователя
+ * A-011 (P0) Логаут валидного пользователя
+ * A-02  (P1) Неверный пароль: параметризация
+ * A-021 (P1) Блокировка после превышения допустимого числа неудачных попыток
+ * A-04  (P0) Повторная аутентификация после завершения сессии
+ * A-041 (P0) Неизвестный идентификатор сессии отклоняется
+ * A-042 (P0) Сессия истекает по таймауту
  *
- * Тесты не используют общие данные: данные удаляются в cleanup,
- * поэтому блокировка тестового пользователя не затрагивает admin.
+ * Тест описывает сценарий, а технические детали (cookie, запросы, создание данных)
+ * находятся в шагах и проверках. Пользователи создаются самим тестом и удаляются
+ * в cleanup, поэтому блокировка тестового пользователя не затрагивает admin
  */
 @Tag("api")
 @Tag("auth")
@@ -41,126 +53,176 @@ public class AuthorizationTest extends BaseApiTest {
 
     private final Deque<Runnable> cleanup = new ArrayDeque<>();
 
-    // JUnit запускает @AfterEach подкласса раньше, чем @AfterEach базового класса,
-    // поэтому softly.assertAll() выполнится уже после очистки.
+    private AuthSteps auth;
+    private UserSteps users;
+    private SystemSettingsSteps settings;
+    private AuthAssertions authCheck;
+
+    /** Выполняется после @BeforeEach базового класса,
+     * поэтому softly и requestSpecification уже созданы */
+    @BeforeEach
+    void initSteps() {
+        auth = new AuthSteps();
+        users = new UserSteps(requestSpecification);
+        settings = new SystemSettingsSteps(requestSpecification);
+        authCheck = new AuthAssertions(softly, auth);
+    }
+
+    /** @AfterEach подкласса выполняется раньше базового,
+     * поэтому softly.assertAll() вызывается после очистки */
     @AfterEach
     void cleanUp() {
         while (!cleanup.isEmpty()) {
             try {
                 cleanup.pop().run();
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException | AssertionError ignored) {
                 // очистка не должна маскировать результат теста
             }
         }
     }
 
-    // ---------------------------------------------------------------- A-01
-
+    /**
+     * Тест проверяет, что реальный пользователь может войти,
+     * а полученная сессия действительно работает
+     */
     @Test
     @Tag("P0")
     @DisplayName("A-01 Логин валидного пользователя")
     void validUserCanLogin() {
-        Response login = anonymousRequester().getSession(adminCredentials());
-        login.then().spec(ResponseSpecs.ok());
-        String sessionId = extractSessionId(login);
+        AuthSession session = loginAsAdmin();
 
-        SessionResponse sessionResponse = login.then()
-                .spec(ResponseSpecs.ok()).extract().body().as(SessionResponse.class);
+        SessionResponse body = session.body();
 
-        softly.assertThat(sessionResponse.isAuthenticated()).isTrue();
-        softly.assertThat(sessionResponse.getUser().getSystemId()).isEqualTo(adminCredentials().getUsername());
-        softly.assertThat(probeProtectedResource(RequestsSpecs.sessionSpec(sessionId)).statusCode())
-                .as("protected resource with the new session").isEqualTo(HttpStatus.SC_OK);
+        /** если пользователя в ответе нет, тест остановится с понятным сообщением */
+        assertThat(body.getUser()).as("user in the session response").isNotNull();
 
-        cleanup.push(() -> logoutQuietly(sessionId));
+        /** проверка тела ответа: флаг authenticated true */
+        softly.assertThat(body.isAuthenticated()).as("authenticated").isTrue();
+
+        /** проверка тела ответа: user.display совпадает с логином из конфига */
+        softly.assertThat(body.getUser().getDisplay())
+                .as("user.display").isEqualTo(Config.getProperty("admin.username"));
+
+        /**
+         * отправляет GET /patient?q=a&limit=1 через SearchRequester с sessionSpec,
+         * то есть только с cookie, без логина и пароля. Спецификация anyStatus()
+         * ничего не проверяет внутри, поэтому код сравнивается в тесте: ожидается HttpStatus.SC_OK.
+         * Если сервер узнаёт нас по cookie, значит, сессия настоящая
+         */
+        authCheck.sessionAlive(session.sessionId());
+
+        /**
+         * Сессию можно переиспользовать:
+         * GET /session снова только с cookie.
+         * Флаг authenticated должен остаться true, то есть сервер помнит вход
+         */
+        softly.assertThat(auth.sessionInfo(session.sessionId()).isAuthenticated())
+                .as("the session can be reused without credentials").isTrue();
     }
-
-    // --------------------------------------------------------------- A-011
 
     @Test
     @Tag("P0")
     @DisplayName("A-011 Логаут валидного пользователя")
     void validUserCanLogout() {
-        String sessionId = login(adminCredentials());
+        AuthSession session = loginAsAdmin();
 
-        Response logout = logoutRequester().logout(sessionId);
-        logout.then().spec(ResponseSpecs.noContent());
+        authCheck.requireSessionAlive(session.sessionId());
 
-        assertSessionRejected(sessionId);
+        auth.logout(session.sessionId());
+
+        authCheck.sessionRejected(session.sessionId());
     }
 
-    // ---------------------------------------------------------------- A-02
+    /**
+     * Неверный пароль строится из верного:
+     * (регистр, лишний пробел, недостающий символ), также совсем чужой пароль
+     */
+    @ParameterizedTest(name = "A-02 Неверный пароль: {0}")
+    @MethodSource("wrongPasswords")
+    @Tag("P1")
+    void wrongPasswordIsRejectedAndValidLoginStillWorks(UnaryOperator<String> toWrongPassword) {
+        TestUser user = createTestUser();
 
-    @ParameterizedTest(name = "A-02 Неверный пароль [{index}]: «{0}»")
-    @ValueSource(strings = {Authorization.WRONG_PASSWORD, "", " "})
-    @Tag("P0")
-    void wrongPasswordIsRejected(String wrongPassword) {
-        TestUser user = createUser();
+        Response attempt = auth.attemptLogin(user.username(), toWrongPassword.apply(user.password()));
+        authCheck.notAuthenticated(attempt, "wrong password");
 
-        Response attempt = anonymousRequester()
-                .getSession(credentials(user.username(), wrongPassword));
-        assertNotAuthenticated(attempt, "wrong password");
+        String issuedSession = AuthSteps.sessionId(attempt);
+        authCheck.sessionRejected(issuedSession);
 
-        String issuedSession = attempt.getCookie(Authorization.SESSION_COOKIE);
-        if (issuedSession != null) {
-            softly.assertThat(probeProtectedResource(RequestsSpecs.sessionSpec(issuedSession)).statusCode())
-                    .as("a session issued after a failed login must not give access").isEqualTo(HttpStatus.SC_UNAUTHORIZED);
-        }
-
-        // одна ошибка не блокирует пользователя: верный пароль после неё работает
-        Response valid = anonymousRequester().getSession(credentials(user.username(), user.password()));
-        softly.assertThat(valid.jsonPath().getBoolean("authenticated"))
+        /** одна ошибка не блокирует пользователя: верный пароль после неё работает */
+        AuthSession valid = loginAs(user.username(), user.password());
+        softly.assertThat(valid.body().isAuthenticated())
                 .as("correct password after a single failed attempt").isTrue();
-        cleanup.push(() -> logoutQuietly(extractSessionIdOrNull(valid)));
+    }
+
+    static Stream<Named<UnaryOperator<String>>> wrongPasswords() {
+        return Stream.of(
+                wrong("чужой пароль", password -> WRONG_PASSWORD),
+                wrong("пустой пароль", password -> ""),
+                wrong("пароль из пробела", password -> " "),
+                wrong("верный пароль в другом регистре", String::toUpperCase),
+                wrong("верный пароль с пробелом в конце", password -> password + " "),
+                wrong("верный пароль без последнего символа",
+                        password -> password.substring(0, password.length() - 1))
+        );
+    }
+
+    /** Named даёт понятное имя случая в отчёте вместо адреса лямбды */
+    private static Named<UnaryOperator<String>> wrong(String name, UnaryOperator<String> toWrongPassword) {
+        return Named.of(name, toWrongPassword);
     }
 
     @Test
     @Tag("P1")
-    @DisplayName("A-02 Блокировка после N неудачных попыток")
+    @DisplayName("A-021 Блокировка после превышения допустимого числа неудачных попыток")
     void userIsLockedAfterTooManyFailedAttempts() {
-        int attempts = failedLoginsBeforeLockout();
-        Assumptions.assumeTrue(attempts <= Authorization.MAX_LOCKOUT_ATTEMPTS_TO_TEST,
-                Authorization.LOCKOUT_SETTING + " = " + attempts + " is too large for an automated check");
-        TestUser user = createUser();
+        int allowed = settings.failedLoginsBeforeLockout();
+        Assumptions.assumeTrue(allowed < MAX_LOCKOUT_ATTEMPTS_TO_TEST,
+                LOCKOUT_SETTING + " = " + allowed + " is too large for an automated check");
+        TestUser user = createTestUser();
 
-        for (int i = 1; i <= attempts; i++) {
-            Response failed = anonymousRequester().getSession(credentials(user.username(), Authorization.WRONG_PASSWORD));
-            assertNotAuthenticated(failed, "failed attempt " + i);
-        }
+        // ровно на пороге: попытки считаются, но блокировки ещё нет
+        auth.failLogin(user.username(), WRONG_PASSWORD, allowed)
+                .forEach(failed -> authCheck.notAuthenticated(failed, "failed attempt"));
+        UserProperties atLimit = users.getUser(user.uuid()).getUserProperties();
+        assertThat(atLimit).as("userProperties at the limit").isNotNull();
+        softly.assertThat(atLimit.getLoginAttempts())
+                .as("loginAttempts at the limit").isEqualTo(String.valueOf(allowed));
+        softly.assertThat(atLimit.getLockoutTimestamp())
+                .as("no lockout at exactly " + allowed + " failed attempts").isNullOrEmpty();
 
-        Response afterLimit = anonymousRequester().getSession(credentials(user.username(), user.password()));
-        assertNotAuthenticated(afterLimit,
-                "correct password after " + attempts + " failed attempts: the account must be locked");
+        // ещё одна ошибка сверх порога включает блокировку
+        authCheck.notAuthenticated(auth.attemptLogin(user.username(), WRONG_PASSWORD),
+                "failed attempt " + (allowed + 1));
+        softly.assertThat(users.getUser(user.uuid()).getUserProperties().getLockoutTimestamp())
+                .as("lockoutTimestamp is set after " + (allowed + 1) + " failed attempts").isNotBlank();
 
-        // блокировка действует на одного пользователя, остальные работают
-        Response admin = anonymousRequester().getSession(adminCredentials());
-        softly.assertThat(admin.jsonPath().getBoolean("authenticated"))
+        // заблокированный пользователь не может войти даже с верным паролем
+        authCheck.notAuthenticated(auth.attemptLogin(user.username(), user.password()),
+                "correct password while locked");
+
+        // блокировка касается только этого пользователя
+        softly.assertThat(loginAsAdmin().body().isAuthenticated())
                 .as("admin is not affected by the lockout of another user").isTrue();
-        cleanup.push(() -> logoutQuietly(extractSessionIdOrNull(admin)));
     }
-
-    // ---------------------------------------------------------------- A-04
 
     @Test
     @Tag("P0")
-    @DisplayName("A-04 Инвалидированная сессия: 401, затем повторная аутентификация")
-    void invalidatedSessionReturns401AndReauthenticationWorks() {
-        String oldSession = login(adminCredentials());
-        logoutRequester().logout(oldSession).then().spec(ResponseSpecs.noContent());
+    @DisplayName("A-04 Повторная аутентификация после завершения сессии")
+    void reauthenticationAfterSessionEndGivesNewWorkingSession() {
+        /** предусловие: сессия завершена; сам отказ после выхода проверяет A-011 */
+        AuthSession oldSession = loginAsAdmin();
+        auth.logout(oldSession.sessionId());
 
-        assertSessionRejected(oldSession);
-
-        String newSession = login(adminCredentials());
-        softly.assertThat(newSession).as("a new session id after re-authentication").isNotEqualTo(oldSession);
-        softly.assertThat(probeProtectedResource(RequestsSpecs.sessionSpec(newSession)).statusCode())
-                .as("protected resource with the new session").isEqualTo(HttpStatus.SC_OK);
+        authCheck.reauthenticated(oldSession.sessionId(), loginAsAdmin().sessionId());
     }
 
     @Test
-    @Tag("P1")
-    @DisplayName("A-04 Неизвестный идентификатор сессии отклоняется")
+    @Tag("P0")
+    @DisplayName("A-041 Неизвестный идентификатор сессии отклоняется")
     void unknownSessionIdIsRejected() {
-        assertSessionRejected(UUID.randomUUID().toString().replace("-", "").toUpperCase());
+        authCheck.sessionRejected(UUID.randomUUID()
+                .toString().replace("-", "").toUpperCase());
     }
 
     /**
@@ -169,143 +231,46 @@ public class AuthorizationTest extends BaseApiTest {
      * mvn test -Dsession.timeoutSeconds=60 -Dgroups=slow
      */
     @Test
-    @Tag("P1")
+    @Tag("P0")
     @Tag("slow")
-    @DisplayName("A-04 Сессия истекает по таймауту")
+    @DisplayName("A-042 Сессия истекает по таймауту")
     void sessionExpiresAfterTimeout() throws InterruptedException {
         String configured = System.getProperty("session.timeoutSeconds");
         Assumptions.assumeTrue(configured != null,
                 "Run the stand with a short session timeout and pass -Dsession.timeoutSeconds=<seconds>");
         long timeoutSeconds = Long.parseLong(configured.trim());
 
-        String sessionId = login(adminCredentials());
-        assertThat(probeProtectedResource(RequestsSpecs.sessionSpec(sessionId)).statusCode())
-                .as("the session works before the timeout").isEqualTo(HttpStatus.SC_OK);
+        AuthSession session = loginAsAdmin();
+        authCheck.requireSessionAlive(session.sessionId());
 
-        Thread.sleep(Duration.ofSeconds(timeoutSeconds + Authorization.EXPIRY_MARGIN_SECONDS));
+        Thread.sleep(Duration.ofSeconds(timeoutSeconds + EXPIRY_MARGIN_SECONDS));
 
-        assertSessionRejected(sessionId);
-        String fresh = login(adminCredentials());
-        assertThat(fresh).as("a new session after expiry").isNotEqualTo(sessionId);
-        assertThat(probeProtectedResource(RequestsSpecs.sessionSpec(fresh)).statusCode()).isEqualTo(HttpStatus.SC_OK);
+        authCheck.sessionRejected(session.sessionId());
+        authCheck.reauthenticated(session.sessionId(), loginAsAdmin().sessionId());
     }
 
-    // --- helpers
+    /** вспомогательные методы */
 
-    private void assertNotAuthenticated(Response response, String what) {
-        int status = response.statusCode();
-        softly.assertThat(status).as(what + ": status").isIn(HttpStatus.SC_OK, HttpStatus.SC_UNAUTHORIZED, HttpStatus.SC_FORBIDDEN);
-        if (status == HttpStatus.SC_OK) {
-            softly.assertThat(response.jsonPath().getBoolean("authenticated"))
-                    .as(what + ": authenticated flag").isFalse();
-        }
+    private AuthSession loginAsAdmin() {
+        return loginAs(Config.getProperty("admin.username"), Config.getProperty("admin.password"));
     }
 
-    private void assertSessionRejected(String sessionId) {
-        softly.assertThat(probeProtectedResource(RequestsSpecs.sessionSpec(sessionId)).statusCode())
-                .as("protected resource with a dead session").isEqualTo(HttpStatus.SC_UNAUTHORIZED);
-        assertNotAuthenticated(sessionRequester(sessionId).getSession(), "session endpoint with a dead session");
+    private AuthSession loginAs(String username, String password) {
+
+        /** AuthSession(sessionId, body): sessionId и body - разобранный SessionResponse */
+        AuthSession session = auth.login(username, password);
+
+        /** В cleanup кладётся выход, чтобы после теста сессия не осталась висеть.
+         *  Затем cleanUp() достанет из cleanup.pop() выход и вызовет DELETE /session (ожидается 204).
+         *  Затем базовый класс выполнит softly.assertAll().
+         */
+        cleanup.push(() -> auth.logoutQuietly(session.sessionId()));
+        return session;
     }
 
-    private Response probeProtectedResource(RequestSpecification spec) {
-        return given().spec(spec).queryParam("q", "a").queryParam("limit", 1).get("/patient");
-    }
-
-    private String login(Credentials credentials) {
-        Response response = anonymousRequester().getSession(credentials);
-        response.then().spec(ResponseSpecs.ok());
-        String sessionId = extractSessionId(response);
-        cleanup.push(() -> logoutQuietly(sessionId));
-        return sessionId;
-    }
-
-    private String extractSessionId(Response response) {
-        String sessionId = extractSessionIdOrNull(response);
-        assertThat(sessionId).as("session id (cookie " + Authorization.SESSION_COOKIE + " or body.sessionId)").isNotBlank();
-        return sessionId;
-    }
-
-    private String extractSessionIdOrNull(Response response) {
-        String fromCookie = response.getCookie(Authorization.SESSION_COOKIE);
-        return fromCookie != null ? fromCookie : response.jsonPath().getString("sessionId");
-    }
-
-    private void logoutQuietly(String sessionId) {
-        if (sessionId != null) {
-            logoutRequester().logout(sessionId);
-        }
-    }
-
-    private AuthRequester anonymousRequester() {
-        return new AuthRequester(RequestsSpecs.unauthSpec(), AuthEndpoint.GET_SESSION, ResponseSpecs.ok());
-    }
-
-    private AuthRequester sessionRequester(String sessionId) {
-        return new AuthRequester(RequestsSpecs.sessionSpec(sessionId), AuthEndpoint.GET_SESSION, ResponseSpecs.ok());
-    }
-
-    private AuthRequester logoutRequester() {
-        return new AuthRequester(RequestsSpecs.unauthSpec(), AuthEndpoint.DELETE_SESSION, ResponseSpecs.noContent());
-    }
-
-    private Credentials adminCredentials() {
-        return credentials(Config.getProperty("admin.username"), Config.getProperty("admin.password"));
-    }
-
-    private Credentials credentials(String username, String password) {
-        return Credentials.builder().username(username).password(password).build();
-    }
-
-
-    // --- test data
-
-    private record TestUser(String uuid, String personUuid, String username, String password) {
-    }
-
-    /** Временный пользователь без ролей: для него можно безопасно ошибаться в пароле и блокировать его. */
-    private TestUser createUser() {
-        String suffix = UUID.randomUUID().toString().substring(0, 8);
-        String username = "qa_auth_" + suffix;
-        String password = "Qa" + suffix + "9x"; // верхний и нижний регистр, цифры, длина не меньше 8
-
-        Map<String, Object> body = Map.of(
-                "username", username,
-                "password", password,
-                "person", Map.of(
-                        "gender", "M",
-                        "names", List.of(Map.of("givenName", "Auth", "familyName", "Test" + suffix))));
-
-        Response response = given().spec(requestSpecification).body(body).post("/user");
-        assertThat(response.statusCode()).as("create user: " + response.asString()).isEqualTo(HttpStatus.SC_CREATED);
-
-        String uuid = response.jsonPath().getString("uuid");
-        String personUuid = response.jsonPath().getString("person.uuid");
-        cleanup.push(() -> {
-            given().spec(requestSpecification).queryParam("purge", true).delete("/user/{uuid}", uuid);
-            if (personUuid != null) {
-                given().spec(requestSpecification).queryParam("purge", true).delete("/person/{uuid}", personUuid);
-            }
-        });
-        return new TestUser(uuid, personUuid, username, password);
-    }
-
-    /** Порог блокировки берётся из настройки стенда; если её не удалось прочитать, используем значение по умолчанию. */
-    private int failedLoginsBeforeLockout() {
-        try {
-            Response response = given().spec(requestSpecification)
-                    .queryParam("q", Authorization.LOCKOUT_SETTING).queryParam("v", "full").get("/systemsetting");
-            if (response.statusCode() == HttpStatus.SC_OK) {
-                List<Map<String, Object>> results = response.jsonPath().getList("results");
-                for (Map<String, Object> setting : results) {
-                    if (Authorization.LOCKOUT_SETTING.equals(setting.get("property")) && setting.get("value") != null) {
-                        return Integer.parseInt(String.valueOf(setting.get("value")).trim());
-                    }
-                }
-            }
-        } catch (RuntimeException ignored) {
-            // используем значение по умолчанию
-        }
-        return Authorization.DEFAULT_LOCKOUT_ATTEMPTS;
+    private TestUser createTestUser() {
+        TestUser user = users.createUser();
+        cleanup.push(() -> users.delete(user));
+        return user;
     }
 }
-
