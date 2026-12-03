@@ -2,6 +2,7 @@ package org.openmrs.testing.storage;
 
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.models.visit_response.VisitResponse;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -11,6 +12,9 @@ public class SessionStorage {
 			ThreadLocal.withInitial(ArrayList::new);
 
 	private static final ThreadLocal<List<AppointmentResponse>> APPOINTMENTS =
+			ThreadLocal.withInitial(ArrayList::new);
+
+	private static final ThreadLocal<List<VisitResponse>> VISITS =
 			ThreadLocal.withInitial(ArrayList::new);
 
 	private SessionStorage() {
@@ -86,11 +90,46 @@ public class SessionStorage {
 		APPOINTMENTS.remove();
 	}
 
+	// =========================VISITS================================
+
+	public static void add(VisitResponse visit) {
+		VISITS.get().add(visit);
+	}
+
+	/**
+	 * Нумерация визитов начинается с 1.
+	 */
+	public static VisitResponse getVisit(int number) {
+		List<VisitResponse> visits = VISITS.get();
+
+		if (number < 1 || number > visits.size()) {
+			throw new IllegalStateException(
+					"Визит №" + number + " не найден. Создано визитов: "
+							+ visits.size()
+			);
+		}
+
+		return visits.get(number - 1);
+	}
+
+	public static VisitResponse getVisit() {
+		return getVisit(1);
+	}
+
+	public static List<VisitResponse> getVisits() {
+		return List.copyOf(VISITS.get());
+	}
+
+	public static void clearVisits() {
+		VISITS.remove();
+	}
+
 	// =========================================================
 
 	public static void clear() {
 		clearPatients();
 		clearAppointments();
+		clearVisits();
 	}
 
 
