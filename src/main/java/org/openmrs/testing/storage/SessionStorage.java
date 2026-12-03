@@ -1,5 +1,6 @@
 package org.openmrs.testing.storage;
 
+import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 
 import java.util.List;
@@ -9,12 +10,18 @@ public class SessionStorage {
 	private static final ThreadLocal<List<PatientResponse>> PATIENTS =
 			ThreadLocal.withInitial(ArrayList::new);
 
+	private static final ThreadLocal<List<AppointmentResponse>> APPOINTMENTS =
+			ThreadLocal.withInitial(ArrayList::new);
+
 	private SessionStorage() {
 	}
+
+	// =========================PATIENTS================================
 
 	public static void add(PatientResponse patient) {
 		PATIENTS.get().add(patient);
 	}
+
 
 	/**
 	 * Нумерация пациентов начинается с 1.
@@ -40,7 +47,51 @@ public class SessionStorage {
 		return List.copyOf(PATIENTS.get());
 	}
 
-	public static void clear() {
+	public static void clearPatients() {
 		PATIENTS.remove();
 	}
+
+	// =========================APPOINTMENTS================================
+
+
+	public static void add(AppointmentResponse appointment) {
+		APPOINTMENTS.get().add(appointment);
+	}
+
+	/**
+	 * Нумерация встреч начинается с 1.
+	 */
+	public static AppointmentResponse getAppointment(int number) {
+		List<AppointmentResponse> appointments = APPOINTMENTS.get();
+
+		if (number < 1 || number > appointments.size()) {
+			throw new IllegalStateException(
+					"Встреча №" + number + " не найдена. Создано встреч: "
+							+ appointments.size()
+			);
+		}
+
+		return appointments.get(number - 1);
+	}
+
+	public static AppointmentResponse getAppointment() {
+		return getAppointment(1);
+	}
+
+	public static List<AppointmentResponse> getAppointments() {
+		return List.copyOf(APPOINTMENTS.get());
+	}
+
+	public static void clearAppointments() {
+		APPOINTMENTS.remove();
+	}
+
+	// =========================================================
+
+	public static void clear() {
+		clearPatients();
+		clearAppointments();
+	}
+
+
 }

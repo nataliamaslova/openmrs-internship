@@ -12,6 +12,7 @@ import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.storage.SessionStorage;
 
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -99,6 +100,26 @@ public class TestEntityManager {
 
 		createdAppointmentUuids.add(appointment.getUuid());
 		return appointment;
+	}
+
+
+	/**
+	 * Метод без аргументов для использования в AppointmentSessionExtension
+	 * Пользователь уже создан через аннотацию @PatientSession
+	 * @return
+	 */
+	public AppointmentResponse createAppointment() {
+		PatientResponse patient = SessionStorage.getPatient();
+
+		CreateAppointmentRequest request = buildAppointmentRequest(
+				patient.getUuid(),
+				getFirstAppointmentServiceUuid(),
+				getFirstLocationUuid(),
+				createDateTime(),
+				"Created by AppointmentSession"
+		);
+
+		return createAppointment(request);
 	}
 
 	// Метод для извлечения ServiceUuid
