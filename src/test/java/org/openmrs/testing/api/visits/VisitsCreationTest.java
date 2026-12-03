@@ -1,25 +1,24 @@
 package org.openmrs.testing.api.visits;
 
-import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.openmrs.testing.api.BaseApiTest;
+import org.openmrs.testing.api.EncounterType;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
-import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.comparison.ModelAssertions;
 import org.openmrs.testing.api.models.encounter_request.CreateEncounterRequest;
 import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
 import org.openmrs.testing.api.models.encounter_response.EncounterResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
+import org.openmrs.testing.api.requests.skeleton.Endpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
+import org.openmrs.testing.api.requests.skeleton.enums.EncounterEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.VisitEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 
-import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.common.annotations.AppointmentSession;
@@ -31,9 +30,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -43,12 +41,35 @@ public class VisitsCreationTest extends BaseApiTest{
 	private PatientResponse patientResponse;
 	private AppointmentResponse appointment;
 	private String locationUuid;
+	private String visitStart;
+	private ZonedDateTime zonedDateTimeAppointment;
+	private String dateNow;
 
 	private void loadSessionData() {
 		patientResponse = SessionStorage.getPatient();
 		appointment = SessionStorage.getAppointment();
-		locationUuid = appointment.getLocation().getUuid();
 	}
+
+	private void loadTestData(){
+		locationUuid = appointment.getLocation().getUuid();
+		Long data = appointment.getStartDateTime();
+		zonedDateTimeAppointment = Instant.ofEpochMilli(data)
+						.atZone(ZoneOffset.UTC);
+		visitStart = entities.formatDateTime(zonedDateTimeAppointment);
+		dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+
+	}
+
+	private CreateVisitRequest getCreateVisitRequest(){
+		return CreateVisitRequest.builder()
+				.visitType(visitTypeUuid)
+				.patient(patientResponse.getUuid())
+				.startDatetime(visitStart)
+				.location(locationUuid)
+				.build();
+	}
+
 
 	@BeforeEach
 	void setUpReferenceData() {
@@ -63,34 +84,16 @@ public class VisitsCreationTest extends BaseApiTest{
 	@AppointmentSession
 	public void openVisitOnAppointment() {
 		loadSessionData();
-
-		Long data = appointment.getStartDateTime();
-		ZonedDateTime zonedDateTimeAppointment = Instant.ofEpochMilli(data)
-						.atZone(ZoneOffset.UTC);
-		String visitStart = entities.formatDateTime(zonedDateTimeAppointment);
-
+		loadTestData();
 
 		assertEquals("Scheduled", appointment.getStatus(),
 				"Новая встреча должна иметь статус Scheduled");
 
-		// создаем визит
-		CreateVisitRequest createVisitRequest = CreateVisitRequest.builder()
-				.visitType(visitTypeUuid)
-				.patient(patientResponse.getUuid())
-				.startDatetime(visitStart)
-				.location(locationUuid)
-				.build();
-
-		VisitResponse visitResponse = new CrudRequester(requestSpecification,
-				VisitEndpoint.CREATE, ResponseSpecs.created())
-				.create(createVisitRequest).extract().as(VisitResponse.class);
-
-		String now = ZonedDateTime.now(ZoneOffset.UTC)
-				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+		VisitResponse visitResponse =entities.createVisit(getCreateVisitRequest());
 
 		AppointmentStatusChangeRequest appointmentNewStatus = AppointmentStatusChangeRequest.builder()
 				.toStatus("CheckedIn")
-				.onDate(now)
+				.onDate(dateNow)
 				.timeZone("Europe/Moscow")
 				.build();
 
@@ -139,10 +142,6 @@ public class VisitsCreationTest extends BaseApiTest{
 				() -> assertEquals(actualAppointment.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
 						"UUIDы пациентов не совпадают")
 		);
-		
-
-		VisitSteps visitSteps = new VisitSteps(requestSpecification);
-		visitSteps.deleteVisit(visitResponse.getUuid(), "Cleanup");
 
 	}
 
@@ -153,50 +152,38 @@ public class VisitsCreationTest extends BaseApiTest{
 	@PatientSession
 	@AppointmentSession
 	public void recordingOfResults(){
+		loadSessionData();
+		loadTestData();
 
-		// создаем визит
-		ZonedDateTime sharedStart = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(30 + ThreadLocalRandom.current().nextInt(335))
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
+		VisitResponse visit = entities.createVisit(getCreateVisitRequest());
 
-		String forDate = entities.formatDateTime(sharedStart);
-
-		CreateVisitRequest createVisitRequest = CreateVisitRequest.builder()
-				.visitType(visitTypeUuid)
-				.patient(SessionStorage.getPatient().getUuid())
-				.startDatetime(forDate)
-				.location(SessionStorage.getAppointment().getLocation().getUuid())
-				.build();
-
-		VisitResponse visit = new CrudRequester(requestSpecification,
-				VisitEndpoint.CREATE, ResponseSpecs.created())
-				.create(createVisitRequest).extract().as(VisitResponse.class);
 		// создаем Наблюдения (витальные)
-		EncounterSteps encounterSteps = new EncounterSteps(requestSpecification);
 
-		EncounterObservationRequest observationRequest = EncounterObservationRequest.builder()
-				.concept("pulse")
-				.value(72.0)
+		EncounterObservationRequest encounterObservationRequest = EncounterObservationRequest.builder()
+				.value(75.0)
+				.concept("Pulse")
 				.build();
 
-		CreateEncounterRequest encounterRequestVitals = CreateEncounterRequest.builder()
-				.patient(SessionStorage.getPatient().getUuid())
+		List<EncounterObservationRequest> encounterObservationRequestList = new ArrayList<>();
+		encounterObservationRequestList.add(encounterObservationRequest);
+
+		CreateEncounterRequest vitals = CreateEncounterRequest.builder()
+				.patient(patientResponse.getUuid())
 				.visit(visit.getUuid())
-				.encounterType(encounterSteps.getEncounterTypeUuid("Vitals"))
-				.encounterDatetime(forDate)
-				//.location(locationUuid)
-				.obs(List.of(observationRequest))
+				.encounterType(entities.encounterTypeUuid(EncounterType.VITALS))
+				.encounterDatetime(dateNow)
+				.location(locationUuid)
+				.obs(encounterObservationRequestList)
 				.build();
 
-		EncounterResponse responseVitals = new EncounterSteps(requestSpecification).createEncounter(encounterRequestVitals);
+		EncounterResponse encounterResponse = new CrudRequester(
+				requestSpecification,
+				EncounterEndpoint.CREATE,
+				ResponseSpecs.created())
+				.create(vitals)
+				.extract().as(EncounterResponse.class);
 
-		assertAll(
-				() -> assertEquals(responseVitals.getVisit().getUuid(),visit.getUuid(),
-						"UUIDы визитов не совпадают")
-		);
+		ModelAssertions.assertThatModels()
 
 
 

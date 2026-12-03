@@ -228,7 +228,7 @@ public class TestEntityManager {
 	}
 
 	public void cleanup() {
-		createdVisitUuids.forEach(this::safeCloseVisit);
+		createdVisitUuids.forEach(this::safeDeleteVisit);
 		createdAppointmentUuids.forEach(this::safeCancelAppointment);
 		createdPatientUuids.forEach(this::safeDeletePatient);
 
@@ -240,7 +240,7 @@ public class TestEntityManager {
 	private void safeCancelAppointment(String uuid) {
 		try {
 			appointmentSteps.cancelAppointment(uuid);
-		} catch (Exception e) {
+		} catch (Throwable e) {
 			System.err.println(
 					"Failed to cancel appointment " + uuid + ": " + e.getMessage()
 			);
@@ -250,20 +250,21 @@ public class TestEntityManager {
 	private void safeDeletePatient(String uuid) {
 		try {
 			patientSteps.deletePatient(uuid, "Cleanup");
-		} catch (Exception e) {
+		} catch (Throwable e) {
 			System.err.println(
 					"Failed to delete patient " + uuid + ": " + e.getMessage()
 			);
 		}
 	}
 
-	private void safeCloseVisit(String uuid) {
+	private void safeDeleteVisit(String uuid) {
 		try {
-			visitSteps.closeVisit(uuid, "Cleanup");
-		} catch (Exception e) {
+			visitSteps.deleteVisit(uuid, "Cleanup");
+		} catch (Throwable e) {
 			System.err.println(
 					"Failed to close visit " + uuid + ": " + e.getMessage()
 			);
 		}
 	}
+
 }
