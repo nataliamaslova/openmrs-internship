@@ -44,6 +44,7 @@ public class AppointmentCreationTest extends BaseApiTest {
                 patientSteps.prepareNewPatient()
         );
 
+
         assertThat(patient.getUuid())
                 .as("Created patient UUID")
                 .isNotBlank();

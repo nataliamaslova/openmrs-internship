@@ -1,4 +1,4 @@
-package org.openmrs.testing.api.generation;
+package org.openmrs.testing.api.generators;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

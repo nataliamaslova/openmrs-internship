@@ -1,4 +1,4 @@
-package org.openmrs.testing.api.generation;
+package org.openmrs.testing.api.generators;
 
 
 import io.restassured.specification.RequestSpecification;
