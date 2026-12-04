@@ -4,6 +4,7 @@ package org.openmrs.testing.api.generators;
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.auth_request.UserRequest;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
@@ -161,6 +162,22 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 				.location(locationUuid)
 				.encounters(List.of())
 				.build();
+	}
+
+	/**
+	 * Пользователь без ролей. Логин и пароль генерируются по @GenerateRules в UserRequest,
+	 * человека (person) собираем здесь.
+	 * Пароль из запроса нужно сохранить: сервер его не возвращает
+	 */
+	public static UserRequest validUserRequest() {
+		UserRequest request = RandomModelGenerator.generateByRules(UserRequest.class);
+
+		request.setPerson(PersonRequest.builder()
+				.gender(RandomData.randomElement(List.of("M", "F")))
+				.names(List.of(randomName()))
+				.build());
+
+		return request;
 	}
 
 	private static NameRequest randomName() {

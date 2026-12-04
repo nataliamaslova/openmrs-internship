@@ -33,6 +33,37 @@ public class RandomModelGenerator {
 		} catch (ReflectiveOperationException e) {
 			throw new IllegalStateException(
 					"Failed to generate model: " + clazz.getName(),
+                    e
+            );
+        }
+    }
+
+    /**
+     * Заполняет только поля с @GenerateRules; остальные остаются null,
+     * их задаёт вызывающий код. Подходит для моделей со ссылками на другие сущности
+     * (например, UserRequest.person), которые случайными значениями заполнять нельзя
+     */
+    public static <T> T generateByRules(Class<T> clazz) {
+        Objects.requireNonNull(clazz, "clazz must not be null");
+
+        try {
+            T instance = clazz.getDeclaredConstructor().newInstance();
+
+            for (Field field : getAllFields(clazz)) {
+                GenerateRules rules = field.getAnnotation(GenerateRules.class);
+
+                if (rules == null || shouldSkip(field)) {
+                    continue;
+                }
+
+                field.setAccessible(true);
+                field.set(instance, generateFromRegex(rules.regex(), field.getType()));
+            }
+
+            return instance;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(
+                    "Failed to generate model: " + clazz.getName(),
 					e
 			);
 		}

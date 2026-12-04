@@ -18,7 +18,9 @@ import org.openmrs.testing.api.requests.steps.SystemSettingsSteps;
 import org.openmrs.testing.api.requests.steps.UserSteps;
 import org.openmrs.testing.api.requests.steps.UserSteps.TestUser;
 import org.openmrs.testing.api.requests.verify.AuthAssertions;
+import org.openmrs.testing.common.annotations.UserSession;
 import org.openmrs.testing.config.Config;
+import org.openmrs.testing.storage.SessionStorage;
 
 import java.time.Duration;
 import java.util.ArrayDeque;
@@ -44,8 +46,9 @@ import static org.openmrs.testing.api.constants.AuthorizationConstants.WRONG_PAS
  * A-042 (P0) Сессия истекает по таймауту
  *
  * Тест описывает сценарий, а технические детали (cookie, запросы, создание данных)
- * находятся в шагах и проверках. Пользователи создаются самим тестом и удаляются
- * в cleanup, поэтому блокировка тестового пользователя не затрагивает admin
+ * находятся в шагах и проверках. Пользователи создаются аннотацией @UserSession
+ * и удаляются после теста общим механизмом (TestEntityManager), поэтому блокировка
+ * тестового пользователя не затрагивает admin. Своя очередь cleanup — только для выхода из сессий
  */
 @Tag("api")
 @Tag("auth")
@@ -138,10 +141,11 @@ public class AuthorizationTest extends BaseApiTest {
      * (регистр, лишний пробел, недостающий символ), также совсем чужой пароль
      */
     @ParameterizedTest(name = "A-02 Неверный пароль: {0}")
+    @UserSession
     @MethodSource("wrongPasswords")
     @Tag("P1")
     void wrongPasswordIsRejectedAndValidLoginStillWorks(UnaryOperator<String> toWrongPassword) {
-        TestUser user = createTestUser();
+        TestUser user = SessionStorage.getUser();
 
         Response attempt = auth.attemptLogin(user.username(), toWrongPassword.apply(user.password()));
         authCheck.notAuthenticated(attempt, "wrong password");
@@ -175,11 +179,12 @@ public class AuthorizationTest extends BaseApiTest {
     @Test
     @Tag("P1")
     @DisplayName("A-021 Блокировка после превышения допустимого числа неудачных попыток")
+    @UserSession
     void userIsLockedAfterTooManyFailedAttempts() {
         int allowed = settings.failedLoginsBeforeLockout();
         Assumptions.assumeTrue(allowed < MAX_LOCKOUT_ATTEMPTS_TO_TEST,
                 LOCKOUT_SETTING + " = " + allowed + " is too large for an automated check");
-        TestUser user = createTestUser();
+        TestUser user = SessionStorage.getUser();
 
         // ровно на пороге: попытки считаются, но блокировки ещё нет
         auth.failLogin(user.username(), WRONG_PASSWORD, allowed)
@@ -268,9 +273,4 @@ public class AuthorizationTest extends BaseApiTest {
         return session;
     }
 
-    private TestUser createTestUser() {
-        TestUser user = users.createUser();
-        cleanup.push(() -> users.delete(user));
-        return user;
-    }
 }

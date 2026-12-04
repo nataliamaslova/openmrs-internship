@@ -10,6 +10,8 @@ import org.openmrs.testing.api.models.visit_response.VisitResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
+import org.openmrs.testing.api.requests.steps.UserSteps;
+import org.openmrs.testing.api.requests.steps.UserSteps.TestUser;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.storage.SessionStorage;
@@ -28,12 +30,14 @@ public class TestEntityManager {
 	private final PatientSteps patientSteps;
 	private final AppointmentSteps appointmentSteps;
 	private final VisitSteps visitSteps;
+	private final UserSteps userSteps;
 	private RequestSpecification requestSpecification;
 
 
 	private final List<String> createdPatientUuids = new ArrayList<>();
 	private final List<String> createdAppointmentUuids = new ArrayList<>();
 	private final List<String> createdVisitUuids = new ArrayList<>();
+	private final List<TestUser> createdUsers = new ArrayList<>();
 
 	protected static final DateTimeFormatter OPENMRS_DATE_TIME =
 			DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
@@ -44,6 +48,7 @@ public class TestEntityManager {
 		this.appointmentSteps = new AppointmentSteps(requestSpecification);
 		this.visitSteps = new VisitSteps(requestSpecification);
 		this.requestSpecification = requestSpecification;
+        this.userSteps = new UserSteps(requestSpecification);
 	}
 
 	public PatientResponse createPatient() {
@@ -57,6 +62,22 @@ public class TestEntityManager {
 
 		createdPatientUuids.add(patient.getUuid());
 		return patient;
+	}
+
+	/**
+	 * Пользователь без ролей для тестов входа; удаляется в cleanup() полностью (purge)
+	 */
+	public TestUser createUser() {
+		TestUser user = userSteps.createUser(TestDataFactory.validUserRequest());
+
+		if (user.user() == null || user.uuid() == null) {
+			throw new IllegalStateException(
+					"Сервер не вернул UUID созданного пользователя"
+			);
+		}
+
+		createdUsers.add(user);
+		return user;
 	}
 
 	// Форматирование даты
@@ -218,10 +239,12 @@ public class TestEntityManager {
 		createdVisitUuids.forEach(this::safeCloseVisit);
 		createdAppointmentUuids.forEach(this::safeCancelAppointment);
 		createdPatientUuids.forEach(this::safeDeletePatient);
+		createdUsers.forEach(this::safeDeleteUser);
 
 		createdVisitUuids.clear();
 		createdAppointmentUuids.clear();
 		createdPatientUuids.clear();
+		createdUsers.clear();
 	}
 
 	private void safeCancelAppointment(String uuid) {
@@ -240,6 +263,16 @@ public class TestEntityManager {
 		} catch (Exception e) {
 			System.err.println(
 					"Failed to delete patient " + uuid + ": " + e.getMessage()
+			);
+		}
+	}
+
+	private void safeDeleteUser(TestUser user) {
+		try {
+			userSteps.delete(user);
+		} catch (Exception e) {
+			System.err.println(
+					"Failed to delete user " + user.uuid() + ": " + e.getMessage()
 			);
 		}
 	}

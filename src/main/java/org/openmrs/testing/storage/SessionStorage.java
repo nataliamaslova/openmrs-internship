@@ -2,6 +2,7 @@ package org.openmrs.testing.storage;
 
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.requests.steps.UserSteps.TestUser;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -11,6 +12,9 @@ public class SessionStorage {
 			ThreadLocal.withInitial(ArrayList::new);
 
 	private static final ThreadLocal<List<AppointmentResponse>> APPOINTMENTS =
+			ThreadLocal.withInitial(ArrayList::new);
+
+	private static final ThreadLocal<List<TestUser>> USERS =
 			ThreadLocal.withInitial(ArrayList::new);
 
 	private SessionStorage() {
@@ -86,11 +90,46 @@ public class SessionStorage {
 		APPOINTMENTS.remove();
 	}
 
+	// =========================USERS================================
+
+	public static void add(TestUser user) {
+		USERS.get().add(user);
+	}
+
+	/**
+	 * Нумерация пользователей начинается с 1.
+	 */
+	public static TestUser getUser(int number) {
+		List<TestUser> users = USERS.get();
+
+		if (number < 1 || number > users.size()) {
+			throw new IllegalStateException(
+					"Пользователь №" + number + " не найден. Создано пользователей: "
+							+ users.size()
+			);
+		}
+
+		return users.get(number - 1);
+	}
+
+	public static TestUser getUser() {
+		return getUser(1);
+	}
+
+	public static List<TestUser> getUsers() {
+		return List.copyOf(USERS.get());
+	}
+
+	public static void clearUsers() {
+		USERS.remove();
+	}
+
 	// =========================================================
 
 	public static void clear() {
 		clearPatients();
 		clearAppointments();
+		clearUsers();
 	}
 
 
