@@ -34,4 +34,6 @@ public final class AppointmentConstants {
 
     public static final LocalTime C05_APPOINTMENT_TIME =
             LocalTime.of(15, 0);
+
+    public static final int UNAVAILABLE_SERVICE_MAX_APPOINTMENTS_LIMIT = 5;
 }
