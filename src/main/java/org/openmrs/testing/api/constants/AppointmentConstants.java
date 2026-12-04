@@ -1,5 +1,8 @@
 package org.openmrs.testing.api.constants;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+
 public final class AppointmentConstants {
 
     private AppointmentConstants() {
@@ -19,4 +22,16 @@ public final class AppointmentConstants {
     public static final String RECURRENCE_TYPE_WEEK = "WEEK";
 
     public static final int DEFAULT_DURATION_MINUTES = 30;
+
+    public static final DayOfWeek UNAVAILABLE_SERVICE_DAY =
+            DayOfWeek.MONDAY;
+
+    public static final LocalTime UNAVAILABLE_SERVICE_START_TIME =
+            LocalTime.of(9, 0);
+
+    public static final LocalTime UNAVAILABLE_SERVICE_END_TIME =
+            LocalTime.of(12, 0);
+
+    public static final LocalTime C05_APPOINTMENT_TIME =
+            LocalTime.of(15, 0);
 }
