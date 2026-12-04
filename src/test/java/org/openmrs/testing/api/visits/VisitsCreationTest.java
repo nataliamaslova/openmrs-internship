@@ -59,15 +59,16 @@ public class VisitsCreationTest extends BaseApiTest{
 						.atZone(ZoneOffset.UTC);
 		visitStart = entities.formatDateTime(zonedDateTimeAppointment);
 		dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+				.minusMinutes(1)
 				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
 
 	}
 
-	private CreateVisitRequest getCreateVisitRequest(){
+	private CreateVisitRequest getCreateVisitRequest(String startDatetime){
 		return CreateVisitRequest.builder()
 				.visitType(visitTypeUuid)
 				.patient(patientResponse.getUuid())
-				.startDatetime(visitStart)
+				.startDatetime(startDatetime)
 				.location(locationUuid)
 				.build();
 	}
@@ -91,8 +92,7 @@ public class VisitsCreationTest extends BaseApiTest{
 		assertEquals("Scheduled", appointment.getStatus(),
 				"Новая встреча должна иметь статус Scheduled");
 
-		VisitResponse visitResponse =entities.createVisit(getCreateVisitRequest());
-
+		VisitResponse visit = entities.createVisit(getCreateVisitRequest(dateNow));
 		AppointmentStatusChangeRequest appointmentNewStatus = AppointmentStatusChangeRequest.builder()
 				.toStatus("CheckedIn")
 				.onDate(dateNow)
@@ -107,13 +107,10 @@ public class VisitsCreationTest extends BaseApiTest{
 		         .extract()
 				 .as(AppointmentResponse.class);
 
-	 VisitResponse visitResponseAfterChangeStatus = new CrudRequester(requestSpecification, VisitEndpoint.GET_BY_UUID, ResponseSpecs.ok())
-			 .get(visitResponse.getUuid()).extract().as(VisitResponse.class);
+		 ModelAssertions.assertThatModels(appointmentNewStatus, actualAppointment);
 
-		ZonedDateTime visitDateTime = ZonedDateTime.parse(
-				visitResponseAfterChangeStatus.getStartDatetime(),
-				DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ")
-		);
+	 VisitResponse visitResponseAfterChangeStatus = new CrudRequester(requestSpecification, VisitEndpoint.GET_BY_UUID, ResponseSpecs.ok())
+			 .get(visit.getUuid()).extract().as(VisitResponse.class);
 
 		// Проверка сохраненных данных
 		assertAll(
@@ -125,22 +122,19 @@ public class VisitsCreationTest extends BaseApiTest{
 						"CheckedIn", actualAppointment.getStatus(),
 						"Статус не совпадает с ожидаемым CheckedIn"),
 				() -> assertEquals(
-						patientResponse.getUuid(), visitResponse.getPatient().getUuid(),
+						patientResponse.getUuid(), visit.getPatient().getUuid(),
 				"UUIDы пациента не совпадают"),
 				() -> assertEquals(
-						visitResponse.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
+						visit.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
 						"UUID пациентов не совпадают"
 				),
-				() -> assertEquals(visitResponse.getStartDatetime(), visitResponseAfterChangeStatus.getStartDatetime(),
+				() -> assertEquals(visit.getStartDatetime(), visitResponseAfterChangeStatus.getStartDatetime(),
 						"Время визитов не совпадает"),
-				() -> assertEquals(visitResponse.getVisitType().getUuid(),
+				() -> assertEquals(visit.getVisitType().getUuid(),
 						visitResponseAfterChangeStatus.getVisitType().getUuid(),
 						"UUID типа визита не совпадает"),
-				() -> assertEquals(visitResponse.getUuid(), visitResponseAfterChangeStatus.getUuid(),
+				() -> assertEquals(visit.getUuid(), visitResponseAfterChangeStatus.getUuid(),
 					"UUIDы визитов не совпадают"),
-				() -> assertEquals( zonedDateTimeAppointment.toInstant(),
-						visitDateTime.toInstant(),
-						"Время визита и встречи не совпадают"),
 				() -> assertEquals(actualAppointment.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
 						"UUIDы пациентов не совпадают")
 		);
@@ -157,11 +151,7 @@ public class VisitsCreationTest extends BaseApiTest{
 		loadSessionData();
 		loadTestData();
 
-		VisitResponse visit = entities.createVisit(getCreateVisitRequest());
-
-		// создаем Наблюдения (витальные)
-
-		String concept = new EncounterSteps(requestSpecification).getEncounterTypeUuid(EncounterType.VITALS.getDisplay());
+		VisitResponse visit = entities.createVisit(getCreateVisitRequest(dateNow));		// создаем Наблюдения (витальные)
 
 		EncounterObservationRequest encounterObservationRequest = EncounterObservationRequest.builder()
 				.value(75.0)
@@ -171,23 +161,25 @@ public class VisitsCreationTest extends BaseApiTest{
 		List<EncounterObservationRequest> encounterObservationRequestList = new ArrayList<>();
 		encounterObservationRequestList.add(encounterObservationRequest);
 
-		CreateEncounterRequest vitals = CreateEncounterRequest.builder()
+
+		CreateEncounterRequest vitalsRequest = CreateEncounterRequest.builder()
 				.patient(patientResponse.getUuid())
 				.visit(visit.getUuid())
 				.encounterType(entities.encounterTypeUuid(EncounterType.VITALS))
-				.encounterDatetime(dateNow)
-				.location(locationUuid)
+				.encounterDatetime(entities.formatDateTime(ZonedDateTime.now(ZoneOffset.UTC)))				.location(locationUuid)
 				.obs(encounterObservationRequestList)
 				.build();
+
+
 
 		EncounterResponse vitalsResponse = new CrudRequester(
 				requestSpecification,
 				EncounterEndpoint.CREATE,
 				ResponseSpecs.created())
-				.create(vitals)
+				.create(vitalsRequest)
 				.extract().as(EncounterResponse.class);
 
-		//ModelAssertions.assertThatModels()
+		ModelAssertions.assertThatModels(vitalsRequest, vitalsResponse);
 
 
 

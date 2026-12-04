@@ -84,6 +84,11 @@ public class TestEntityManager {
 		return OPENMRS_DATE_TIME.format(dateTime);
 	}
 
+	public String plusMinutes(String dateTime, long minutes) {
+		ZonedDateTime parsed = ZonedDateTime.parse(dateTime, OPENMRS_DATE_TIME);
+		return formatDateTime(parsed.plusMinutes(minutes));
+	}
+
 	// ===============================
 	// ВСТРЕЧА
 	// ===============================
