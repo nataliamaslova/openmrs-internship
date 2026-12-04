@@ -31,7 +31,7 @@ public class TestEntityManager {
 	private final AppointmentSteps appointmentSteps;
 	private final VisitSteps visitSteps;
 	private final UserSteps userSteps;
-	private RequestSpecification requestSpecification;
+	private final RequestSpecification requestSpecification;
 
 
 	private final List<String> createdPatientUuids = new ArrayList<>();
@@ -127,7 +127,6 @@ public class TestEntityManager {
 	/**
 	 * Метод без аргументов для использования в AppointmentSessionExtension
 	 * Пользователь уже создан через аннотацию @PatientSession
-	 * @return
 	 */
 	public AppointmentResponse createAppointment() {
 		PatientResponse patient = SessionStorage.getPatient();
@@ -207,13 +206,12 @@ public class TestEntityManager {
 
 	// Метод подготовки дат для встречи
 	public ZonedDateTime createDateTime(){
-		ZonedDateTime date = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(1)
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
-		return date;
+        return ZonedDateTime.now(ZoneOffset.UTC)
+                .plusDays(1)
+                .withHour(10)
+                .withMinute(0)
+                .withSecond(0)
+                .withNano(0);
 	}
 
 
