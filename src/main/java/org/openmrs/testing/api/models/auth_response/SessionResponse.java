@@ -1,5 +1,6 @@
 package org.openmrs.testing.api.models.auth_response;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,11 +13,13 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class SessionResponse extends BaseModel {
     private boolean authenticated;
     private String locale;
     private List<String> allowedLocales;
-    private User user;
+    private UserResponse user;
     private Object sessionLocation;
     private Provider currentProvider;
+    private String sessionId;
 }

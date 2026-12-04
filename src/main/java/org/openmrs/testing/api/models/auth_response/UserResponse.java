@@ -1,5 +1,6 @@
 package org.openmrs.testing.api.models.auth_response;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,7 +13,8 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class User {
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class UserResponse {
 
     private String uuid;
     private String display;
