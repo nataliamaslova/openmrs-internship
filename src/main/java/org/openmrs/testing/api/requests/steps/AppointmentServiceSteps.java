@@ -18,14 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class AppointmentServiceSteps {
 
-    // TODO: заменить на динамическое получение UUID справочников
-    // после интеграции общего генератора тестовых данных
-    private static final String SPECIALITY_UUID =
-            "9f2a8cd0-32c6-4844-8df7-1ac9c4d79943";
-
-    private static final String LOCATION_UUID =
-            "44c3efb0-2583-4c80-a79e-1f756a03c0a1";
-
     private final RequestSpecification requestSpecification;
 
     public AppointmentServiceSteps(RequestSpecification requestSpecification) {
@@ -34,7 +26,7 @@ public class AppointmentServiceSteps {
 
     // Создание тестовой услуги с ограниченным расписанием
 
-    public String createUnavailableService() {
+    public String createUnavailableService(String specialityUuid, String locationUuid) {
 
         // Услуга доступна только по понедельникам с 09:00 до 12:00
         ServiceWeeklyAvailabilityRequest availability =
@@ -51,8 +43,8 @@ public class AppointmentServiceSteps {
                 CreateAppointmentServiceRequest.builder()
                         .name("API Test C-05 " + UUID.randomUUID())
                         .description("Temporary service for C-05 API test")
-                        .specialityUuid(SPECIALITY_UUID)
-                        .locationUuid(LOCATION_UUID)
+                        .specialityUuid(specialityUuid)
+                        .locationUuid(locationUuid)
                         .durationMins(20)
                         .color("#A8DADC")
                         .weeklyAvailability(List.of(availability))
@@ -67,6 +59,31 @@ public class AppointmentServiceSteps {
 
         // Сразу возвращаем UUID, без дополнительных проверок
         return response.extract().jsonPath().getString("uuid");
+    }
+
+    public String getFirstExistingSpecialityUuid() {
+        List<String> specialityUuids = new SearchRequester(
+                requestSpecification,
+                AppointmentEndpoint.GET_ALL_SERVICES_FULL,
+                ResponseSpecs.ok()
+        )
+                .search(Map.of())
+                .extract()
+                .jsonPath()
+                .getList("speciality.uuid", String.class);
+
+        if (specialityUuids == null) {
+            throw new IllegalStateException(
+                    "Сервер не вернул специальности услуг"
+            );
+        }
+
+        return specialityUuids.stream()
+                .filter(uuid -> uuid != null && !uuid.isBlank())
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Не найдена услуга с заполненным UUID специальности"
+                ));
     }
 
     public void verifyServiceAvailability(String serviceUuid) {

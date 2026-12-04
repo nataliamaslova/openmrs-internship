@@ -1,5 +1,7 @@
 package org.openmrs.testing.api.requests.steps;
 
+import static org.openmrs.testing.api.constants.AppointmentConstants.*;
+
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.models.appointment_request.*;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
@@ -20,11 +22,6 @@ import java.util.Map;
 
 public class AppointmentSteps {
 
-    // TODO: заменить на реальные UUID справочников OpenMRS
-    // или TestDataFactory после слияния соответствующего PR
-    private static final String SERVICE_UUID = "4ec5c4fe-cfe0-48ff-9e4d-2f201078feae";
-    private static final String LOCATION_UUID = "44c3efb0-2583-4c80-a79e-1f756a03c0a1";
-    private static final String PROVIDER_UUID = "705f5791-07a7-44b8-932f-a81f3526fc98";
     private static final DateTimeFormatter STATUS_DATE_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXXX");
 
@@ -35,32 +32,41 @@ public class AppointmentSteps {
     }
 
     // Подготовка данных для создания запланированной встречи
+
     public CreateAppointmentRequest prepareScheduledAppointment(
-            String patientUuid
+            String patientUuid,
+            String serviceUuid,
+            String locationUuid,
+            String providerUuid,
+            String comments
     ) {
+        // Расчёт времени встречи по умолчанию
         OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC)
                 .plusDays(3)
                 .withHour(10)
                 .withMinute(0)
                 .truncatedTo(ChronoUnit.SECONDS);
 
-        OffsetDateTime end = start.plusMinutes(20);
+        OffsetDateTime end =
+                start.plusMinutes(DEFAULT_DURATION_MINUTES);
 
+        // Формирование запроса из переданных справочных данных
         return CreateAppointmentRequest.builder()
                 .patientUuid(patientUuid)
-                .serviceUuid(SERVICE_UUID)
-                .locationUuid(LOCATION_UUID)
+                .serviceUuid(serviceUuid)
+                .locationUuid(locationUuid)
                 .providers(List.of(
                         AppointmentProviderRequest.builder()
-                                .uuid(PROVIDER_UUID)
+                                .uuid(providerUuid)
                                 .build()
                 ))
-                .appointmentKind("Scheduled")
+                .appointmentKind(KIND_SCHEDULED)
                 .startDateTime(start.toString())
                 .endDateTime(end.toString())
-                .comments("C-01 API autotest")
+                .comments(comments)
                 .build();
     }
+
 
     // Проверка отсутствия конфликтов: POST /appointments/conflicts
     // Ожидаемый статус: 204 No Content
@@ -105,7 +111,7 @@ public class AppointmentSteps {
 
         AppointmentStatusChangeRequest request =
                 AppointmentStatusChangeRequest.builder()
-                        .toStatus("Cancelled")
+                        .toStatus(STATUS_CANCELLED)
                         .onDate(OffsetDateTime.now(ZoneOffset.UTC).format(STATUS_DATE_FORMATTER))                        .timeZone("UTC")
                         .build();
 
