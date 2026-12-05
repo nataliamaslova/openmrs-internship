@@ -2,6 +2,7 @@ package org.openmrs.testing.api.generators;
 
 
 import io.restassured.specification.RequestSpecification;
+import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.patient_request.*;
@@ -83,6 +84,41 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
     return patient;
 }
   
+	/**
+	 * Только обязательные поля по документации REST API:
+	 * идентификатор, имя и фамилия, пол. Без даты рождения, адреса и атрибутов
+	 */
+	public PatientRequest patientWithRequiredFieldsOnly() {
+		PatientRequest valid = validPatientRequest();
+		return PatientRequest.builder()
+				.identifiers(valid.getIdentifiers())
+				.person(PersonRequest.builder()
+						.gender(valid.getPerson().getGender())
+						.names(valid.getPerson().getNames())
+						.build())
+				.build();
+	}
+
+	/** Дата рождения — завтра по UTC: ближайшая дата в будущем */
+	public PatientRequest patientWithBirthdateInFuture() {
+		PatientRequest patient = validPatientRequest();
+		patient.getPerson().setBirthdate(RandomData.tomorrowUtc().toString());
+		return patient;
+	}
+
+	/**
+	 * Валидный пациент с номером телефона в атрибуте «Telephone Number».
+	 * Тип атрибута находится на стенде через PatientSteps, так же как идентификатор в validPatientRequest()
+	 */
+	public PatientRequest patientWithPhone(String phone) {
+		PatientRequest patient = validPatientRequest();
+		patient.getPerson().setAttributes(List.of(PersonAttributeRequest.builder()
+				.attributeType(patientSteps.findPersonAttributeTypeUuid(PersonAttributeTypeNames.TELEPHONE_NUMBER))
+				.value(phone)
+				.build()));
+		return patient;
+	}
+
 	/**
 	 * Все UUID и справочные значения appointmentKind/status
 	 * должны быть допустимы для текущего стенда.

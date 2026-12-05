@@ -12,7 +12,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
@@ -22,15 +21,12 @@ import org.openmrs.testing.api.models.patient_request.Address;
 import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
-import org.openmrs.testing.api.models.patient_request.PersonAttributeRequest;
 import org.openmrs.testing.api.models.patient_request.PersonRequest;
 import org.openmrs.testing.api.models.patient_response.IdentifierResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.patient_response.PersonResponse;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -70,12 +66,8 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
     @Tag("P0")
     @DisplayName("B-01 | Регистрация пациента с полным набором валидных данных")
     void registersPatientWithFullValidData() {
-        PatientRequest request = factory.validPatientRequest();
         String phone = RandomData.randomDigits(10);
-        request.getPerson().setAttributes(List.of(PersonAttributeRequest.builder()
-                .attributeType(patients.findPersonAttributeTypeUuid(PersonAttributeTypeNames.TELEPHONE_NUMBER))
-                .value(phone)
-                .build()));
+        PatientRequest request = factory.patientWithPhone(phone);
 
         PatientResponse saved = patients.getPatient(entities.createPatient(request).getUuid());
 
@@ -98,14 +90,7 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
     @Tag("P0")
     @DisplayName("B-02 | Регистрация только с обязательными полями")
     void registersPatientWithRequiredFieldsOnly() {
-        PatientRequest valid = factory.validPatientRequest();
-        PatientRequest request = PatientRequest.builder()
-                .identifiers(valid.getIdentifiers())
-                .person(PersonRequest.builder()
-                        .gender(valid.getPerson().getGender())
-                        .names(valid.getPerson().getNames())
-                        .build())
-                .build();
+        PatientRequest request = factory.patientWithRequiredFieldsOnly();
 
         PatientResponse saved = patients.getPatient(entities.createPatient(request).getUuid());
 
@@ -168,9 +153,7 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
     @Tag("P0")
     @DisplayName("B-04 | Дата рождения в будущем — отказ")
     void rejectsPatientWithBirthdateInFuture() {
-        PatientRequest request = factory.validPatientRequest();
-        // завтра по UTC: стенд работает в UTC, так граница «будущего» не зависит от часового пояса машины
-        request.getPerson().setBirthdate(LocalDate.now(ZoneOffset.UTC).plusDays(1).toString());
+        PatientRequest request = factory.patientWithBirthdateInFuture();
 
         ErrorDetails error = rejectedWithBadRequest(entities.attemptCreatePatient(request));
 
