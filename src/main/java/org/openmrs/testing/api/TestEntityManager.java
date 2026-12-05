@@ -1,9 +1,12 @@
 package org.openmrs.testing.api;
 
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import org.apache.http.HttpStatus;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
@@ -44,6 +47,41 @@ public class TestEntityManager {
 		this.appointmentSteps = new AppointmentSteps(requestSpecification);
 		this.visitSteps = new VisitSteps(requestSpecification);
 		this.requestSpecification = requestSpecification;
+	}
+
+	/**
+	 * Создаёт пациента по готовому запросу (ожидается 201) и запоминает его для удаления
+	 */
+	public PatientResponse createPatient(PatientRequest request) {
+		PatientResponse patient = patientSteps.createPatient(request);
+
+		if (patient == null || patient.getUuid() == null) {
+			throw new IllegalStateException(
+					"Сервер не вернул UUID созданного пациента"
+			);
+		}
+
+		createdPatientUuids.add(patient.getUuid());
+		return patient;
+	}
+
+	/**
+	 * Попытка создать пациента без проверки статуса: для негативных тестов, ответ проверяет тест.
+	 * Если сервер всё же создал пациента (201), он будет удалён в cleanup()
+	 */
+	public Response attemptCreatePatient(PatientRequest request) {
+		Response response = patientSteps
+				.createPatient(request, ResponseSpecs.anyStatus())
+				.extract().response();
+
+		if (response.statusCode() == HttpStatus.SC_CREATED) {
+			String uuid = response.jsonPath().getString("uuid");
+			if (uuid != null) {
+				createdPatientUuids.add(uuid);
+			}
+		}
+
+		return response;
 	}
 
 	public PatientResponse createPatient() {
