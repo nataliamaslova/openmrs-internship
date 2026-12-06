@@ -3,15 +3,11 @@ package org.openmrs.testing.api.requests.steps;
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.models.auth_request.UserRequest;
 import org.openmrs.testing.api.models.auth_response.UserResponse;
-import org.openmrs.testing.api.models.patient_request.NameRequest;
-import org.openmrs.testing.api.models.patient_request.PersonRequest;
 import org.openmrs.testing.api.requests.skeleton.enums.UserEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 
-import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /** Временные пользователи для тестов входа.
  * Работает под администратором (adminSpec)
@@ -33,29 +29,13 @@ public class UserSteps {
         this.requestSpecification = requestSpecification;
     }
 
-    /** Пользователь без ролей; пароль удовлетворяет правилам OpenMRS
-     * (регистры, цифры, длина не меньше 8)
-     * */
-    public TestUser createUser() {
-        String suffix = UUID.randomUUID().toString().substring(0, 8);
-        String username = "qa_auth_" + suffix;
-        String password = "Qa" + suffix + "9x";
-
-        UserRequest request = UserRequest.builder()
-                .username(username)
-                .password(password)
-                .person(PersonRequest.builder()
-                        .gender("M")
-                        .names(List.of(NameRequest.builder()
-                                .givenName("Auth")
-                                .familyName("Test" + suffix)
-                                .build()))
-                        .build())
-                .build();
-
+    /** Создаёт пользователя по готовому запросу - TestDataFactory.validUserRequest().
+     * Пароль берётся из запроса: сервер его не возвращает
+     */
+    public TestUser createUser(UserRequest request) {
         UserResponse created = new CrudRequester(requestSpecification, UserEndpoint.CREATE, ResponseSpecs.created())
                 .create(request).extract().as(UserResponse.class);
-        return new TestUser(created, username, password);
+        return new TestUser(created, request.getUsername(), request.getPassword());
     }
 
     /** Полное представление пользователя:
