@@ -61,6 +61,7 @@ public final class ModelComparisonConfigLoader {
                     mode = switch (targetParts[1].trim()) {
                         case "instant" -> ComparisonMode.INSTANT;
                         case "unordered" -> ComparisonMode.UNORDERED;
+                        case "date" -> ComparisonMode.DATE;
                         default -> throw invalidRule(requestClassName,
                                 "unknown comparison mode: " + targetParts[1]);
                     };
@@ -111,7 +112,7 @@ public final class ModelComparisonConfigLoader {
     }
 
     public enum ComparisonMode {
-        EXACT, INSTANT, UNORDERED
+        EXACT, INSTANT, UNORDERED, DATE
     }
 
     public record FieldMapping(String requestField, String responseField, ComparisonMode mode) {

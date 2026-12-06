@@ -17,14 +17,10 @@ import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.ErrorDetails;
 import org.openmrs.testing.api.models.error_response.FieldError;
-import org.openmrs.testing.api.models.patient_request.Address;
 import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
-import org.openmrs.testing.api.models.patient_request.PersonRequest;
-import org.openmrs.testing.api.models.patient_response.IdentifierResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
-import org.openmrs.testing.api.models.patient_response.PersonResponse;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 
 import java.util.List;
@@ -33,6 +29,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
 /**
  * Регистрация пациента (тест-план, блок B):
@@ -71,14 +68,8 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 
         PatientResponse saved = patients.getPatient(entities.createPatient(request).getUuid());
 
-        assertSavedAsRequested(request, saved);
-
-        Address expectedAddress = request.getPerson().getAddresses().getFirst();
-        assertThat(saved.getPerson().getPreferredAddress()).as("address").isNotNull();
-        softly.assertThat(saved.getPerson().getPreferredAddress().getAddress1()).isEqualTo(expectedAddress.getAddress1());
-        softly.assertThat(saved.getPerson().getPreferredAddress().getCityVillage()).isEqualTo(expectedAddress.getCityVillage());
-        softly.assertThat(saved.getPerson().getPreferredAddress().getCountry()).isEqualTo(expectedAddress.getCountry());
-        softly.assertThat(saved.getPerson().getPreferredAddress().getPostalCode()).isEqualTo(expectedAddress.getPostalCode());
+        softly.assertThat(saved.isVoided()).as("patient is active").isFalse();
+        assertThatModels(request, saved).match(softly);
 
         softly.assertThat(saved.getPerson().getAttributes())
                 .as("telephone number attribute")
@@ -94,9 +85,9 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 
         PatientResponse saved = patients.getPatient(entities.createPatient(request).getUuid());
 
-        assertSavedAsRequested(request, saved);
-        softly.assertThat(saved.getPerson().getBirthdate()).as("birthdate was not sent").isNull();
-        softly.assertThat(saved.getPerson().getPreferredAddress()).as("address was not sent").isNull();
+        softly.assertThat(saved.isVoided()).as("patient is active").isFalse();
+        // дата рождения и адрес не отправлялись: правило сравнения требует, чтобы их не было и в ответе
+        assertThatModels(request, saved).match(softly);
     }
 
     @ParameterizedTest(name = "B-03 | Пустое обязательное поле: {0}")
@@ -173,32 +164,6 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
         ErrorDetails error = response.as(ApiErrorResponse.class).getError();
         assertThat(error).as("error in the response body").isNotNull();
         return error;
-    }
-
-    /** Сохранённая карточка совпадает с запросом
-     * по идентификатору, имени, полу и дате рождения */
-    private void assertSavedAsRequested(PatientRequest expected, PatientResponse saved) {
-        softly.assertThat(saved.isVoided()).as("patient is active").isFalse();
-
-        PersonRequest expectedPerson = expected.getPerson();
-        PersonResponse savedPerson = saved.getPerson();
-        assertThat(savedPerson).as("person").isNotNull();
-        softly.assertThat(savedPerson.getGender()).as("gender").isEqualTo(expectedPerson.getGender());
-        if (expectedPerson.getBirthdate() != null) {
-            softly.assertThat(savedPerson.getBirthdate()).as("birthdate").startsWith(expectedPerson.getBirthdate());
-        }
-
-        NameRequest expectedName = expectedPerson.getNames().getFirst();
-        assertThat(savedPerson.getPreferredName()).as("name").isNotNull();
-        softly.assertThat(savedPerson.getPreferredName().getGivenName()).as("givenName").isEqualTo(expectedName.getGivenName());
-        softly.assertThat(savedPerson.getPreferredName().getFamilyName()).as("familyName").isEqualTo(expectedName.getFamilyName());
-
-        IdentifierRequest expectedIdentifier = expected.getIdentifiers().getFirst();
-        assertThat(saved.getIdentifiers()).as("identifiers").hasSize(1);
-        IdentifierResponse savedIdentifier = saved.getIdentifiers().getFirst();
-        softly.assertThat(savedIdentifier.getIdentifier()).as("identifier").isEqualTo(expectedIdentifier.getIdentifier());
-        softly.assertThat(savedIdentifier.getIdentifierType().getUuid()).as("identifierType").isEqualTo(expectedIdentifier.getIdentifierType());
-        softly.assertThat(savedIdentifier.isPreferred()).as("preferred identifier").isTrue();
     }
 
     private static Arguments emptyField(String name, Consumer<PatientRequest> makeEmpty, String expectedField) {
