@@ -7,11 +7,8 @@ import io.restassured.specification.ResponseSpecification;
 import org.openmrs.testing.api.models.ResultsResponse;
 import org.openmrs.testing.api.models.identifier_response.GeneratedIdentifierResponse;
 import org.openmrs.testing.api.models.identifier_response.IdentifierSourceResponse;
-import org.openmrs.testing.api.models.patient_request.Address;
 import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
-import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
-import org.openmrs.testing.api.models.patient_request.PersonRequest;
 import org.openmrs.testing.api.models.patient_request.PersonUpdateRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.reference_response.LocationResponse;
@@ -30,7 +27,6 @@ import org.openmrs.testing.config.Config;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
 
 public class PatientSteps {
     private final RequestSpecification requestSpecification;
@@ -57,28 +53,6 @@ public class PatientSteps {
                 .identifierType(source.getIdentifierType().getUuid())
                 .location(location.getUuid())
                 .preferred(true)
-                .build();
-    }
-
-    public PatientRequest prepareNewPatient() {
-        return PatientRequest.builder()
-                .identifiers(List.of(preparePatientIdentifier()))
-                .person(PersonRequest.builder()
-                        .gender("F")
-                        .birthdate("1990-01-01")
-                        .birthdateEstimated(false)
-                        .dead(false)
-                        .names(List.of(NameRequest.builder()
-                                .givenName("ApiTest")
-                                .familyName(uniqueFamilyName())
-                                .build()))
-                        .addresses(List.of(Address.builder()
-                                .address1("32, Test Lane")
-                                .cityVillage("Vancouver")
-                                .country("Canada")
-                                .postalCode("V6B 1A1")
-                                .build()))
-                        .build())
                 .build();
     }
 
@@ -187,10 +161,4 @@ public class PatientSteps {
         return value != null && !value.isBlank();
     }
 
-    private String uniqueFamilyName() {
-        String suffix = ThreadLocalRandom.current().ints(12, 'a', 'z' + 1)
-                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
-                .toString();
-        return "Patient" + suffix;
-    }
 }

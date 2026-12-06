@@ -1,6 +1,7 @@
 package org.openmrs.testing.api.patient;
 
-import io.restassured.builder.ResponseSpecBuilder;
+import io.restassured.response.Response;
+import org.apache.http.HttpStatus;
 import io.restassured.specification.ResponseSpecification;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -39,15 +40,13 @@ public class PatientValidationTest extends BaseApiTest {
     @Test
     @DisplayName("B-05 | Reject patient creation when birthdate is more than 140 years ago")
     void rejectsPatientCreationWhenBirthdateIsMoreThan140YearsAgo() {
-        PatientSteps patientSteps = new PatientSteps(requestSpecification);
-
         TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
         PatientRequest patient = testDataFactory.patientWithBirthdateMoreThan140YearsAgo();
 
-        ApiErrorResponse errorResponse = patientSteps
-                .createPatient(patient, ResponseSpecs.badRequest())
-                .extract()
-                .as(ApiErrorResponse.class);
+        // если сервер по ошибке создаст пациента (201), его удалит общая очистка
+        Response response = entities.attemptCreatePatient(patient);
+        assertThat(response.statusCode()).as("HTTP status").isEqualTo(HttpStatus.SC_BAD_REQUEST);
+        ApiErrorResponse errorResponse = response.as(ApiErrorResponse.class);
 
         assertThat(errorResponse.getError().getBirthdateErrors())
                 .extracting(FieldError::getMessage)
@@ -81,8 +80,7 @@ public class PatientValidationTest extends BaseApiTest {
             }
         }
 
-        PatientSteps patientSteps = new PatientSteps(requestSpecification);
-        PatientResponse createdPatient = patientSteps.createPatient(patient);
+        PatientResponse createdPatient = entities.createPatient(patient);
 
         assertThat(createdPatient.getUuid()).isNotBlank();
     }
@@ -128,7 +126,7 @@ public class PatientValidationTest extends BaseApiTest {
         // То есть настройки одни и те же, а объектов PatientSteps два.
         PatientSteps patientSteps = new PatientSteps(requestSpecification);//test creates its own object
 
-        PatientResponse createdPatient = patientSteps.createPatient(patient);
+        PatientResponse createdPatient = entities.createPatient(patient);
         String patientUuid = createdPatient.getUuid();
 
         assertThat(patientUuid).isNotBlank();
@@ -171,17 +169,14 @@ public class PatientValidationTest extends BaseApiTest {
         TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
 
         PatientRequest patient = testDataFactory.validPatientRequest();
-        PatientResponse firstPatient = patientSteps.createPatient(patient);
+        PatientResponse firstPatient = entities.createPatient(patient);
         assertThat(firstPatient.getUuid()).isNotBlank();
 
         // Keep the same personal data and use a fresh OpenMRS identifier.
         patient.setIdentifiers(List.of(patientSteps.preparePatientIdentifier()));
 
-        ResponseSpecification captureResponse = new ResponseSpecBuilder().build();
-
-        int duplicateStatusCode = patientSteps.createPatient(patient, captureResponse)
-                .extract()
-                .statusCode();
+        // если сервер создаст дубль (201), его удалит общая очистка
+        int duplicateStatusCode = entities.attemptCreatePatient(patient).statusCode();
 
         // B-09: the stand currently creates a second record without a duplicate warning.
         assertNotEquals(
@@ -211,7 +206,7 @@ public class PatientValidationTest extends BaseApiTest {
         PatientRequest patient = testDataFactory.validPatientRequest();
         String query = getString(searchBy, patient);
 
-        String patientUuid = patientSteps.createPatient(patient).getUuid();
+        String patientUuid = entities.createPatient(patient).getUuid();
 
         assertThat(patientUuid)
                 .as(TestMessages.REGISTERED_PATIENT_UUID_IS_NOT_BLANK)

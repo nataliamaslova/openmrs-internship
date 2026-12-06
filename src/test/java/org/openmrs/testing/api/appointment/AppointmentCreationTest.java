@@ -80,9 +80,6 @@ public class AppointmentCreationTest extends BaseApiTest {
 
     @AfterEach
     void cleanupC05() {
-        PatientSteps patientSteps =
-                new PatientSteps(requestSpecification);
-
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
 
@@ -95,15 +92,6 @@ public class AppointmentCreationTest extends BaseApiTest {
                     if (c05AppointmentUuid != null
                             && !c05AppointmentUuid.isBlank()) {
                         appointmentSteps.cancelAppointment(c05AppointmentUuid);
-                    }
-                },
-                () -> {
-                    if (c05PatientUuid != null
-                            && !c05PatientUuid.isBlank()) {
-                        patientSteps.deletePatient(
-                                c05PatientUuid,
-                                "C-05 API test cleanup"
-                        );
                     }
                 },
                 () -> {
@@ -582,10 +570,8 @@ public class AppointmentCreationTest extends BaseApiTest {
         AppointmentServiceSteps serviceSteps =
                 new AppointmentServiceSteps(requestSpecification);
 
-        // ПРЕДШАГ 1: создать тестового пациента.
-        PatientResponse patient = patientSteps.createPatient(
-                patientSteps.prepareNewPatient()
-        );
+        // ПРЕДШАГ 1: создать тестового пациента (данные из фабрики, архивирует общая очистка BaseApiTest).
+        PatientResponse patient = entities.createPatient();
         c05PatientUuid = patient.getUuid();
 
         softly.assertThat(c05PatientUuid)
