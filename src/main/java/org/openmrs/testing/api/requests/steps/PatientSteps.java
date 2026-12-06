@@ -4,7 +4,9 @@ import io.restassured.common.mapper.TypeRef;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
+import org.openmrs.testing.api.constants.TestErrorMessages;
 import org.openmrs.testing.api.models.ResultsResponse;
+import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.identifier_response.GeneratedIdentifierResponse;
 import org.openmrs.testing.api.models.identifier_response.IdentifierSourceResponse;
 import org.openmrs.testing.api.models.patient_request.Address;
@@ -19,10 +21,7 @@ import org.openmrs.testing.api.requests.skeleton.enums.IdentifierEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.PatientEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.PersonEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
-import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
-import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
-import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
-import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
+import org.openmrs.testing.api.requests.skeleton.requesters.*;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.config.Config;
 
@@ -95,6 +94,12 @@ public class PatientSteps {
                 PatientEndpoint.CREATE,
                 expectedResponse
         ).create(patient);
+    }
+
+    public ApiErrorResponse createPatientExpectingBadRequest(PatientRequest patient) {
+        return createPatient(patient, ResponseSpecs.badRequest())
+                .extract()
+                .as(ApiErrorResponse.class);
     }
 
     public PatientResponse getPatient(String patientUuid) {
@@ -178,5 +183,40 @@ public class PatientSteps {
                 .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
                 .toString();
         return "Patient" + suffix;
+    }
+
+    /**
+     * Находит UUID типа атрибута пациента по его отображаемому имени
+     * в справочнике OpenMRS, например Email или Telephone Number.
+     * Этот UUID передаётся в поле attributeType при сборке запроса пациента.
+     */
+    public String findAttributeTypeUuid(String attributeTypeName) {
+        ResponseSpecification okResponseSpec = ResponseSpecs.ok();
+        PersonAttributeTypeRequester requester = new PersonAttributeTypeRequester(
+                requestSpecification,
+                ReferenceEndpoint.GET_PERSON_ATTRIBUTE_TYPES,
+                okResponseSpec
+        );
+        return requester.getAll().getResults().stream()
+                .filter(type -> attributeTypeName.equals(type.getDisplay()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        TestErrorMessages.PERSON_ATTRIBUTE_TYPE_NOT_FOUND.formatted(attributeTypeName)
+                ))
+                .getUuid();
+    }
+
+    /**
+     * Формирует значение параметра q для поиска пациента.
+     * Берёт из запроса на регистрацию полное имя или OpenMRS ID
+     * в зависимости от выбранного критерия поиска.
+     */
+    public String buildSearchQuery(String searchBy, PatientRequest patient) {
+        if ("name".equals(searchBy)) {
+            NameRequest name = patient.getPerson().getNames().getFirst();
+            return name.getGivenName() + " " + name.getFamilyName();
+        }
+
+        return patient.getIdentifiers().getFirst().getIdentifier();
     }
 }

@@ -4,6 +4,7 @@ import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
@@ -53,6 +54,23 @@ public class TestEntityManager {
 			throw new IllegalStateException(
 					"Сервер не вернул UUID созданного пациента"
 			);
+		}
+
+		createdPatientUuids.add(patient.getUuid());
+		return patient;
+	}
+
+	/**
+	 * Регистрирует пациента из подготовленного запроса и сохраняет UUID
+	 * карточки для автоматической очистки после теста.
+	 * В B-11 это позволяет искать пациента по имени или OpenMRS ID
+	 * из того же запроса, который был отправлен при регистрации.
+	 */
+	public PatientResponse createPatient(PatientRequest request) {
+		PatientResponse patient = patientSteps.createPatient(request);
+
+		if (patient == null || patient.getUuid() == null) {
+			throw new IllegalStateException("Сервер не вернул UUID созданного пациента");
 		}
 
 		createdPatientUuids.add(patient.getUuid());

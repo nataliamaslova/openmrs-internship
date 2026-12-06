@@ -82,7 +82,23 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
     name.setFamilyName(familyName);
     return patient;
 }
-  
+	public PatientRequest patientWithAttribute(String attributeTypeName, String value) {
+		PatientRequest patient = validPatientRequest();
+
+		PersonAttributeRequest attribute = PersonAttributeRequest.builder()
+				.attributeType(patientSteps.findAttributeTypeUuid(attributeTypeName))
+				.value(value)
+				.build();
+
+		patient.getPerson().setAttributes(List.of(attribute));
+		return patient;
+	}
+
+	public PatientRequest patientWithPostalCode(String postalCode) {
+		PatientRequest patient = validPatientRequest();
+		patient.getPerson().getAddresses().getFirst().setPostalCode(postalCode);
+		return patient;
+	}
 	/**
 	 * Все UUID и справочные значения appointmentKind/status
 	 * должны быть допустимы для текущего стенда.
