@@ -1,5 +1,7 @@
 package org.openmrs.testing.api.patient;
 
+import io.restassured.response.Response;
+import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -12,17 +14,25 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.generators.TestDataFactory;
+import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.ErrorDetails;
+import org.openmrs.testing.api.models.error_response.FieldError;
+import org.openmrs.testing.api.models.patient_request.Address;
 import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
+import org.openmrs.testing.api.models.patient_request.PersonRequest;
+import org.openmrs.testing.api.models.patient_response.IdentifierResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.models.patient_response.PersonResponse;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
-import org.openmrs.testing.api.requests.verify.PatientAssertions;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Регистрация пациента (тест-план, блок B):
@@ -43,7 +53,6 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 
     private TestDataFactory factory;
     private PatientSteps patients;
-    private PatientAssertions patientCheck;
 
     /** Выполняется после @BeforeEach базового класса:
      * requestSpecification и entities уже созданы */
@@ -51,7 +60,6 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
     void initSteps() {
         factory = new TestDataFactory(requestSpecification);
         patients = new PatientSteps(requestSpecification);
-        patientCheck = new PatientAssertions(softly);
     }
 
     @Test
@@ -63,9 +71,19 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 
         PatientResponse saved = patients.getPatient(entities.createPatient(request).getUuid());
 
-        patientCheck.savedAsRequested(request, saved);
-        patientCheck.addressSavedAsRequested(request, saved);
-        patientCheck.attributeSaved(saved, phone, "telephone number");
+        assertSavedAsRequested(request, saved);
+
+        Address expectedAddress = request.getPerson().getAddresses().getFirst();
+        assertThat(saved.getPerson().getPreferredAddress()).as("address").isNotNull();
+        softly.assertThat(saved.getPerson().getPreferredAddress().getAddress1()).isEqualTo(expectedAddress.getAddress1());
+        softly.assertThat(saved.getPerson().getPreferredAddress().getCityVillage()).isEqualTo(expectedAddress.getCityVillage());
+        softly.assertThat(saved.getPerson().getPreferredAddress().getCountry()).isEqualTo(expectedAddress.getCountry());
+        softly.assertThat(saved.getPerson().getPreferredAddress().getPostalCode()).isEqualTo(expectedAddress.getPostalCode());
+
+        softly.assertThat(saved.getPerson().getAttributes())
+                .as("telephone number attribute")
+                .extracting(attribute -> (Object) ((Map<?, ?>) attribute).get("value"))
+                .contains(phone);
     }
 
     @Test
@@ -76,7 +94,7 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 
         PatientResponse saved = patients.getPatient(entities.createPatient(request).getUuid());
 
-        patientCheck.savedAsRequested(request, saved);
+        assertSavedAsRequested(request, saved);
         softly.assertThat(saved.getPerson().getBirthdate()).as("birthdate was not sent").isNull();
         softly.assertThat(saved.getPerson().getPreferredAddress()).as("address was not sent").isNull();
     }
@@ -88,8 +106,12 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
         PatientRequest request = factory.validPatientRequest();
         makeFieldEmpty.accept(request);
 
-        ErrorDetails error = patientCheck.rejectedWithBadRequest(entities.attemptCreatePatient(request));
-        patientCheck.errorPointsTo(error, expectedField);
+        ErrorDetails error = rejectedWithBadRequest(entities.attemptCreatePatient(request));
+
+        softly.assertThat(error.getMessage()).as("error message").isNotBlank();
+        softly.assertThat(error.describe())
+                .as("the error points to the empty field '%s'", expectedField)
+                .containsIgnoringCase(expectedField);
     }
 
     static Stream<Arguments> emptyRequiredFields() {
@@ -119,8 +141,12 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
         PatientRequest request = factory.validPatientRequest();
         name(request).setFamilyName("");
 
-        ErrorDetails error = patientCheck.rejectedWithBadRequest(entities.attemptCreatePatient(request));
-        patientCheck.errorPointsTo(error, "familyName");
+        ErrorDetails error = rejectedWithBadRequest(entities.attemptCreatePatient(request));
+
+        softly.assertThat(error.getMessage()).as("error message").isNotBlank();
+        softly.assertThat(error.describe())
+                .as("the error points to the empty field 'familyName'")
+                .containsIgnoringCase("familyName");
     }
 
     @Test
@@ -129,11 +155,51 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
     void rejectsPatientWithBirthdateInFuture() {
         PatientRequest request = factory.patientWithBirthdateInFuture();
 
-        ErrorDetails error = patientCheck.rejectedWithBadRequest(entities.attemptCreatePatient(request));
-        patientCheck.birthdateRejected(error);
+        ErrorDetails error = rejectedWithBadRequest(entities.attemptCreatePatient(request));
+
+        softly.assertThat(error.getBirthdateErrors())
+                .as("birthdate field errors")
+                .isNotEmpty()
+                .extracting(FieldError::getMessage)
+                .allSatisfy(message -> assertThat(message).isNotBlank());
     }
 
     // вспомогательные методы
+
+    /** Отказ с кодом 400 и разобранным телом ошибки;
+     * без них дальше проверять нечего */
+    private static ErrorDetails rejectedWithBadRequest(Response response) {
+        assertThat(response.statusCode()).as("HTTP status").isEqualTo(HttpStatus.SC_BAD_REQUEST);
+        ErrorDetails error = response.as(ApiErrorResponse.class).getError();
+        assertThat(error).as("error in the response body").isNotNull();
+        return error;
+    }
+
+    /** Сохранённая карточка совпадает с запросом
+     * по идентификатору, имени, полу и дате рождения */
+    private void assertSavedAsRequested(PatientRequest expected, PatientResponse saved) {
+        softly.assertThat(saved.isVoided()).as("patient is active").isFalse();
+
+        PersonRequest expectedPerson = expected.getPerson();
+        PersonResponse savedPerson = saved.getPerson();
+        assertThat(savedPerson).as("person").isNotNull();
+        softly.assertThat(savedPerson.getGender()).as("gender").isEqualTo(expectedPerson.getGender());
+        if (expectedPerson.getBirthdate() != null) {
+            softly.assertThat(savedPerson.getBirthdate()).as("birthdate").startsWith(expectedPerson.getBirthdate());
+        }
+
+        NameRequest expectedName = expectedPerson.getNames().getFirst();
+        assertThat(savedPerson.getPreferredName()).as("name").isNotNull();
+        softly.assertThat(savedPerson.getPreferredName().getGivenName()).as("givenName").isEqualTo(expectedName.getGivenName());
+        softly.assertThat(savedPerson.getPreferredName().getFamilyName()).as("familyName").isEqualTo(expectedName.getFamilyName());
+
+        IdentifierRequest expectedIdentifier = expected.getIdentifiers().getFirst();
+        assertThat(saved.getIdentifiers()).as("identifiers").hasSize(1);
+        IdentifierResponse savedIdentifier = saved.getIdentifiers().getFirst();
+        softly.assertThat(savedIdentifier.getIdentifier()).as("identifier").isEqualTo(expectedIdentifier.getIdentifier());
+        softly.assertThat(savedIdentifier.getIdentifierType().getUuid()).as("identifierType").isEqualTo(expectedIdentifier.getIdentifierType());
+        softly.assertThat(savedIdentifier.isPreferred()).as("preferred identifier").isTrue();
+    }
 
     private static Arguments emptyField(String name, Consumer<PatientRequest> makeEmpty, String expectedField) {
         return Arguments.of(Named.of(name, makeEmpty), expectedField);
