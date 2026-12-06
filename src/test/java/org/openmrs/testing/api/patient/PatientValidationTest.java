@@ -114,17 +114,14 @@ public class PatientValidationTest extends BaseApiTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("patientNamesWithSpecialCharacters")
     void preservesSpecialCharactersInPatientNames(String givenName, String familyName) {
-        //создаёт объект фабрики и передаёт ему настройки запросов к OpenMRS.
-        //Первый раз передаём requestSpecification фабрике, чтобы её внутренний PatientSteps мог обратиться к OpenMRS за идентификатором.
+        // Фабрика собирает запрос: через свой PatientSteps получает идентификатор на стенде
+        // и подставляет имя и фамилию с особыми символами
         TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
-
-        //фабрика через PatientSteps обращается к API за идентификатором, а затем собирает PatientRequest
         PatientRequest patient = testDataFactory.patientWithSpecialCharactersInName(givenName, familyName);
 
-        //Второй раз ту же requestSpecification мы передаём в PatientSteps, созданный в самом тесте.
-        // Через него тест отправляет готовый PatientRequest на регистрацию и потом читает сохранённую карточку.
-        // То есть настройки одни и те же, а объектов PatientSteps два.
-        PatientSteps patientSteps = new PatientSteps(requestSpecification);//test creates its own object
+        // Пациента создаёт entities и сам удалит его после теста;
+        // PatientSteps нужен тесту только для чтения сохранённой карточки
+        PatientSteps patientSteps = new PatientSteps(requestSpecification);
 
         PatientResponse createdPatient = entities.createPatient(patient);
         String patientUuid = createdPatient.getUuid();

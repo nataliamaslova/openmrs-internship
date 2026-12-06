@@ -15,7 +15,6 @@ import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.EncounterSteps;
-import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.RequestsSpecs;
 
 import java.time.DayOfWeek;
@@ -570,9 +569,6 @@ public class AppointmentCreationTest extends BaseApiTest {
     @Test
     @DisplayName("C-05 Appointment service unavailable warning")
     public void appointmentServiceUnavailableTest() {
-
-        PatientSteps patientSteps =
-                new PatientSteps(requestSpecification);
 
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
