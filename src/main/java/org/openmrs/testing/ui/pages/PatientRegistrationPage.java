@@ -1,0 +1,74 @@
+package org.openmrs.testing.ui.pages;
+
+import com.codeborne.selenide.SelenideElement;
+import lombok.Getter;
+import org.openmrs.testing.ui.locators.pages.PatientRegistrationPageLocators;
+
+import java.time.LocalDate;
+import java.util.Locale;
+
+import static com.codeborne.selenide.Condition.visible;
+
+@Getter
+public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
+
+    private final PatientRegistrationPageLocators locators =
+            new PatientRegistrationPageLocators();
+
+    @Override
+    public String url() {
+        return "/patient-registration";
+    }
+
+    public PatientRegistrationPage shouldBeOpened() {
+        locators.getPageTitle().shouldBe(visible);
+        return this;
+    }
+
+    public PatientRegistrationPage enterName(
+            String givenName,
+            String middleName,
+            String familyName
+    ) {
+        locators.getGivenNameInput().shouldBe(visible).setValue(givenName);
+
+        if (middleName != null && !middleName.isBlank()) {
+            locators.getMiddleNameInput().shouldBe(visible).setValue(middleName);
+        }
+
+        locators.getFamilyNameInput().shouldBe(visible).setValue(familyName);
+        return this;
+    }
+
+    public PatientRegistrationPage selectGender(String gender) {
+        switch (gender) {
+            case "M" -> locators.getMaleOption().shouldBe(visible).click();
+            case "F" -> locators.getFemaleOption().shouldBe(visible).click();
+            default -> throw new IllegalArgumentException(
+                    "Unsupported generated patient gender: " + gender
+            );
+        }
+
+        return this;
+    }
+
+    public PatientRegistrationPage enterBirthDate(LocalDate birthDate) {
+        SelenideElement day = locators.getBirthDayInput().shouldBe(visible);
+        day.click();
+        day.sendKeys(String.format(Locale.ROOT, "%02d", birthDate.getDayOfMonth()));
+
+        SelenideElement month = locators.getBirthMonthInput().shouldBe(visible);
+        month.click();
+        month.sendKeys(String.format(Locale.ROOT, "%02d", birthDate.getMonthValue()));
+
+        SelenideElement year = locators.getBirthYearInput().shouldBe(visible);
+        year.click();
+        year.sendKeys(String.format(Locale.ROOT, "%04d", birthDate.getYear()));
+
+        return this;
+    }
+
+    public void registerPatient() {
+        locators.getRegisterPatientButton().shouldBe(visible).click();
+    }
+}

@@ -5,6 +5,7 @@ import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.auth_request.UserRequest;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
@@ -197,43 +198,59 @@ public final class TestDataFactory {
         return request;
     }
 
-    public static CreateVisitRequest validVisitRequest(
-            String patientUuid,
-            String visitTypeUuid,
-            String locationUuid
-    ) {
-        OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC)
-                .truncatedTo(ChronoUnit.SECONDS);
+	public static CreateVisitRequest validVisitRequest(
+			String patientUuid,
+			String visitTypeUuid,
+			String locationUuid
+	) {
+		OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC)
+				.truncatedTo(ChronoUnit.SECONDS);
 
-        return CreateVisitRequest.builder()
-                .patient(patientUuid)
-                .visitType(visitTypeUuid)
-                .startDatetime(format(start))
-                .location(locationUuid)
-                .encounters(List.of())
-                .build();
-    }
+		return CreateVisitRequest.builder()
+				.patient(patientUuid)
+				.visitType(visitTypeUuid)
+				.startDatetime(format(start))
+				.location(locationUuid)
+				.encounters(List.of())
+				.build();
+	}
 
-    private static NameRequest randomName() {
-        /*
-         * NameRequest не содержит ссылок на другие сущности,
-         * поэтому здесь можно использовать reflection-генератор.
-         * Значения givenName и familyName будут созданы по @GenerateRules.
-         */
-        return RandomModelGenerator.generate(NameRequest.class);
-    }
+	/**
+	 * Пользователь без ролей. Логин и пароль генерируются по @GenerateRules в UserRequest,
+	 * человека (person) собираем здесь.
+	 * Пароль из запроса нужно сохранить: сервер его не возвращает
+	 */
+	public static UserRequest validUserRequest() {
+		UserRequest request = RandomModelGenerator.generateByRules(UserRequest.class);
 
-    private static Address randomAddress() {
-        return Address.builder()
-                .address1("Test street " + RandomData.randomInt(1, 1_000))
-                .cityVillage("Test city " + RandomData.randomString())
-                .country("Test country")
-                .postalCode(RandomData.randomDigits(6))
-                .build();
-    }
+		request.setPerson(PersonRequest.builder()
+				.gender(RandomData.randomElement(List.of("M", "F")))
+				.names(List.of(randomName()))
+				.build());
 
-    private static String format(OffsetDateTime dateTime) {
-        return API_DATE_TIME_FORMATTER.format(dateTime);
-    }
+		return request;
+	}
+
+	private static NameRequest randomName() {
+		/*
+		 * NameRequest не содержит ссылок на другие сущности,
+		 * поэтому здесь можно использовать reflection-генератор.
+		 * Значения givenName и familyName будут созданы по @GenerateRules.
+		 */
+		return RandomModelGenerator.generate(NameRequest.class);
+	}
+
+	private static Address randomAddress() {
+		return Address.builder()
+				.address1("Test street " + RandomData.randomInt(1, 1_000))
+				.cityVillage("Test city " + RandomData.randomString())
+				.country("Test country")
+				.postalCode(RandomData.randomDigits(6))
+				.build();
+	}
+
+	private static String format(OffsetDateTime dateTime) {
+		return API_DATE_TIME_FORMATTER.format(dateTime);
+	}
 
 }
