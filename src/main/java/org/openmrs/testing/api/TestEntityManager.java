@@ -1,6 +1,7 @@
 package org.openmrs.testing.api;
 
 import io.restassured.specification.RequestSpecification;
+import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static io.restassured.RestAssured.given;
+import static org.openmrs.testing.api.constants.PersonAttributeTypeNames.TELEPHONE_NUMBER;
 
 public class TestEntityManager {
 
@@ -82,6 +84,12 @@ public class TestEntityManager {
 		createdPatientUuids.add(patient.getUuid());
 		return patient;
   }
+
+	public PatientResponse createPatientWithPhone() {
+		PatientRequest request = testDataFactory.patientWithAttribute(TELEPHONE_NUMBER, RandomData.randomPhone());
+		return createPatient(request);
+	}
+
   /**
 	 * Пользователь без ролей для тестов входа; удаляется в cleanup() полностью (purge)
 	 */

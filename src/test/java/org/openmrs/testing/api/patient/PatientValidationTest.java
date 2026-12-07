@@ -191,7 +191,7 @@ public class PatientValidationTest extends BaseApiTest {
                 .isEmpty();
     }
 
-    @DisplayName("B-11 | Find a patient immediately after registration")
+    @DisplayName("B-11-API | Find a patient immediately after registration")
     @ParameterizedTest(name = "Find patient by {0}")
     @ValueSource(strings = {"name", "OpenMRS ID"})
     void findsPatientImmediatelyAfterRegistration(String searchBy) {
