@@ -9,6 +9,7 @@ import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
+import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.requests.steps.UserSteps;
 import org.openmrs.testing.api.requests.steps.UserSteps.TestUser;
@@ -284,4 +285,23 @@ public class TestEntityManager {
 			);
 		}
 	}
+
+    // Подготавливает запрос запланированной встречи с данными, найденными на стенде
+    public CreateAppointmentRequest prepareScheduledAppointmentRequest(
+            String patientUuid,
+            String comments
+    ) {
+        String serviceUuid = getFirstAppointmentServiceUuid();
+        String locationUuid = getFirstLocationUuid();
+        String providerUuid =
+                new EncounterSteps(requestSpecification).getAnyActiveProviderUuid();
+
+        return appointmentSteps.prepareScheduledAppointment(
+                patientUuid,
+                serviceUuid,
+                locationUuid,
+                providerUuid,
+                comments
+        );
+    }
 }

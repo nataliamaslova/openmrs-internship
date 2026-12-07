@@ -9,16 +9,27 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import static org.openmrs.testing.api.constants.AppointmentConstants.*;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class AppointmentServiceSteps {
 
     private final RequestSpecification requestSpecification;
+
+    private static final DateTimeFormatter SERVICE_TIME_FORMAT =
+            DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    private static String formatServiceTime(LocalTime time) {
+        return time.format(SERVICE_TIME_FORMAT);
+    }
 
     public AppointmentServiceSteps(RequestSpecification requestSpecification) {
         this.requestSpecification = requestSpecification;
@@ -31,10 +42,10 @@ public class AppointmentServiceSteps {
         // Услуга доступна только по понедельникам с 09:00 до 12:00
         ServiceWeeklyAvailabilityRequest availability =
                 ServiceWeeklyAvailabilityRequest.builder()
-                        .dayOfWeek("MONDAY")
-                        .startTime("09:00:00")
-                        .endTime("12:00:00")
-                        .maxAppointmentsLimit(5)
+                        .dayOfWeek(UNAVAILABLE_SERVICE_DAY.name())
+                        .startTime(formatServiceTime(UNAVAILABLE_SERVICE_START_TIME))
+                        .endTime(formatServiceTime(UNAVAILABLE_SERVICE_END_TIME))
+                        .maxAppointmentsLimit(UNAVAILABLE_SERVICE_MAX_APPOINTMENTS_LIMIT)
                         .voided(false)
                         .build();
 
@@ -122,19 +133,19 @@ public class AppointmentServiceSteps {
 
         assertThat(schedule.get("dayOfWeek"))
                 .as("Service availability day")
-                .isEqualTo("MONDAY");
+                .isEqualTo(UNAVAILABLE_SERVICE_DAY.name());
 
         assertThat(schedule.get("startTime"))
                 .as("Service availability start time")
-                .isEqualTo("09:00:00");
+                .isEqualTo(formatServiceTime(UNAVAILABLE_SERVICE_START_TIME));
 
         assertThat(schedule.get("endTime"))
                 .as("Service availability end time")
-                .isEqualTo("12:00:00");
+                .isEqualTo(formatServiceTime(UNAVAILABLE_SERVICE_END_TIME));
 
         assertThat(schedule.get("maxAppointmentsLimit"))
                 .as("Service maximum appointments limit")
-                .isEqualTo(5);
+                .isEqualTo(UNAVAILABLE_SERVICE_MAX_APPOINTMENTS_LIMIT);
     }
 
     // Аннулирование тестовой услуги
