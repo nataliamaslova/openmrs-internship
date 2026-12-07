@@ -6,8 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
-import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.appointment_request.*;
 import org.openmrs.testing.api.models.appointment_response.AppointmentProviderResponse;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.comparison.ModelAssertions;
@@ -15,6 +14,7 @@ import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.EncounterSteps;
+import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.RequestsSpecs;
 
 import java.time.DayOfWeek;
@@ -22,22 +22,13 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.openmrs.testing.api.constants.AppointmentConstants.CONFLICT_PATIENT_DOUBLE_BOOKING;
-import static org.openmrs.testing.api.constants.AppointmentConstants.CONFLICT_SERVICE_UNAVAILABLE;
-import static org.openmrs.testing.api.constants.AppointmentConstants.DEFAULT_DURATION_MINUTES;
-import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_SCHEDULED;
+import static org.openmrs.testing.api.constants.AppointmentConstants.*;
 
 public class AppointmentCreationTest extends BaseApiTest {
 
@@ -89,6 +80,9 @@ public class AppointmentCreationTest extends BaseApiTest {
 
     @AfterEach
     void cleanupC05() {
+        PatientSteps patientSteps =
+                new PatientSteps(requestSpecification);
+
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
 
@@ -101,6 +95,15 @@ public class AppointmentCreationTest extends BaseApiTest {
                     if (c05AppointmentUuid != null
                             && !c05AppointmentUuid.isBlank()) {
                         appointmentSteps.cancelAppointment(c05AppointmentUuid);
+                    }
+                },
+                () -> {
+                    if (c05PatientUuid != null
+                            && !c05PatientUuid.isBlank()) {
+                        patientSteps.deletePatient(
+                                c05PatientUuid,
+                                "C-05 API test cleanup"
+                        );
                     }
                 },
                 () -> {
@@ -570,14 +573,19 @@ public class AppointmentCreationTest extends BaseApiTest {
     @DisplayName("C-05 Appointment service unavailable warning")
     public void appointmentServiceUnavailableTest() {
 
+        PatientSteps patientSteps =
+                new PatientSteps(requestSpecification);
+
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
 
         AppointmentServiceSteps serviceSteps =
                 new AppointmentServiceSteps(requestSpecification);
 
-        // ПРЕДШАГ 1: создать тестового пациента (данные из фабрики, архивирует общая очистка BaseApiTest).
-        PatientResponse patient = entities.createPatient();
+        // ПРЕДШАГ 1: создать тестового пациента.
+        PatientResponse patient = patientSteps.createPatient(
+                patientSteps.prepareNewPatient()
+        );
         c05PatientUuid = patient.getUuid();
 
         softly.assertThat(c05PatientUuid)

@@ -73,7 +73,7 @@ public class VisitHistoryTest extends BaseApiTest {
 
         IdentifierRequest identifier = patientRequest.getIdentifiers().getFirst();
 
-        patientUuid = entities.createPatient(patientRequest).getUuid();
+        patientUuid = patientSteps.createPatient(patientRequest).getUuid();
         assertThat(patientUuid).as("UUID созданного пациента").isNotBlank();
 
         // 2. Открыть визит.
@@ -154,7 +154,6 @@ public class VisitHistoryTest extends BaseApiTest {
 
     @AfterEach
     public void cleanupTestData() {
-        // пациента архивирует общая очистка BaseApiTest — уже после приёма и визита
         assertAll("Очистка данных D-06",
                 () -> {
                     if (encounterUuid != null && !encounterUuid.isBlank()) {
@@ -164,6 +163,11 @@ public class VisitHistoryTest extends BaseApiTest {
                 () -> {
                     if (visitUuid != null && !visitUuid.isBlank()) {
                         visitSteps.deleteVisit(visitUuid, "D-06 test cleanup");
+                    }
+                },
+                () -> {
+                    if (patientUuid != null && !patientUuid.isBlank()) {
+                        patientSteps.deletePatient(patientUuid, "D-06 test cleanup");
                     }
                 }
         );
