@@ -1,0 +1,90 @@
+package org.openmrs.testing.ui.pages.components;
+
+import com.codeborne.selenide.SelenideElement;
+import lombok.Getter;
+import org.openmrs.testing.ui.locators.components.AppointmentFormLocators;
+import org.openmrs.testing.ui.pages.AppointmentsPage;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+import static com.codeborne.selenide.Condition.visible;
+
+@Getter
+public class AppointmentForm {
+
+    private static final DateTimeFormatter TIME_FORMAT =
+            DateTimeFormatter.ofPattern("hh:mm");
+
+    private final String patientUuid;
+    private final AppointmentFormLocators locators = new AppointmentFormLocators();
+
+    public AppointmentForm(String patientUuid) {
+        this.patientUuid = patientUuid;
+    }
+
+    public AppointmentForm shouldBeOpened() {
+        locators.getFormTitle().shouldBe(visible);
+        return this;
+    }
+
+    public AppointmentForm selectLocation(String location) {
+        selectOption(locators.getLocationSelect(), location);
+        return this;
+    }
+
+    public AppointmentForm selectService(String service) {
+        selectOption(locators.getServiceSelect(), service);
+        return this;
+    }
+
+    public AppointmentForm selectAppointmentType(String appointmentType) {
+        selectOption(locators.getAppointmentTypeSelect(), appointmentType);
+        return this;
+    }
+
+    public AppointmentForm selectProvider(String provider) {
+        selectOption(locators.getProviderSelect(), provider);
+        return this;
+    }
+
+    public AppointmentForm setDateTime(LocalDateTime dateTime) {
+        LocalDate date = dateTime.toLocalDate();
+
+        locators.getDayInput().shouldBe(visible)
+                .setValue("%02d".formatted(date.getDayOfMonth()));
+        locators.getMonthInput().shouldBe(visible)
+                .setValue("%02d".formatted(date.getMonthValue()));
+        locators.getYearInput().shouldBe(visible)
+                .setValue(String.valueOf(date.getYear()));
+
+        locators.getTimeInput().shouldBe(visible)
+                .setValue(dateTime.toLocalTime().format(TIME_FORMAT));
+
+        String period = dateTime.getHour() < 12 ? "AM" : "PM";
+        selectOption(locators.getTimePeriodSelect(), period);
+
+        return this;
+    }
+
+    public AppointmentForm setDurationMinutes(int minutes) {
+        locators.getDurationInput().shouldBe(visible)
+                .setValue(String.valueOf(minutes));
+        return this;
+    }
+
+    public AppointmentForm enterNotes(String notes) {
+        locators.getNotesInput().shouldBe(visible).setValue(notes);
+        return this;
+    }
+
+    public AppointmentsPage save() {
+        locators.getSaveButton().shouldBe(visible).click();
+        return new AppointmentsPage(patientUuid);
+    }
+
+    private void selectOption(SelenideElement select, String option) {
+        select.shouldBe(visible).selectOption(option);
+    }
+}
