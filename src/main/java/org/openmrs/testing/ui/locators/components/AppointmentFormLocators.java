@@ -1,0 +1,33 @@
+package org.openmrs.testing.ui.locators.components;
+
+import com.codeborne.selenide.SelenideElement;
+import lombok.Getter;
+
+import static com.codeborne.selenide.Condition.exactText;
+import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Selenide.$$;
+
+@Getter
+public class AppointmentFormLocators {
+
+    private final SelenideElement locationSelect = $("#location");
+    private final SelenideElement serviceSelect = $("#service");
+    private final SelenideElement appointmentTypeSelect = $("#appointmentType");
+    private final SelenideElement providerSelect = $("#provider");
+
+    private final SelenideElement dayInput = $$("#datePickerInput [role='spinbutton']").get(0);
+    private final SelenideElement monthInput = $$("#datePickerInput [role='spinbutton']").get(1);
+    private final SelenideElement yearInput = $$("#datePickerInput [role='spinbutton']").get(2);
+
+    private final SelenideElement timeInput = $("#time-picker");
+    private final SelenideElement timePeriodSelect = $("select[aria-label='Time']");
+    private final SelenideElement durationInput = $("#duration");
+    private final SelenideElement notesInput = $("#appointmentNote");
+
+    private final SelenideElement formTitle =
+            $("#omrs-workspaces-container")
+                    .$$("*")
+                    .findBy(exactText("Create new appointment"));
+
+    private final SelenideElement saveButton = $$("button").findBy(exactText("Save and close"));
+}

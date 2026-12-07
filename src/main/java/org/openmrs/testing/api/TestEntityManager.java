@@ -14,7 +14,10 @@ import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
+import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
+import org.openmrs.testing.api.requests.steps.UserSteps;
+import org.openmrs.testing.api.requests.steps.UserSteps.TestUser;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.storage.SessionStorage;
@@ -34,12 +37,14 @@ public class TestEntityManager {
 	private final PatientSteps patientSteps;
 	private final AppointmentSteps appointmentSteps;
 	private final VisitSteps visitSteps;
-	private RequestSpecification requestSpecification;
+	private final UserSteps userSteps;
+	private final RequestSpecification requestSpecification;
 
 
 	private final List<String> createdPatientUuids = new ArrayList<>();
 	private final List<String> createdAppointmentUuids = new ArrayList<>();
 	private final List<String> createdVisitUuids = new ArrayList<>();
+	private final List<TestUser> createdUsers = new ArrayList<>();
 
 	protected static final DateTimeFormatter OPENMRS_DATE_TIME =
 			DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
@@ -50,6 +55,7 @@ public class TestEntityManager {
 		this.appointmentSteps = new AppointmentSteps(requestSpecification);
 		this.visitSteps = new VisitSteps(requestSpecification);
 		this.requestSpecification = requestSpecification;
+        this.userSteps = new UserSteps(requestSpecification);
 	}
 
 	/**
@@ -168,6 +174,22 @@ public class TestEntityManager {
 		return patient;
 	}
 
+	/**
+	 * Пользователь без ролей для тестов входа; удаляется в cleanup() полностью (purge)
+	 */
+	public TestUser createUser() {
+		TestUser user = userSteps.createUser(TestDataFactory.validUserRequest());
+
+		if (user.user() == null || user.uuid() == null) {
+			throw new IllegalStateException(
+					"Сервер не вернул UUID созданного пользователя"
+			);
+		}
+
+		createdUsers.add(user);
+		return user;
+	}
+
 	// Форматирование даты
 	public  String formatDateTime(ZonedDateTime dateTime) {
 		return OPENMRS_DATE_TIME.format(dateTime);
@@ -215,7 +237,6 @@ public class TestEntityManager {
 	/**
 	 * Метод без аргументов для использования в AppointmentSessionExtension
 	 * Пользователь уже создан через аннотацию @PatientSession
-	 * @return
 	 */
 	public AppointmentResponse createAppointment() {
 		PatientResponse patient = SessionStorage.getPatient();
@@ -295,13 +316,12 @@ public class TestEntityManager {
 
 	// Метод подготовки дат для встречи
 	public ZonedDateTime createDateTime(){
-		ZonedDateTime date = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusDays(1)
-				.withHour(10)
-				.withMinute(0)
-				.withSecond(0)
-				.withNano(0);
-		return date;
+        return ZonedDateTime.now(ZoneOffset.UTC)
+                .plusDays(1)
+                .withHour(10)
+                .withMinute(0)
+                .withSecond(0)
+                .withNano(0);
 	}
 
 
@@ -327,10 +347,12 @@ public class TestEntityManager {
 		createdVisitUuids.forEach(this::safeCloseVisit);
 		createdAppointmentUuids.forEach(this::safeCancelAppointment);
 		createdPatientUuids.forEach(this::safeDeletePatient);
+		createdUsers.forEach(this::safeDeleteUser);
 
 		createdVisitUuids.clear();
 		createdAppointmentUuids.clear();
 		createdPatientUuids.clear();
+		createdUsers.clear();
 	}
 
 	private void safeCancelAppointment(String uuid) {
@@ -353,6 +375,16 @@ public class TestEntityManager {
 		}
 	}
 
+	private void safeDeleteUser(TestUser user) {
+		try {
+			userSteps.delete(user);
+		} catch (Exception e) {
+			System.err.println(
+					"Failed to delete user " + user.uuid() + ": " + e.getMessage()
+			);
+		}
+	}
+
 	private void safeCloseVisit(String uuid) {
 		try {
 			visitSteps.closeVisit(uuid, "Cleanup");
@@ -362,4 +394,23 @@ public class TestEntityManager {
 			);
 		}
 	}
+
+    // Подготавливает запрос запланированной встречи с данными, найденными на стенде
+    public CreateAppointmentRequest prepareScheduledAppointmentRequest(
+            String patientUuid,
+            String comments
+    ) {
+        String serviceUuid = getFirstAppointmentServiceUuid();
+        String locationUuid = getFirstLocationUuid();
+        String providerUuid =
+                new EncounterSteps(requestSpecification).getAnyActiveProviderUuid();
+
+        return appointmentSteps.prepareScheduledAppointment(
+                patientUuid,
+                serviceUuid,
+                locationUuid,
+                providerUuid,
+                comments
+        );
+    }
 }

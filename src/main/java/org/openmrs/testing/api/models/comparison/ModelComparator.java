@@ -47,14 +47,42 @@ public final class ModelComparator {
     }
 
     public ComparisonResult compare(Object expected, Object actual) {
+        return compare(expected, actual, Map.of());
+    }
+
+    public ComparisonResult compare(
+            Object expected,
+            Object actual,
+            Map<String, ?> expectedOverrides
+    ) {
         Objects.requireNonNull(expected, "Expected model must not be null");
+        Objects.requireNonNull(expectedOverrides, "Expected overrides must not be null");
+
         ComparisonRule rule = configLoader.getRuleFor(expected.getClass());
         if (rule == null) {
-            throw new IllegalArgumentException("No comparison rule for " + expected.getClass().getName());
+            throw new IllegalArgumentException(
+                    "No comparison rule for " + expected.getClass().getName()
+            );
         }
+
+        for (String field : expectedOverrides.keySet()) {
+            boolean isConfigured = rule.fields().stream()
+                    .anyMatch(mapping -> mapping.requestField().equals(field));
+
+            if (!isConfigured) {
+                throw new IllegalArgumentException(
+                        "Expected override field '" + field
+                                + "' is not configured for "
+                                + rule.requestClass().getSimpleName()
+                );
+            }
+        }
+
         try {
-            Map<String, Object> expectedValues = project(expected, rule, true);
-            Map<String, Object> actualValues = project(actual, rule, false);
+            Map<String, Object> expectedValues =
+                    project(expected, rule, true, expectedOverrides);
+            Map<String, Object> actualValues =
+                    project(actual, rule, false, Map.of());
 
             assertThat(actualValues).usingRecursiveComparison()
                     .withStrictTypeChecking()
@@ -65,24 +93,63 @@ public final class ModelComparator {
         }
     }
 
-    private Map<String, Object> project(Object model, ComparisonRule rule, boolean expected) {
-        assertThat(model).as("%s -> %s", rule.requestClass().getSimpleName(), rule.responseClass().getSimpleName())
+    private Map<String, Object> project(
+            Object model,
+            ComparisonRule rule,
+            boolean expected
+    ) {
+        return project(model, rule, expected, Map.of());
+    }
+
+    private Map<String, Object> project(
+            Object model,
+            ComparisonRule rule,
+            boolean expected,
+            Map<String, ?> expectedOverrides
+    ) {
+        assertThat(model)
+                .as("%s -> %s",
+                        rule.requestClass().getSimpleName(),
+                        rule.responseClass().getSimpleName())
                 .isInstanceOf(expected ? rule.requestClass() : rule.responseClass());
+
         Map<String, Object> values = new LinkedHashMap<>();
+
         for (var mapping : rule.fields()) {
             String label = mapping.requestField().equals(mapping.responseField())
-                    ? mapping.requestField() : mapping.requestField() + " -> " + mapping.responseField();
-            FieldValue field = readPath(model, model.getClass(),
-                    expected ? mapping.requestField() : mapping.responseField());
-            Type requestType = expected ? field.type()
+                    ? mapping.requestField()
+                    : mapping.requestField() + " -> " + mapping.responseField();
+
+            FieldValue field = readPath(
+                    model,
+                    model.getClass(),
+                    expected ? mapping.requestField() : mapping.responseField()
+            );
+
+            Type requestType = expected
+                    ? field.type()
                     : readPath(null, rule.requestClass(), mapping.requestField()).type();
+
+            Object value = expected
+                    && expectedOverrides.containsKey(mapping.requestField())
+                    ? expectedOverrides.get(mapping.requestField())
+                    : field.value();
+
             try {
-                values.put(label, normalize(field.value(), requestType, expected, mapping.mode()));
+                values.put(
+                        label,
+                        normalize(value, requestType, expected, mapping.mode())
+                );
             } catch (RuntimeException e) {
-                throw new IllegalArgumentException("Cannot prepare field '" + label + "' using @"
-                        + mapping.mode().name().toLowerCase(Locale.ROOT) + ": " + e.getMessage(), e);
+                throw new IllegalArgumentException(
+                        "Cannot prepare field '" + label + "' using @"
+                                + mapping.mode().name().toLowerCase(Locale.ROOT)
+                                + ": " + e.getMessage(),
+                        e
+                );
             }
         }
+
         return values;
     }
 
