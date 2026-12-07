@@ -2,6 +2,7 @@ package org.openmrs.testing.api.generators;
 
 
 import io.restassured.specification.RequestSpecification;
+import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.patient_request.*;
@@ -22,117 +23,151 @@ import java.util.List;
  * любыми  requester'ами и steps.
  */
 public final class TestDataFactory {
-	private static final DateTimeFormatter API_DATE_TIME_FORMATTER =
-			DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+    private static final DateTimeFormatter API_DATE_TIME_FORMATTER =
+            DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 
-	private static final int APPOINTMENT_DURATION_MINUTES = 30;
+    private static final int APPOINTMENT_DURATION_MINUTES = 30;
 
-	private final PatientSteps patientSteps;
+    private final PatientSteps patientSteps;
 
-	public TestDataFactory(RequestSpecification requestSpecification) {
-		this.patientSteps = new PatientSteps(requestSpecification);
-	}
+    public TestDataFactory(RequestSpecification requestSpecification) {
+        this.patientSteps = new PatientSteps(requestSpecification);
+    }
 
 
-	/**
-	 * identifier должен быть допустимым идентификатором пациента.
-	 * identifierTypeUuid и locationUuid должны существовать на стенде.
-	 */
-	public PatientRequest validPatientRequest() {
-		/*
-		 * Внутри PatientSteps выполняются:
-		 * 1. Поиск identifier source.
-		 * 2. Поиск location.
-		 * 3. Генерация identifier.
-		 */
-		IdentifierRequest identifier = patientSteps.preparePatientIdentifier();
+    /**
+     * identifier должен быть допустимым идентификатором пациента.
+     * identifierTypeUuid и locationUuid должны существовать на стенде.
+     */
+    public PatientRequest validPatientRequest() {
+        /*
+         * Внутри PatientSteps выполняются:
+         * 1. Поиск identifier source.
+         * 2. Поиск location.
+         * 3. Генерация identifier.
+         */
+        IdentifierRequest identifier = patientSteps.preparePatientIdentifier();
 
-		PersonRequest person = PersonRequest.builder()
-				.gender(RandomData.randomElement(List.of("M", "F")))
-				.birthdate(RandomData.randomPastDate().toString())
-				.birthdateEstimated(false)
-				.dead(false)
-				.names(List.of(randomName()))
-				.addresses(List.of(randomAddress()))
-				.build();
+        PersonRequest person = PersonRequest.builder()
+                .gender(RandomData.randomElement(List.of("M", "F")))
+                .birthdate(RandomData.randomPastDate().toString())
+                .birthdateEstimated(false)
+                .dead(false)
+                .names(List.of(randomName()))
+                .addresses(List.of(randomAddress()))
+                .build();
 
-		return PatientRequest.builder()
-				.identifiers(List.of(identifier))
-				.person(person)
-				.build();
-	}
+        return PatientRequest.builder()
+                .identifiers(List.of(identifier))
+                .person(person)
+                .build();
+    }
 
-	public PatientResponse createPatient() {
-		PatientRequest request = validPatientRequest();
-		return patientSteps.createPatient(request);
-	}
-  
-  public PatientRequest patientWithBirthdateMoreThan140YearsAgo() {
-    PatientRequest patient = validPatientRequest();
-    patient.getPerson().setBirthdate(
-            RandomData.randomBirthdateMoreThan140YearsAgo().toString()
-    );
-    return patient;
-}
+    public PatientResponse createPatient() {
+        PatientRequest request = validPatientRequest();
+        return patientSteps.createPatient(request);
+    }
 
-public PatientRequest patientWithSpecialCharactersInName(String givenName, String familyName) {
-    PatientRequest patient = validPatientRequest();
-    NameRequest name = patient.getPerson().getNames().getFirst();
-    name.setGivenName(givenName);
-    name.setFamilyName(familyName);
-    return patient;
-}
-	public PatientRequest patientWithAttribute(String attributeTypeName, String value) {
-		PatientRequest patient = validPatientRequest();
+    public PatientRequest patientWithBirthdateMoreThan140YearsAgo() {
+        PatientRequest patient = validPatientRequest();
+        patient.getPerson().setBirthdate(
+                RandomData.randomBirthdateMoreThan140YearsAgo().toString()
+        );
+        return patient;
+    }
 
-		PersonAttributeRequest attribute = PersonAttributeRequest.builder()
-				.attributeType(patientSteps.findAttributeTypeUuid(attributeTypeName))
-				.value(value)
-				.build();
+    public PatientRequest patientWithSpecialCharactersInName(String givenName, String familyName) {
+        PatientRequest patient = validPatientRequest();
+        NameRequest name = patient.getPerson().getNames().getFirst();
+        name.setGivenName(givenName);
+        name.setFamilyName(familyName);
+        return patient;
+    }
 
-		patient.getPerson().setAttributes(List.of(attribute));
-		return patient;
-	}
+    public PatientRequest patientWithAttribute(String attributeTypeName, String value) {
+        PatientRequest patient = validPatientRequest();
 
-	public PatientRequest patientWithPostalCode(String postalCode) {
-		PatientRequest patient = validPatientRequest();
-		patient.getPerson().getAddresses().getFirst().setPostalCode(postalCode);
-		return patient;
-	}
-	/**
-	 * Все UUID и справочные значения appointmentKind/status
-	 * должны быть допустимы для текущего стенда.
-	 */
-	public static CreateAppointmentRequest validAppointmentRequest(
-			String patientUuid,
-			String serviceUuid,
-			String locationUuid,
-			String providerUuid,
-			String appointmentKind,
-			String status
-	) {
-		OffsetDateTime start = RandomData.randomFutureDateTime()
-				.atOffset(ZoneOffset.UTC)
-				.truncatedTo(ChronoUnit.SECONDS);
+        PersonAttributeRequest attribute = PersonAttributeRequest.builder()
+                .attributeType(patientSteps.findAttributeTypeUuid(attributeTypeName))
+                .value(value)
+                .build();
 
-		OffsetDateTime end = start.plusMinutes(APPOINTMENT_DURATION_MINUTES);
+        patient.getPerson().setAttributes(List.of(attribute));
+        return patient;
+    }
 
-		AppointmentProviderRequest provider = AppointmentProviderRequest.builder()
-				.uuid(providerUuid)
-				.build();
+    public PatientRequest patientWithPostalCode(String postalCode) {
+        PatientRequest patient = validPatientRequest();
+        patient.getPerson().getAddresses().getFirst().setPostalCode(postalCode);
+        return patient;
+    }
 
-		return CreateAppointmentRequest.builder()
-				.patientUuid(patientUuid)
-				.serviceUuid(serviceUuid)
-				.locationUuid(locationUuid)
-				.providers(List.of(provider))
-				.appointmentKind(appointmentKind)
-				.status(status)
-				.comments("API autotest " + RandomData.randomString())
-				.startDateTime(format(start))
-				.endDateTime(format(end))
-				.build();
-	}
+    public PatientRequest patientWithFieldLength(PatientLengthField field, int length) {
+        if (field == PatientLengthField.PHONE) {
+            return patientWithAttribute(PersonAttributeTypeNames.TELEPHONE_NUMBER, "+7" + RandomData.randomDigits(length - 2));
+        }
+        if (field == PatientLengthField.EMAIL) {
+            String suffix = "@example.com";
+            String email = RandomData.randomFromRegex("[a-z]{" + (length - suffix.length()) + "}") + suffix;
+            return patientWithAttribute(PersonAttributeTypeNames.EMAIL, email);
+        }
+        if (field == PatientLengthField.POSTAL_CODE) {
+            return patientWithPostalCode(RandomData.randomDigits(length));
+        }
+
+
+        PatientRequest patient = validPatientRequest();
+        PersonRequest person = patient.getPerson();
+        String value = RandomData.randomFromRegex("[A-Za-z]{" + length + "}");
+
+        switch (field) {
+            case GIVEN_NAME -> person.getNames().getFirst().setGivenName(value);
+            case FAMILY_NAME -> person.getNames().getFirst().setFamilyName(value);
+            case ADDRESS_LINE_1 -> person.getAddresses().getFirst().setAddress1(value);
+            case CITY_VILLAGE -> person.getAddresses().getFirst().setCityVillage(value);
+            case COUNTRY -> person.getAddresses().getFirst().setCountry(value);
+            case PATIENT_IDENTIFIER -> patient.getIdentifiers().getFirst().setIdentifier(RandomData.randomOpenMrsIdentifier(length));
+            default ->
+                    throw new IllegalArgumentException("Unsupported patient length field: " + field);
+        }
+
+        return patient;
+    }
+
+    /**
+     * Все UUID и справочные значения appointmentKind/status
+     * должны быть допустимы для текущего стенда.
+     */
+    public static CreateAppointmentRequest validAppointmentRequest(
+            String patientUuid,
+            String serviceUuid,
+            String locationUuid,
+            String providerUuid,
+            String appointmentKind,
+            String status
+    ) {
+        OffsetDateTime start = RandomData.randomFutureDateTime()
+                .atOffset(ZoneOffset.UTC)
+                .truncatedTo(ChronoUnit.SECONDS);
+
+        OffsetDateTime end = start.plusMinutes(APPOINTMENT_DURATION_MINUTES);
+
+        AppointmentProviderRequest provider = AppointmentProviderRequest.builder()
+                .uuid(providerUuid)
+                .build();
+
+        return CreateAppointmentRequest.builder()
+                .patientUuid(patientUuid)
+                .serviceUuid(serviceUuid)
+                .locationUuid(locationUuid)
+                .providers(List.of(provider))
+                .appointmentKind(appointmentKind)
+                .status(status)
+                .comments("API autotest " + RandomData.randomString())
+                .startDateTime(format(start))
+                .endDateTime(format(end))
+                .build();
+    }
 
     /**
      * Создаёт валидный запрос встречи с заданным временным интервалом.
@@ -162,43 +197,43 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
         return request;
     }
 
-	public static CreateVisitRequest validVisitRequest(
-			String patientUuid,
-			String visitTypeUuid,
-			String locationUuid
-	) {
-		OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC)
-				.truncatedTo(ChronoUnit.SECONDS);
+    public static CreateVisitRequest validVisitRequest(
+            String patientUuid,
+            String visitTypeUuid,
+            String locationUuid
+    ) {
+        OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC)
+                .truncatedTo(ChronoUnit.SECONDS);
 
-		return CreateVisitRequest.builder()
-				.patient(patientUuid)
-				.visitType(visitTypeUuid)
-				.startDatetime(format(start))
-				.location(locationUuid)
-				.encounters(List.of())
-				.build();
-	}
+        return CreateVisitRequest.builder()
+                .patient(patientUuid)
+                .visitType(visitTypeUuid)
+                .startDatetime(format(start))
+                .location(locationUuid)
+                .encounters(List.of())
+                .build();
+    }
 
-	private static NameRequest randomName() {
-		/*
-		 * NameRequest не содержит ссылок на другие сущности,
-		 * поэтому здесь можно использовать reflection-генератор.
-		 * Значения givenName и familyName будут созданы по @GenerateRules.
-		 */
-		return RandomModelGenerator.generate(NameRequest.class);
-	}
+    private static NameRequest randomName() {
+        /*
+         * NameRequest не содержит ссылок на другие сущности,
+         * поэтому здесь можно использовать reflection-генератор.
+         * Значения givenName и familyName будут созданы по @GenerateRules.
+         */
+        return RandomModelGenerator.generate(NameRequest.class);
+    }
 
-	private static Address randomAddress() {
-		return Address.builder()
-				.address1("Test street " + RandomData.randomInt(1, 1_000))
-				.cityVillage("Test city " + RandomData.randomString())
-				.country("Test country")
-				.postalCode(RandomData.randomDigits(6))
-				.build();
-	}
+    private static Address randomAddress() {
+        return Address.builder()
+                .address1("Test street " + RandomData.randomInt(1, 1_000))
+                .cityVillage("Test city " + RandomData.randomString())
+                .country("Test country")
+                .postalCode(RandomData.randomDigits(6))
+                .build();
+    }
 
-	private static String format(OffsetDateTime dateTime) {
-		return API_DATE_TIME_FORMATTER.format(dateTime);
-	}
+    private static String format(OffsetDateTime dateTime) {
+        return API_DATE_TIME_FORMATTER.format(dateTime);
+    }
 
 }

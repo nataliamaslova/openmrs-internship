@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.constants.ApiErrorMessage;
 import org.openmrs.testing.api.constants.TestMessages;
+import org.openmrs.testing.api.generators.PatientLengthField;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.FieldError;
@@ -22,6 +23,7 @@ import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -101,6 +103,64 @@ public class PatientValidationTest extends BaseApiTest {
                 Arguments.of("Jörg", "Schäfer"),      // ö и ä
                 Arguments.of("Jürgen", "Groß")      // ü , ß
         );
+    }
+
+
+    @DisplayName("B-08-00| Preserve patient field values within the length limit")
+    @ParameterizedTest(name = "{0}, length {1}")
+    @MethodSource("patientFieldLengthsWithinLimit")
+    void preservesPatientFieldValueWithinLengthLimit(PatientLengthField field, int length) {
+        // Здесь проверим, что значение сохранилось целиком.
+        PatientRequest request = testDataFactory.patientWithFieldLength(field, length);
+        String expectedValue = field.readFromRequest(request);
+
+        String patientUuid = entities.createPatient(request).getUuid();
+        PatientResponse savedPatient = patientSteps.getPatient(patientUuid);
+
+        String actualValue = field.readFromResponse(savedPatient, request);
+
+        assertThat(actualValue).isEqualTo(expectedValue);
+
+    }
+
+    private static Stream<Arguments> patientFieldLengthsWithinLimit() {
+        return Stream.of(PatientLengthField.values())
+                .flatMap(field -> Stream.of(
+                        Arguments.of(field, field.getMaxLength() - 1),
+                        Arguments.of(field, field.getMaxLength())
+                ));
+    }
+
+    @DisplayName("B-08-01 | Reject patient field values over the length limit")
+    //🔴 B-08-01 expects HTTP 400 for values exceeding the field length limit.
+    // On the local QA distribution, COUNTRY, PHONE, and EMAIL return HTTP 500
+    // at 51 characters. For COUNTRY, the response reports a database length error("Data too long for column 'country'").
+    @ParameterizedTest(name = "{0}, length {1}")
+    @MethodSource("patientFieldLengthsOverLimit")
+    void rejectsPatientFieldValueOverLengthLimit(PatientLengthField field, int length) {
+        //фабрика берёт обычный запрос на регистрацию пациента и заменяет в нём только город на строку из 256 символов.
+        PatientRequest request = testDataFactory.patientWithFieldLength(field, length);
+        //отправляем запрос и получаем ответ
+        ApiErrorResponse response = patientSteps.createPatientExpectingBadRequest(request);
+
+        //сохраняем все ошибки по полям, которые сервер прислал в блоке "fieldErrors"
+        Map<String, List<FieldError>> fieldErrors = response.getError().getFieldErrors();
+        assertThat(fieldErrors).as("Validation errors for %s", field).isNotEmpty();
+
+        // Собираем ошибки всех полей в один список, чтобы проверить код ошибки и лимит в сообщении.
+        List<FieldError> errors = fieldErrors.values().stream().flatMap(List::stream).toList();
+        assertThat(errors)
+                .as("Length validation error for %s at length %s", field, length)
+                .anySatisfy(error -> {
+                    assertThat(error.getCode()).isEqualTo(ApiErrorMessage.EXCEEDED_MAX_LENGTH_CODE);
+                    assertThat(error.getMessage()).contains("maximum length of " + field.getMaxLength());
+                });
+    }
+
+    //прогоняем енам с длинами
+    private static Stream<Arguments> patientFieldLengthsOverLimit() {
+        return Stream.of(PatientLengthField.values())
+                .map(field -> Arguments.of(field, field.getMaxLength() + 1));
     }
 
 

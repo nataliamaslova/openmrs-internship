@@ -10,4 +10,5 @@ import lombok.NoArgsConstructor;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public  class FieldError {
     private String message;
+    private String code;
 }
