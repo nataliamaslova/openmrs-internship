@@ -1,9 +1,6 @@
 package org.openmrs.testing.api.patient;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -40,6 +37,8 @@ public class PatientValidationTest extends BaseApiTest {
 
     @Test
     @DisplayName("B-05 | Reject patient creation when birthdate is more than 140 years ago")
+    @Tag("negative")
+    @Tag("critical")
     void rejectsPatientCreationWhenBirthdateIsMoreThan140YearsAgo() {
         PatientRequest patient = testDataFactory.patientWithBirthdateMoreThan140YearsAgo();
 
@@ -57,6 +56,8 @@ public class PatientValidationTest extends BaseApiTest {
      * are accepted and persisted without modification.
      */
     @DisplayName("B-06 | Accept patient data with non-standard phone, email, or postal code formats")
+    @Tag("positive")
+    @Tag("critical")
     @ParameterizedTest(name = "Non-standard {0} format: {1}")
     @MethodSource("invalidPatientFormats")
     void createsPatientWithNonStandardContactAndPostalFormats(
@@ -84,6 +85,8 @@ public class PatientValidationTest extends BaseApiTest {
     }
 
     @DisplayName("B-07 | Preserve apostrophes, hyphens, and accented letters in patient names")
+    @Tag("positive")
+    @Tag("critical")
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("patientNamesWithSpecialCharacters")
     void preservesSpecialCharactersInPatientNames(String givenName, String familyName) {
@@ -120,6 +123,8 @@ public class PatientValidationTest extends BaseApiTest {
 
 
     @DisplayName("B-08-00| Preserve patient field values within the length limit")
+    @Tag("positive")
+    @Tag("high")
     @ParameterizedTest(name = "{0}, length {1}")
     @MethodSource("patientFieldLengthsWithinLimit")
     void preservesPatientFieldValueWithinLengthLimit(PatientLengthField field, int length) {
@@ -133,7 +138,6 @@ public class PatientValidationTest extends BaseApiTest {
         String actualValue = field.readFromResponse(savedPatient, request);
 
         assertThat(actualValue).isEqualTo(expectedValue);
-
     }
 
     private static Stream<Arguments> patientFieldLengthsWithinLimit() {
@@ -144,10 +148,14 @@ public class PatientValidationTest extends BaseApiTest {
                 ));
     }
 
+    /**
+     * B-08-01 expects HTTP 400 for values exceeding the field length limit.
+     * // On the local QA distribution, COUNTRY, PHONE, and EMAIL return HTTP 500
+     * // at 51 characters. For COUNTRY, the response reports a database length error("Data too long for column 'country'").
+     */
     @DisplayName("B-08-01 | Reject patient field values over the length limit")
-    //🔴 B-08-01 expects HTTP 400 for values exceeding the field length limit.
-    // On the local QA distribution, COUNTRY, PHONE, and EMAIL return HTTP 500
-    // at 51 characters. For COUNTRY, the response reports a database length error("Data too long for column 'country'").
+    @Tag("negative")
+    @Tag("high")
     @ParameterizedTest(name = "{0}, length {1}")
     @MethodSource("patientFieldLengthsOverLimit")
     void rejectsPatientFieldValueOverLengthLimit(PatientLengthField field, int length) {
@@ -176,11 +184,12 @@ public class PatientValidationTest extends BaseApiTest {
                 .map(field -> Arguments.of(field, field.getMaxLength() + 1));
     }
 
-
     @Disabled("B-09: 🔴Repeating registration with the same personal details "
             + "and a new OpenMRS ID creates a second record without warning on the test stand.")
     @Test
     @DisplayName("B-09 | Repeat registration must not silently create a duplicate patient")
+    @Tag("negative")
+    @Tag("critical")
         // Create a patient, then repeat POST /patient with the same personal details and a new OpenMRS ID.
         // Expected: No patient record is found under the second OpenMRS ID after the retry.
         // Actual: The API returns HTTP 201 Created and creates a duplicate without warning.
@@ -206,6 +215,8 @@ public class PatientValidationTest extends BaseApiTest {
 
     @Test
     @DisplayName("B-10 | Reject an identifier already assigned to another patient")
+    @Tag("negative")
+    @Tag("high")
     void rejectsIdentifierAlreadyAssignedToAnotherPatient() {
         PatientRequest firstRequest = testDataFactory.validPatientRequest();
         IdentifierRequest occupiedIdentifier = firstRequest.getIdentifiers().getFirst();
@@ -223,6 +234,8 @@ public class PatientValidationTest extends BaseApiTest {
 
 
     @DisplayName("B-11-API | Find a patient immediately after registration")
+    @Tag("negative")
+    @Tag("critical")
     @ParameterizedTest(name = "Find patient by {0}")
     @ValueSource(strings = {"name", "OpenMRS ID"})
     void findsPatientImmediatelyAfterRegistration(String searchBy) {
@@ -247,6 +260,8 @@ public class PatientValidationTest extends BaseApiTest {
 
     @Test
     @DisplayName("B-12 | Edit patient details after registration")
+    @Tag("positive")
+    @Tag("high")
     void editsPatientDetailsAfterRegistration() {
         // Prepare registration data with an email and a middle name.
         PatientRequest request = testDataFactory.patientWithEmailAndMiddleName();

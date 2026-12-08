@@ -3,6 +3,7 @@ package org.openmrs.testing.ui.patient;
 import com.codeborne.selenide.Selenide;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
@@ -26,6 +27,8 @@ public class PatientSearchUiTest extends BaseUiTest {
     @ParameterizedTest(name = "Find patient by {0}")
     @ValueSource(strings = {"name", "OpenMRS ID"})
     @DisplayName("B-11 UI | Find a patient immediately after registration")
+    @Tag("positive")
+    @Tag("critical")
     void findsNewlyRegisteredPatient(String searchBy) {
         //get patient id
         String patientUuid = SessionStorage.getPatient().getUuid();
