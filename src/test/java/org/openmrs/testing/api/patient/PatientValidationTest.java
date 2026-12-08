@@ -56,7 +56,7 @@ public class PatientValidationTest extends BaseApiTest {
             PatientFormatField field, String value
     ) {
         PatientRequest patient = field.prepare(testDataFactory, value);
-        PatientResponse createdPatient = patientSteps.createPatient(patient);
+        PatientResponse createdPatient = entities.createPatient(patient);
         assertThat(createdPatient.getUuid()).isNotBlank();
     }
 
@@ -75,7 +75,7 @@ public class PatientValidationTest extends BaseApiTest {
         // Фабрика получает OpenMRS ID и собирает запрос с именем и фамилией из параметров теста.
         PatientRequest patient = testDataFactory.patientWithSpecialCharactersInName(givenName, familyName);
 
-        PatientResponse createdPatient = patientSteps.createPatient(patient);
+        PatientResponse createdPatient = entities.createPatient(patient);
         String patientUuid = createdPatient.getUuid();
 
         assertThat(patientUuid).isNotBlank();
