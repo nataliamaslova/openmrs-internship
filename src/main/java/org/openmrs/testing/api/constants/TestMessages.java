@@ -14,4 +14,7 @@ public class TestMessages {
 
     public static final String CLOSED_VISIT_NOT_FOUND_IN_PATIENT_HISTORY =
             "Закрытый визит %s не найден в истории пациента";
+
+    public static final String IDENTIFIER_SHOULD_BELONG_ONLY_TO_FIRST_PATIENT =
+            "The identifier should still belong only to the first patient";
 }

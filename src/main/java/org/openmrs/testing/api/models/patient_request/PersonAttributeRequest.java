@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import org.openmrs.testing.api.models.BaseModel;
 import lombok.NoArgsConstructor;
 
 @Data
@@ -11,7 +12,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class PersonAttributeRequest {
+public class PersonAttributeRequest extends BaseModel {
     private String attributeType;
     private String value;
 }

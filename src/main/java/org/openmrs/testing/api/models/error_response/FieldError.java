@@ -13,5 +13,4 @@ public  class FieldError {
      * стабильнее текста */
     private String code;
     private String message;
-    private String code;
 }

@@ -10,15 +10,14 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.constants.ApiErrorMessage;
+import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.constants.TestMessages;
 import org.openmrs.testing.api.generators.PatientLengthField;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.FieldError;
-import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
-import org.openmrs.testing.api.models.patient_request.PatientRequest;
-import org.openmrs.testing.api.models.patient_response.PatientResponse;
-import org.openmrs.testing.api.models.patient_response.PreferredName;
+import org.openmrs.testing.api.models.patient_request.*;
+import org.openmrs.testing.api.models.patient_response.*;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 
@@ -171,7 +170,6 @@ public class PatientValidationTest extends BaseApiTest {
         // Create a patient, then repeat POST /patient with the same personal details and a new OpenMRS ID.
         // Expected: No patient record is found under the second OpenMRS ID after the retry.
         // Actual: The API returns HTTP 201 Created and creates a duplicate without warning.
-
     void doesNotSilentlyCreateDuplicatePatient() {
 
         PatientRequest patient = testDataFactory.validPatientRequest();
@@ -190,6 +188,25 @@ public class PatientValidationTest extends BaseApiTest {
                 .as(TestMessages.SECOND_OPENMRS_ID_SEARCH_RETURNS_NO_PATIENT)
                 .isEmpty();
     }
+
+
+    @Test
+    @DisplayName("B-10 | Reject an identifier already assigned to another patient")
+    void rejectsIdentifierAlreadyAssignedToAnotherPatient() {
+        PatientRequest firstRequest = testDataFactory.validPatientRequest();
+        IdentifierRequest occupiedIdentifier = firstRequest.getIdentifiers().getFirst();
+        String firstPatientUuid = entities.createPatient(firstRequest).getUuid();
+
+        PatientRequest secondRequest = testDataFactory.validPatientRequest();
+        secondRequest.setIdentifiers(List.of(occupiedIdentifier));
+
+        patientSteps.createPatientExpectingBadRequest(secondRequest);
+
+        assertThat(patientSteps.findPatientUuids(occupiedIdentifier.getIdentifier()))
+                .as(TestMessages.IDENTIFIER_SHOULD_BELONG_ONLY_TO_FIRST_PATIENT)
+                .containsExactly(firstPatientUuid);
+    }
+
 
     @DisplayName("B-11-API | Find a patient immediately after registration")
     @ParameterizedTest(name = "Find patient by {0}")
@@ -212,5 +229,65 @@ public class PatientValidationTest extends BaseApiTest {
         assertThat(patientSteps.findPatientUuids(query))
                 .as(TestMessages.PATIENT_SEARCH_RETURNS_NEWLY_REGISTERED_PATIENT, searchBy)
                 .contains(patientUuid);
+    }
+
+    @Test
+    @DisplayName("B-12 | Edit patient details after registration")
+    void editsPatientDetailsAfterRegistration() {
+        PatientRequest request = testDataFactory.patientWithAttribute(
+                PersonAttributeTypeNames.EMAIL, "anna.before@example.com");
+        NameRequest originalName = request.getPerson().getNames().getFirst();
+        originalName.setGivenName("Anna");
+        originalName.setMiddleName("Marie");
+        originalName.setFamilyName("Miller");
+
+        String patientUuid = entities.createPatient(request).getUuid();
+        PersonResponse registeredPerson = patientSteps.getPatient(patientUuid).getPerson();
+        String personUuid = registeredPerson.getUuid();
+        String emailTypeUuid = request.getPerson().getAttributes().getFirst().getAttributeType();
+
+        PersonAttributeResponse registeredEmail = registeredPerson.getAttributes().stream()
+                .filter(attribute -> emailTypeUuid.equals(attribute.getAttributeType().getUuid()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Registered patient's email was not found"));
+
+        NameRequest updatedName = NameRequest.builder()
+                .givenName("Emma")
+                .middleName("Louise")
+                .familyName("Fischer")
+                .build();
+
+        Address updatedAddress = Address.builder()
+                .address1("24 Linden Street")
+                .cityVillage("Berlin")
+                .country("Germany")
+                .postalCode("10115")
+                .build();
+
+        PersonAttributeRequest updatedEmail = PersonAttributeRequest.builder()
+                .attributeType(emailTypeUuid)
+                .value("emma.after@example.com")
+                .build();
+
+        patientSteps.updatePatientName(personUuid, registeredPerson.getPreferredName().getUuid(), updatedName);
+        patientSteps.updatePatientAddress(personUuid, registeredPerson.getPreferredAddress().getUuid(), updatedAddress);
+        patientSteps.updatePatientAttribute(personUuid, registeredEmail.getUuid(), updatedEmail);
+
+        PatientResponse savedPatient = patientSteps.getPatient(patientUuid);
+        PreferredName savedName = savedPatient.getPerson().getPreferredName();
+        PreferredAddress savedAddress = savedPatient.getPerson().getPreferredAddress();
+
+        assertThat(savedPatient.getUuid()).isEqualTo(patientUuid);
+        assertThat(savedName.getGivenName()).isEqualTo(updatedName.getGivenName());
+        assertThat(savedName.getMiddleName()).isEqualTo(updatedName.getMiddleName());
+        assertThat(savedName.getFamilyName()).isEqualTo(updatedName.getFamilyName());
+        assertThat(savedAddress.getAddress1()).isEqualTo(updatedAddress.getAddress1());
+        assertThat(savedAddress.getCityVillage()).isEqualTo(updatedAddress.getCityVillage());
+        assertThat(savedAddress.getCountry()).isEqualTo(updatedAddress.getCountry());
+        assertThat(savedAddress.getPostalCode()).isEqualTo(updatedAddress.getPostalCode());
+        assertThat(savedPatient.getPerson().getAttributes())
+                .filteredOn(attribute -> emailTypeUuid.equals(attribute.getAttributeType().getUuid()))
+                .extracting(PersonAttributeResponse::getValue)
+                .containsExactly(updatedEmail.getValue());
     }
 }

@@ -9,12 +9,7 @@ import org.openmrs.testing.api.models.ResultsResponse;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.identifier_response.GeneratedIdentifierResponse;
 import org.openmrs.testing.api.models.identifier_response.IdentifierSourceResponse;
-import org.openmrs.testing.api.models.patient_request.Address;
-import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
-import org.openmrs.testing.api.models.patient_request.NameRequest;
-import org.openmrs.testing.api.models.patient_request.PatientRequest;
-import org.openmrs.testing.api.models.patient_request.PersonRequest;
-import org.openmrs.testing.api.models.patient_request.PersonUpdateRequest;
+import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.reference_response.LocationResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.IdentifierEndpoint;
@@ -122,6 +117,20 @@ public class PatientSteps {
         return getPatient(patientUuid);
     }
 
+    public void updatePatientName(String personUuid, String nameUuid, NameRequest update) {
+        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_NAME, ResponseSpecs.ok())
+                .execute(Map.of("uuid", personUuid, "nameUuid", nameUuid), update);
+    }
+
+    public void updatePatientAddress(String personUuid, String addressUuid, Address update) {
+        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ADDRESS, ResponseSpecs.ok())
+                .execute(Map.of("uuid", personUuid, "addressUuid", addressUuid), update);
+    }
+
+    public void updatePatientAttribute(String personUuid, String attributeUuid, PersonAttributeRequest update) {
+        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ATTRIBUTE, ResponseSpecs.ok())
+                .execute(Map.of("uuid", personUuid, "attributeUuid", attributeUuid), update);
+    }
     /**
      * Archives a synthetic patient; it does not permanently purge the record.
      */
