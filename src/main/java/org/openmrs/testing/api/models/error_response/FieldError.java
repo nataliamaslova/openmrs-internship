@@ -9,6 +9,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public  class FieldError {
+    /** Код ошибки OpenMRS, например Person.gender.required:
+     * стабильнее текста */
+    private String code;
     private String message;
     private String code;
 }

@@ -5,6 +5,7 @@ import com.github.curiousoddman.rgxgen.RgxGen;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -78,6 +79,14 @@ public class RandomData {
 	//Creates patient test data for B-05 with a birthdate more than 140 years ago.
 	public static LocalDate randomBirthdateMoreThan140YearsAgo() {
 		return LocalDate.now().minusYears(140).minusDays(1);
+	}
+
+	/**
+	 * Завтрашняя дата по UTC: ближайшая дата в будущем.
+	 * UTC, потому что стенд работает в UTC, и граница не зависит от часового пояса машины
+	 */
+	public static LocalDate tomorrowUtc() {
+		return LocalDate.now(ZoneOffset.UTC).plusDays(1);
 	}
 
 	public static LocalDateTime randomFutureDateTime() {

@@ -21,8 +21,13 @@ import org.openmrs.testing.api.requests.skeleton.enums.IdentifierEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.PatientEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.PersonEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
-import org.openmrs.testing.api.requests.skeleton.requesters.*;
+import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
+import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
+import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
+import org.openmrs.testing.api.requests.skeleton.requesters.PersonAttributeTypeRequester;
+import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.api.constants.TestErrorMessages;
 import org.openmrs.testing.config.Config;
 
 import java.util.List;
@@ -132,6 +137,18 @@ public class PatientSteps {
                 .extract().as(new TypeRef<ResultsResponse<PatientResponse>>() {
                 });
         return results(response, "patient search").stream().map(PatientResponse::getUuid).toList();
+    }
+
+    /** UUID типа атрибута человека по отображаемому имени, например "Telephone Number" */
+    public String findPersonAttributeTypeUuid(String displayName) {
+        return new PersonAttributeTypeRequester(
+                requestSpecification, ReferenceEndpoint.GET_PERSON_ATTRIBUTE_TYPES, ResponseSpecs.ok())
+                .getAll().getResults().stream()
+                .filter(type -> displayName.equals(type.getDisplay()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        TestErrorMessages.PERSON_ATTRIBUTE_TYPE_NOT_FOUND.formatted(displayName)))
+                .getUuid();
     }
 
     private IdentifierSourceResponse findIdentifierSource() {

@@ -85,6 +85,41 @@ public final class TestDataFactory {
         return patient;
     }
 
+    /**
+     * Только обязательные поля по документации REST API:
+     * идентификатор, имя и фамилия, пол. Без даты рождения, адреса и атрибутов
+     */
+    public PatientRequest patientWithRequiredFieldsOnly() {
+        PatientRequest valid = validPatientRequest();
+        return PatientRequest.builder()
+                .identifiers(valid.getIdentifiers())
+                .person(PersonRequest.builder()
+                        .gender(valid.getPerson().getGender())
+                        .names(valid.getPerson().getNames())
+                        .build())
+                .build();
+    }
+
+    /** Дата рождения — завтра по UTC: ближайшая дата в будущем */
+    public PatientRequest patientWithBirthdateInFuture() {
+        PatientRequest patient = validPatientRequest();
+        patient.getPerson().setBirthdate(RandomData.tomorrowUtc().toString());
+        return patient;
+    }
+
+    /**
+     * Валидный пациент с номером телефона в атрибуте «Telephone Number».
+     * Тип атрибута находится на стенде через PatientSteps, так же как идентификатор в validPatientRequest()
+     */
+    public PatientRequest patientWithPhone(String phone) {
+        PatientRequest patient = validPatientRequest();
+        patient.getPerson().setAttributes(List.of(PersonAttributeRequest.builder()
+                .attributeType(patientSteps.findPersonAttributeTypeUuid(PersonAttributeTypeNames.TELEPHONE_NUMBER))
+                .value(phone)
+                .build()));
+        return patient;
+    }
+
     public PatientRequest patientWithAttribute(String attributeTypeName, String value) {
         PatientRequest patient = validPatientRequest();
 
@@ -150,6 +185,7 @@ public final class TestDataFactory {
         OffsetDateTime start = RandomData.randomFutureDateTime()
                 .atOffset(ZoneOffset.UTC)
                 .truncatedTo(ChronoUnit.SECONDS);
+
 
         OffsetDateTime end = start.plusMinutes(APPOINTMENT_DURATION_MINUTES);
 
