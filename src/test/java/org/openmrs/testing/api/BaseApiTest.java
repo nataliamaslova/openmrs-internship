@@ -1,10 +1,8 @@
 package org.openmrs.testing.api;
 
-import io.restassured.RestAssured;
 import io.restassured.specification.RequestSpecification;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.testing.api.specs.RequestsSpecs;
@@ -13,10 +11,12 @@ import org.openmrs.testing.common.extensions.PatientSessionExtension;
 import org.openmrs.testing.common.extensions.RequestSpecificationProvider;
 import org.openmrs.testing.common.extensions.VisitSessionExtension;
 import org.openmrs.testing.config.Config;
+import org.openmrs.testing.common.extensions.UserSessionExtension;
 
 @ExtendWith(PatientSessionExtension.class)
 @ExtendWith(AppointmentSessionExtension.class)
 @ExtendWith(VisitSessionExtension.class)
+@ExtendWith(UserSessionExtension.class)
 
 public class BaseApiTest implements RequestSpecificationProvider {
     protected SoftAssertions softly;
@@ -26,13 +26,6 @@ public class BaseApiTest implements RequestSpecificationProvider {
     @Override
     public RequestSpecification getRequestSpecification() {
         return requestSpecification;
-    }
-
-
-    @BeforeAll
-    public static void setupApiTests() {
-        // Existing tests using given() directly still use the configured API address.
-        RestAssured.baseURI = Config.getProperty("host") + Config.getProperty("apiVersion");
     }
 
     @BeforeEach

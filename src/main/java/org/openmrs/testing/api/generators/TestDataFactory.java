@@ -2,9 +2,11 @@ package org.openmrs.testing.api.generators;
 
 
 import io.restassured.specification.RequestSpecification;
+import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
+import org.openmrs.testing.api.models.auth_request.UserRequest;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
@@ -85,6 +87,41 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 }
   
 	/**
+	 * Только обязательные поля по документации REST API:
+	 * идентификатор, имя и фамилия, пол. Без даты рождения, адреса и атрибутов
+	 */
+	public PatientRequest patientWithRequiredFieldsOnly() {
+		PatientRequest valid = validPatientRequest();
+		return PatientRequest.builder()
+				.identifiers(valid.getIdentifiers())
+				.person(PersonRequest.builder()
+						.gender(valid.getPerson().getGender())
+						.names(valid.getPerson().getNames())
+						.build())
+				.build();
+	}
+
+	/** Дата рождения — завтра по UTC: ближайшая дата в будущем */
+	public PatientRequest patientWithBirthdateInFuture() {
+		PatientRequest patient = validPatientRequest();
+		patient.getPerson().setBirthdate(RandomData.tomorrowUtc().toString());
+		return patient;
+	}
+
+	/**
+	 * Валидный пациент с номером телефона в атрибуте «Telephone Number».
+	 * Тип атрибута находится на стенде через PatientSteps, так же как идентификатор в validPatientRequest()
+	 */
+	public PatientRequest patientWithPhone(String phone) {
+		PatientRequest patient = validPatientRequest();
+		patient.getPerson().setAttributes(List.of(PersonAttributeRequest.builder()
+				.attributeType(patientSteps.findPersonAttributeTypeUuid(PersonAttributeTypeNames.TELEPHONE_NUMBER))
+				.value(phone)
+				.build()));
+		return patient;
+	}
+
+/**
 	 * Все UUID и справочные значения appointmentKind/status
 	 * должны быть допустимы для текущего стенда.
 	 */
@@ -162,6 +199,22 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 				.location(locationUuid)
 				.encounters(List.of())
 				.build();
+	}
+
+	/**
+	 * Пользователь без ролей. Логин и пароль генерируются по @GenerateRules в UserRequest,
+	 * человека (person) собираем здесь.
+	 * Пароль из запроса нужно сохранить: сервер его не возвращает
+	 */
+	public static UserRequest validUserRequest() {
+		UserRequest request = RandomModelGenerator.generateByRules(UserRequest.class);
+
+		request.setPerson(PersonRequest.builder()
+				.gender(RandomData.randomElement(List.of("M", "F")))
+				.names(List.of(randomName()))
+				.build());
+
+		return request;
 	}
 
 	private static NameRequest randomName() {

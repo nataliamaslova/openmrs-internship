@@ -1,6 +1,9 @@
 package org.openmrs.testing.api.visits;
 
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.Concept;
 import org.openmrs.testing.api.EncounterType;
@@ -33,7 +36,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class VisitsCreationTest extends BaseApiTest{
 
