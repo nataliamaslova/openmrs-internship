@@ -100,7 +100,9 @@ public final class TestDataFactory {
                 .build();
     }
 
-    /** Дата рождения — завтра по UTC: ближайшая дата в будущем */
+    /**
+     * Дата рождения — завтра по UTC: ближайшая дата в будущем
+     */
     public PatientRequest patientWithBirthdateInFuture() {
         PatientRequest patient = validPatientRequest();
         patient.getPerson().setBirthdate(RandomData.tomorrowUtc().toString());
@@ -120,6 +122,7 @@ public final class TestDataFactory {
         return patient;
     }
 
+    //уже генерирует имя, фамилию и адрес через validPatientRequest()
     public PatientRequest patientWithAttribute(String attributeTypeName, String value) {
         PatientRequest patient = validPatientRequest();
 
@@ -130,6 +133,57 @@ public final class TestDataFactory {
 
         patient.getPerson().setAttributes(List.of(attribute));
         return patient;
+    }
+
+    //передаём patientWithAttribute сгенерированный email и добавляем среднее имя
+    public PatientRequest patientWithEmailAndMiddleName() {
+        PatientRequest patient = patientWithAttribute(PersonAttributeTypeNames.EMAIL, RandomData.randomEmail());
+        NameRequest name = patient.getPerson().getNames().getFirst();
+        name.setMiddleName(RandomData.randomFromRegex("[A-Za-z]{5,10}"));
+        return patient;
+    }
+
+    public NameRequest generateNewFullName(PatientRequest originalRequest) {
+        NameRequest originalName = originalRequest.getPerson().getNames().getFirst();
+        NameRequest updatedName;
+
+        do {
+            updatedName = randomName();
+            updatedName.setMiddleName(RandomData.randomFromRegex("[A-Za-z]{5,10}"));
+        } while (updatedName.getGivenName().equals(originalName.getGivenName())
+                || updatedName.getMiddleName().equals(originalName.getMiddleName())
+                || updatedName.getFamilyName().equals(originalName.getFamilyName()));
+
+        return updatedName;
+    }
+
+    public Address generateNewAddress(PatientRequest originalRequest) {
+        Address originalAddress = originalRequest.getPerson().getAddresses().getFirst();
+        Address updatedAddress;
+
+        do {
+            updatedAddress = randomAddress();
+            updatedAddress.setCountry(RandomData.randomFromRegex("[A-Za-z]{5,10}"));
+        } while (updatedAddress.getAddress1().equals(originalAddress.getAddress1())
+                || updatedAddress.getCityVillage().equals(originalAddress.getCityVillage())
+                || updatedAddress.getCountry().equals(originalAddress.getCountry())
+                || updatedAddress.getPostalCode().equals(originalAddress.getPostalCode()));
+
+        return updatedAddress;
+    }
+
+    public PersonAttributeRequest generateNewEmail(PatientRequest originalRequest) {
+        PersonAttributeRequest originalEmail = originalRequest.getPerson().getAttributes().getFirst();
+        String newEmail;
+
+        do {
+            newEmail = RandomData.randomEmail();
+        } while (newEmail.equals(originalEmail.getValue()));
+
+        return PersonAttributeRequest.builder()
+                .attributeType(originalEmail.getAttributeType())
+                .value(newEmail)
+                .build();
     }
 
     public PatientRequest patientWithPostalCode(String postalCode) {
@@ -162,7 +216,8 @@ public final class TestDataFactory {
             case ADDRESS_LINE_1 -> person.getAddresses().getFirst().setAddress1(value);
             case CITY_VILLAGE -> person.getAddresses().getFirst().setCityVillage(value);
             case COUNTRY -> person.getAddresses().getFirst().setCountry(value);
-            case PATIENT_IDENTIFIER -> patient.getIdentifiers().getFirst().setIdentifier(RandomData.randomOpenMrsIdentifier(length));
+            case PATIENT_IDENTIFIER ->
+                    patient.getIdentifiers().getFirst().setIdentifier(RandomData.randomOpenMrsIdentifier(length));
             default ->
                     throw new IllegalArgumentException("Unsupported patient length field: " + field);
         }
@@ -234,59 +289,59 @@ public final class TestDataFactory {
         return request;
     }
 
-	public static CreateVisitRequest validVisitRequest(
-			String patientUuid,
-			String visitTypeUuid,
-			String locationUuid
-	) {
-		OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC)
-				.truncatedTo(ChronoUnit.SECONDS);
+    public static CreateVisitRequest validVisitRequest(
+            String patientUuid,
+            String visitTypeUuid,
+            String locationUuid
+    ) {
+        OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC)
+                .truncatedTo(ChronoUnit.SECONDS);
 
-		return CreateVisitRequest.builder()
-				.patient(patientUuid)
-				.visitType(visitTypeUuid)
-				.startDatetime(format(start))
-				.location(locationUuid)
-				.encounters(List.of())
-				.build();
-	}
+        return CreateVisitRequest.builder()
+                .patient(patientUuid)
+                .visitType(visitTypeUuid)
+                .startDatetime(format(start))
+                .location(locationUuid)
+                .encounters(List.of())
+                .build();
+    }
 
-	/**
-	 * Пользователь без ролей. Логин и пароль генерируются по @GenerateRules в UserRequest,
-	 * человека (person) собираем здесь.
-	 * Пароль из запроса нужно сохранить: сервер его не возвращает
-	 */
-	public static UserRequest validUserRequest() {
-		UserRequest request = RandomModelGenerator.generateByRules(UserRequest.class);
+    /**
+     * Пользователь без ролей. Логин и пароль генерируются по @GenerateRules в UserRequest,
+     * человека (person) собираем здесь.
+     * Пароль из запроса нужно сохранить: сервер его не возвращает
+     */
+    public static UserRequest validUserRequest() {
+        UserRequest request = RandomModelGenerator.generateByRules(UserRequest.class);
 
-		request.setPerson(PersonRequest.builder()
-				.gender(RandomData.randomElement(List.of("M", "F")))
-				.names(List.of(randomName()))
-				.build());
+        request.setPerson(PersonRequest.builder()
+                .gender(RandomData.randomElement(List.of("M", "F")))
+                .names(List.of(randomName()))
+                .build());
 
-		return request;
-	}
+        return request;
+    }
 
-	private static NameRequest randomName() {
-		/*
-		 * NameRequest не содержит ссылок на другие сущности,
-		 * поэтому здесь можно использовать reflection-генератор.
-		 * Значения givenName и familyName будут созданы по @GenerateRules.
-		 */
-		return RandomModelGenerator.generate(NameRequest.class);
-	}
+    private static NameRequest randomName() {
+        /*
+         * NameRequest не содержит ссылок на другие сущности,
+         * поэтому здесь можно использовать reflection-генератор.
+         * Значения givenName и familyName будут созданы по @GenerateRules.
+         */
+        return RandomModelGenerator.generate(NameRequest.class);
+    }
 
-	private static Address randomAddress() {
-		return Address.builder()
-				.address1("Test street " + RandomData.randomInt(1, 1_000))
-				.cityVillage("Test city " + RandomData.randomString())
-				.country("Test country")
-				.postalCode(RandomData.randomDigits(6))
-				.build();
-	}
+    private static Address randomAddress() {
+        return Address.builder()
+                .address1("Test street " + RandomData.randomInt(1, 1_000))
+                .cityVillage("Test city " + RandomData.randomString())
+                .country("Test country")
+                .postalCode(RandomData.randomDigits(6))
+                .build();
+    }
 
-	private static String format(OffsetDateTime dateTime) {
-		return API_DATE_TIME_FORMATTER.format(dateTime);
-	}
+    private static String format(OffsetDateTime dateTime) {
+        return API_DATE_TIME_FORMATTER.format(dateTime);
+    }
 
 }

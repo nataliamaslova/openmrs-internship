@@ -11,6 +11,8 @@ import org.openmrs.testing.api.models.identifier_response.GeneratedIdentifierRes
 import org.openmrs.testing.api.models.identifier_response.IdentifierSourceResponse;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.models.patient_response.PersonAttributeResponse;
+import org.openmrs.testing.api.models.patient_response.PersonResponse;
 import org.openmrs.testing.api.models.reference_response.LocationResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.IdentifierEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.PatientEndpoint;
@@ -131,6 +133,35 @@ public class PatientSteps {
         new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ATTRIBUTE, ResponseSpecs.ok())
                 .execute(Map.of("uuid", personUuid, "attributeUuid", attributeUuid), update);
     }
+
+    /**
+     * Finds the existing name, address, and email records for the patient.
+     * Updates those records and reloads the patient so the test can verify the saved values.
+     */
+    public PatientResponse updatePatientDetails(
+            String patientUuid,
+            NameRequest updatedName,
+            Address updatedAddress,
+            PersonAttributeRequest updatedEmail
+    ) {
+        //загружает карточку и берёт из неё данные человека
+        PersonResponse person = getPatient(patientUuid).getPerson();
+        //возвращает UUID человека, который нужен для запросов редактирования.
+        String personUuid = person.getUuid();
+
+        // Find the patient's existing email attribute by its type UUID.
+        PersonAttributeResponse email = person.getAttributes().stream()
+                .filter(attribute -> updatedEmail.getAttributeType().equals(attribute.getAttributeType().getUuid()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Registered patient's email was not found"));
+        //update full name(given, middle,last)
+        updatePatientName(personUuid, person.getPreferredName().getUuid(), updatedName);
+        updatePatientAddress(personUuid, person.getPreferredAddress().getUuid(), updatedAddress);
+        updatePatientAttribute(personUuid, email.getUuid(), updatedEmail);
+
+        return getPatient(patientUuid);
+    }
+
     /**
      * Archives a synthetic patient; it does not permanently purge the record.
      */
@@ -148,7 +179,9 @@ public class PatientSteps {
         return results(response, "patient search").stream().map(PatientResponse::getUuid).toList();
     }
 
-    /** UUID типа атрибута человека по отображаемому имени, например "Telephone Number" */
+    /**
+     * UUID типа атрибута человека по отображаемому имени, например "Telephone Number"
+     */
     public String findPersonAttributeTypeUuid(String displayName) {
         return new PersonAttributeTypeRequester(
                 requestSpecification, ReferenceEndpoint.GET_PERSON_ATTRIBUTE_TYPES, ResponseSpecs.ok())

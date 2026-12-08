@@ -10,7 +10,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.constants.ApiErrorMessage;
-import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
 import org.openmrs.testing.api.constants.TestMessages;
 import org.openmrs.testing.api.generators.PatientLengthField;
 import org.openmrs.testing.api.generators.TestDataFactory;
@@ -234,47 +233,32 @@ public class PatientValidationTest extends BaseApiTest {
     @Test
     @DisplayName("B-12 | Edit patient details after registration")
     void editsPatientDetailsAfterRegistration() {
-        PatientRequest request = testDataFactory.patientWithAttribute(
-                PersonAttributeTypeNames.EMAIL, "anna.before@example.com");
-        NameRequest originalName = request.getPerson().getNames().getFirst();
-        originalName.setGivenName("Anna");
-        originalName.setMiddleName("Marie");
-        originalName.setFamilyName("Miller");
+        // Prepare registration data with an email and a middle name.
+        PatientRequest request = testDataFactory.patientWithEmailAndMiddleName();
 
+        // Register the patient and capture the UUID for the update.
         String patientUuid = entities.createPatient(request).getUuid();
-        PersonResponse registeredPerson = patientSteps.getPatient(patientUuid).getPerson();
-        String personUuid = registeredPerson.getUuid();
+
+        // Keep the email attribute type UUID to identify the email in the response.
         String emailTypeUuid = request.getPerson().getAttributes().getFirst().getAttributeType();
 
-        PersonAttributeResponse registeredEmail = registeredPerson.getAttributes().stream()
-                .filter(attribute -> emailTypeUuid.equals(attribute.getAttributeType().getUuid()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("Registered patient's email was not found"));
+        // Generate a different given name, middle name, and family name.
+        NameRequest updatedName = testDataFactory.generateNewFullName(request);
 
-        NameRequest updatedName = NameRequest.builder()
-                .givenName("Emma")
-                .middleName("Louise")
-                .familyName("Fischer")
-                .build();
+        // Generate a new street address, city, country, and postal code
+        Address updatedAddress = testDataFactory.generateNewAddress(request);
 
-        Address updatedAddress = Address.builder()
-                .address1("24 Linden Street")
-                .cityVillage("Berlin")
-                .country("Germany")
-                .postalCode("10115")
-                .build();
+        // Generate a different email address using the same attribute type.
+        PersonAttributeRequest updatedEmail = testDataFactory.generateNewEmail(request);
 
-        PersonAttributeRequest updatedEmail = PersonAttributeRequest.builder()
-                .attributeType(emailTypeUuid)
-                .value("emma.after@example.com")
-                .build();
+        // Update the name, address, and email, then fetch the patient again.
+        PatientResponse savedPatient = patientSteps.updatePatientDetails(
+                patientUuid, updatedName, updatedAddress, updatedEmail);
 
-        patientSteps.updatePatientName(personUuid, registeredPerson.getPreferredName().getUuid(), updatedName);
-        patientSteps.updatePatientAddress(personUuid, registeredPerson.getPreferredAddress().getUuid(), updatedAddress);
-        patientSteps.updatePatientAttribute(personUuid, registeredEmail.getUuid(), updatedEmail);
-
-        PatientResponse savedPatient = patientSteps.getPatient(patientUuid);
+        // Read the preferred name returned by OpenMRS.
         PreferredName savedName = savedPatient.getPerson().getPreferredName();
+
+        // Read the preferred address returned by OpenMRS.
         PreferredAddress savedAddress = savedPatient.getPerson().getPreferredAddress();
 
         assertThat(savedPatient.getUuid()).isEqualTo(patientUuid);
@@ -285,6 +269,7 @@ public class PatientValidationTest extends BaseApiTest {
         assertThat(savedAddress.getCityVillage()).isEqualTo(updatedAddress.getCityVillage());
         assertThat(savedAddress.getCountry()).isEqualTo(updatedAddress.getCountry());
         assertThat(savedAddress.getPostalCode()).isEqualTo(updatedAddress.getPostalCode());
+
         assertThat(savedPatient.getPerson().getAttributes())
                 .filteredOn(attribute -> emailTypeUuid.equals(attribute.getAttributeType().getUuid()))
                 .extracting(PersonAttributeResponse::getValue)
