@@ -11,10 +11,12 @@ import org.openmrs.testing.api.specs.RequestsSpecs;
 import org.openmrs.testing.common.extensions.AppointmentSessionExtension;
 import org.openmrs.testing.common.extensions.PatientSessionExtension;
 import org.openmrs.testing.common.extensions.RequestSpecificationProvider;
+import org.openmrs.testing.common.extensions.VisitSessionExtension;
 import org.openmrs.testing.config.Config;
 
 @ExtendWith(PatientSessionExtension.class)
 @ExtendWith(AppointmentSessionExtension.class)
+@ExtendWith(VisitSessionExtension.class)
 
 public class BaseApiTest implements RequestSpecificationProvider {
     protected SoftAssertions softly;

@@ -2,6 +2,7 @@
 package org.openmrs.testing.api.appointment;
 
 import io.restassured.response.Response;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
@@ -12,6 +13,7 @@ import org.openmrs.testing.api.models.comparison.ModelAssertions;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
+import org.openmrs.testing.api.requests.steps.EncounterSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.RequestsSpecs;
 
@@ -25,118 +27,178 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.openmrs.testing.api.constants.AppointmentConstants.*;
 
 public class AppointmentCreationTest extends BaseApiTest {
 
+    // Поля тестового класса для очистки C-03.
+    // Множество UUID можно безопасно пополнять из двух потоков.
+    private final Set<String> c03AppointmentUuids = ConcurrentHashMap.newKeySet();
+    private final Set<String> c03PatientUuids = new HashSet<>();
+    private LocalDate c03AppointmentDate;
+
+    // UUID используются методом очистки C-05.
+    private String c05PatientUuid;
+    private String c05ServiceUuid;
+    private String c05AppointmentUuid;
+
+    @AfterEach
+    void cleanupConcurrentAppointments() {
+        // Собрать UUID, полученные непосредственно из ответов POST.
+        Set<String> appointmentUuidsToCancel =
+                new HashSet<>(c03AppointmentUuids);
+
+        AppointmentSteps appointmentSteps =
+                new AppointmentSteps(requestSpecification);
+
+        // Поиск также помогает найти встречу, если сервер её создал,
+        // но клиент не получил UUID в ответе.
+        if (c03AppointmentDate != null) {
+            String startDate = c03AppointmentDate.minusDays(1).toString();
+            String endDate = c03AppointmentDate.plusDays(1).toString();
+
+            for (String patientUuid : c03PatientUuids) {
+                AppointmentSearchRequest searchRequest =
+                        AppointmentSearchRequest.builder()
+                                .patientUuid(patientUuid)
+                                .startDate(startDate)
+                                .endDate(endDate)
+                                .build();
+
+                appointmentSteps.searchAppointments(searchRequest).stream()
+                        .filter(appointment ->
+                                STATUS_SCHEDULED.equals(appointment.getStatus()))
+                        .map(AppointmentResponse::getUuid)
+                        .filter(uuid -> uuid != null && !uuid.isBlank())
+                        .forEach(appointmentUuidsToCancel::add);
+            }
+        }
+
+        appointmentUuidsToCancel.forEach(appointmentSteps::cancelAppointment);
+    }
+
+    @AfterEach
+    void cleanupC05() {
+        PatientSteps patientSteps =
+                new PatientSteps(requestSpecification);
+
+        AppointmentSteps appointmentSteps =
+                new AppointmentSteps(requestSpecification);
+
+        AppointmentServiceSteps serviceSteps =
+                new AppointmentServiceSteps(requestSpecification);
+
+        assertAll(
+                "C-05 cleanup",
+                () -> {
+                    if (c05AppointmentUuid != null
+                            && !c05AppointmentUuid.isBlank()) {
+                        appointmentSteps.cancelAppointment(c05AppointmentUuid);
+                    }
+                },
+                () -> {
+                    if (c05PatientUuid != null
+                            && !c05PatientUuid.isBlank()) {
+                        patientSteps.deletePatient(
+                                c05PatientUuid,
+                                "C-05 API test cleanup"
+                        );
+                    }
+                },
+                () -> {
+                    if (c05ServiceUuid != null
+                            && !c05ServiceUuid.isBlank()) {
+                        serviceSteps.deleteService(c05ServiceUuid);
+                    }
+                }
+        );
+    }
 
     @Test
     @DisplayName("C-01 Creating an appointment for an existing patient")
     public void createScheduledAppointmentForExistingPatientTest() {
+        // ПРЕДШАГ 1: создание тестового пациента
+        PatientResponse patient = entities.createPatient();
 
-        PatientSteps patientSteps = new PatientSteps(requestSpecification);
+        // ПРЕДШАГ 2: получение существующих услуги и локации
+        String serviceUuid = entities.getFirstAppointmentServiceUuid();
+        String locationUuid = entities.getFirstLocationUuid();
+
+        // ПРЕДШАГ 3: поиск активного UUID провайдера
+        String providerUuid = new EncounterSteps(requestSpecification)
+                .getAnyActiveProviderUuid();
+
         AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
 
-        String appointmentUuid = null;
-
-        // Создание тестового пациента
-        PatientResponse patient = patientSteps.createPatient(
-                patientSteps.prepareNewPatient()
+        // ПРЕДШАГ 4: подготовка запроса с будущим временем встречи
+        CreateAppointmentRequest expected = appointmentSteps.prepareScheduledAppointment(
+                patient.getUuid(),
+                serviceUuid,
+                locationUuid,
+                providerUuid,
+                "C-01 API autotest"
         );
-
 
         assertThat(patient.getUuid())
                 .as("Created patient UUID")
                 .isNotBlank();
 
-        try {
-            // Подготовка встречи и проверка отсутствия конфликтов
-            CreateAppointmentRequest expected =
-                    appointmentSteps.prepareScheduledAppointment(patient.getUuid());
+        // ШАГ 1: проверка конфликтов встречи
+        appointmentSteps.checkNoConflicts(expected);
 
-            expected.setStatus(STATUS_SCHEDULED);
+        // ШАГ 2: создание встречи
+        AppointmentResponse created = entities.createAppointment(expected);
 
-            appointmentSteps.checkNoConflicts(expected);
+        //ШАГ 3: проверка, что сервер вернул UUID и статус Scheduled
+        softly.assertThat(created.getUuid())
+                .as("Appointment UUID")
+                .isNotBlank();
 
-            // Создание и получение сохранённой встречи
-            AppointmentResponse created =
-                    appointmentSteps.createAppointment(expected);
+        softly.assertThat(created.getStatus())
+                .as("Appointment status after creation")
+                .isEqualTo(STATUS_SCHEDULED);
 
-            appointmentUuid = created.getUuid();
+        expected.setStatus(STATUS_SCHEDULED);
 
-            assertThat(appointmentUuid)
-                    .as("Created appointment UUID")
-                    .isNotBlank();
+        // ШАГ 4: поиск созданной встречи по UUID
+        AppointmentResponse actual = appointmentSteps
+                .getAppointment(created.getUuid());
 
-            AppointmentResponse actual =
-                    appointmentSteps.getAppointment(appointmentUuid);
+        // ШАГ 5: сравнение сохраненных полей встречи с исходным запросом
+        ModelAssertions.assertThatModels(expected, actual)
+                .match(softly);
 
-            // Проверка соответствия сохранённых данных запросу
-            ModelAssertions.assertThatModels(expected, actual)
-                    .match(softly);
+        // дополнительные проверки:
+        softly.assertThat(actual.getUuid())
+                .as("Appointment UUID")
+                .isEqualTo(created.getUuid());
 
-            // Проверки, не покрываемые компаратором
-            softly.assertThat(actual.getUuid())
-                    .as("Appointment UUID")
-                    .isEqualTo(appointmentUuid);
+        softly.assertThat(actual.isVoided())
+                .as("Appointment is not voided")
+                .isFalse();
 
-            softly.assertThat(actual.isVoided())
-                    .as("Appointment must not be voided")
-                    .isFalse();
+        softly.assertThat(actual.getProviders())
+                .as("Assigned provider")
+                .extracting(AppointmentProviderResponse::getUuid)
+                .contains(providerUuid);
 
-            softly.assertThat(actual.getProviders())
-                    .extracting(AppointmentProviderResponse::getUuid)
-                    .as("Assigned provider UUID")
-                    .contains(expected.getProviders().get(0).getUuid());
+        // ШАГ 6: поиск встречи по пациенту и диапазону дат
+        LocalDate appointmentDate = OffsetDateTime
+                .parse(expected.getStartDateTime()).toLocalDate();
 
-            // Поиск созданной встречи по пациенту и диапазону дат
-            LocalDate appointmentDate = OffsetDateTime
-                    .parse(expected.getStartDateTime())
-                    .toLocalDate();
+        AppointmentSearchRequest searchRequest = AppointmentSearchRequest.builder()
+                .patientUuid(patient.getUuid())
+                .startDate(appointmentDate.minusDays(1).toString())
+                .endDate(appointmentDate.plusDays(1).toString())
+                .build();
 
-            AppointmentSearchRequest searchRequest =
-                    AppointmentSearchRequest.builder()
-                            .patientUuid(patient.getUuid())
-                            .startDate(appointmentDate.minusDays(1).toString())
-                            .endDate(appointmentDate.plusDays(1).toString())
-                            .build();
+        softly.assertThat(appointmentSteps.searchAppointments(searchRequest))
+                .as("Search results contain the created appointment")
+                .extracting(AppointmentResponse::getUuid)
+                .contains(created.getUuid());
 
-            List<AppointmentResponse> foundAppointments =
-                    appointmentSteps.searchAppointments(searchRequest);
-
-            softly.assertThat(foundAppointments)
-                    .extracting(AppointmentResponse::getUuid)
-                    .as("Search results contain created appointment UUID")
-                    .contains(appointmentUuid);
-
-        } finally {
-            try {
-                // Отмена созданной встречи
-                if (appointmentUuid != null && !appointmentUuid.isBlank()) {
-
-                    AppointmentResponse cancelled =
-                            appointmentSteps.cancelAppointment(appointmentUuid);
-
-                    assertThat(cancelled.getUuid())
-                            .as("Cancelled appointment UUID")
-                            .isEqualTo(appointmentUuid);
-
-                    assertThat(cancelled.getStatus())
-                            .as("Appointment status after cancellation")
-                            .isEqualTo(STATUS_CANCELLED);
-
-                    assertThat(cancelled.isVoided())
-                            .as("Cancelled appointment is not voided")
-                            .isFalse();
-                }
-            } finally {
-                // Архивация тестового пациента
-                patientSteps.deletePatient(
-                        patient.getUuid(),
-                        "C-01 API test cleanup"
-                );
-            }
-        }
+        // ПОСТШАГИ выполняются автоматически после теста, вызывается entities.cleanup()
     }
 
 
@@ -144,114 +206,113 @@ public class AppointmentCreationTest extends BaseApiTest {
     @DisplayName("C-02 Patient double booking warning")
     public void patientDoubleBookingTest() {
 
-        PatientSteps patientSteps = new PatientSteps(requestSpecification);
-        AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
+        // ПРЕДШАГ 1: создать тестового пациента.
+        PatientResponse patient = entities.createPatient();
 
-        String firstAppointmentUuid = null;
-        String secondAppointmentUuid = null;
+        // ПРЕДШАГ 2: получить справочные данные для встречи.
+        String serviceUuid = entities.getFirstAppointmentServiceUuid();
+        String locationUuid = entities.getFirstLocationUuid();
 
-        // Создание тестового пациента
-        PatientResponse patient = patientSteps.createPatient(
-                patientSteps.prepareNewPatient()
-        );
+        // ПРЕДШАГ 3: получить UUID активного провайдера.
+        String providerUuid = new EncounterSteps(requestSpecification)
+                .getAnyActiveProviderUuid();
 
-        assertThat(patient.getUuid())
-                .as("Created patient UUID")
+        AppointmentSteps appointmentSteps =
+                new AppointmentSteps(requestSpecification);
+
+        // ПРЕДШАГ 4: подготовить первую встречу.
+        CreateAppointmentRequest firstRequest =
+                appointmentSteps.prepareScheduledAppointment(
+                        patient.getUuid(),
+                        serviceUuid,
+                        locationUuid,
+                        providerUuid,
+                        "C-02 first appointment"
+                );
+
+        // Убедиться, что первая встреча не конфликтует с существующими.
+        appointmentSteps.checkNoConflicts(firstRequest);
+
+        // ШАГ 1: создать первую встречу.
+        AppointmentResponse firstAppointment =
+                entities.createAppointment(firstRequest);
+
+        softly.assertThat(firstAppointment.getUuid())
+                .as("First appointment UUID")
                 .isNotBlank();
 
-        try {
-            // Создание первой встречи
-            CreateAppointmentRequest firstRequest =
-                    appointmentSteps.prepareScheduledAppointment(patient.getUuid());
+        softly.assertThat(firstAppointment.getStatus())
+                .as("First appointment status")
+                .isEqualTo(STATUS_SCHEDULED);
 
-            appointmentSteps.checkNoConflicts(firstRequest);
+        // ШАГ 2: подготовить вторую встречу для того же пациента
+        // на тот же временной интервал и с теми же справочными данными.
+        CreateAppointmentRequest secondRequest =
+                appointmentSteps.prepareScheduledAppointment(
+                        patient.getUuid(),
+                        serviceUuid,
+                        locationUuid,
+                        providerUuid,
+                        "C-02 second appointment"
+                );
 
-            AppointmentResponse firstAppointment =
-                    appointmentSteps.createAppointment(firstRequest);
+        secondRequest.setStartDateTime(firstRequest.getStartDateTime());
+        secondRequest.setEndDateTime(firstRequest.getEndDateTime());
 
-            firstAppointmentUuid = firstAppointment.getUuid();
+        // ШАГ 3: запросить конфликты для второй встречи.
+        // В отличие от checkNoConflicts, этот метод ожидает HTTP 200
+        // и возвращает тело ответа с найденными конфликтами.
+        Response conflictsResponse =
+                appointmentSteps.getAppointmentConflicts(secondRequest);
 
-            assertThat(firstAppointmentUuid)
-                    .as("First appointment UUID")
-                    .isNotBlank();
+        List<String> conflictingAppointmentUuids =
+                conflictsResponse.jsonPath().getList(
+                        CONFLICT_PATIENT_DOUBLE_BOOKING + ".uuid",
+                        String.class
+                );
 
-            // Подготовка второй встречи на то же время
-            CreateAppointmentRequest secondRequest =
-                    appointmentSteps.prepareScheduledAppointment(patient.getUuid());
+        softly.assertThat(conflictingAppointmentUuids)
+                .as("Patient double booking warning references first appointment")
+                .contains(firstAppointment.getUuid());
 
-            secondRequest.setStartDateTime(firstRequest.getStartDateTime());
-            secondRequest.setEndDateTime(firstRequest.getEndDateTime());
+        // ШАГ 4: создать вторую встречу, несмотря на предупреждение.
+        AppointmentResponse secondAppointment =
+                entities.createAppointment(secondRequest);
 
-            // Проверка предупреждения о двойном бронировании
-            Response conflictsResponse =
-                    appointmentSteps.getAppointmentConflicts(secondRequest);
+        softly.assertThat(secondAppointment.getUuid())
+                .as("Second appointment UUID")
+                .isNotBlank()
+                .isNotEqualTo(firstAppointment.getUuid());
 
-            List<String> conflictingAppointmentUuids = conflictsResponse
-                    .jsonPath()
-                    .getList(
-                            CONFLICT_PATIENT_DOUBLE_BOOKING + ".uuid",
-                            String.class
-                    );
+        softly.assertThat(secondAppointment.getStatus())
+                .as("Second appointment status")
+                .isEqualTo(STATUS_SCHEDULED);
 
-            assertThat(conflictingAppointmentUuids)
-                    .as("Double booking warning contains first appointment UUID")
-                    .contains(firstAppointmentUuid);
+        // ШАГ 5: получить вторую встречу и проверить сохранённые данные.
+        secondRequest.setStatus(STATUS_SCHEDULED);
 
-            // Создание второй встречи несмотря на предупреждение
-            AppointmentResponse secondAppointment =
-                    appointmentSteps.createAppointment(secondRequest);
+        AppointmentResponse actualSecondAppointment =
+                appointmentSteps.getAppointment(secondAppointment.getUuid());
 
-            secondAppointmentUuid = secondAppointment.getUuid();
+        ModelAssertions.assertThatModels(
+                        secondRequest,
+                        actualSecondAppointment
+                )
+                .match(softly);
 
-            assertThat(secondAppointmentUuid)
-                    .as("Second appointment UUID")
-                    .isNotBlank()
-                    .isNotEqualTo(firstAppointmentUuid);
+        softly.assertThat(actualSecondAppointment.getUuid())
+                .isEqualTo(secondAppointment.getUuid());
 
-            // Проверка сохранённой второй встречи
-            AppointmentResponse actual =
-                    appointmentSteps.getAppointment(secondAppointmentUuid);
+        softly.assertThat(actualSecondAppointment.getStartDateTime())
+                .as("Second appointment starts at the same time as the first")
+                .isEqualTo(firstAppointment.getStartDateTime());
 
-            secondRequest.setStatus(STATUS_SCHEDULED);
+        softly.assertThat(actualSecondAppointment.getEndDateTime())
+                .as("Second appointment ends at the same time as the first")
+                .isEqualTo(firstAppointment.getEndDateTime());
 
-            ModelAssertions.assertThatModels(secondRequest, actual)
-                    .match(softly);
-
-            // Проверка идентичности сохранённой встречи
-            softly.assertThat(actual.getUuid())
-                    .as("Retrieved second appointment UUID")
-                    .isEqualTo(secondAppointmentUuid);
-
-            // Проверка, что обе встречи назначены на одно время
-            softly.assertThat(actual.getStartDateTime())
-                    .as("Second appointment start time")
-                    .isEqualTo(firstAppointment.getStartDateTime());
-
-            softly.assertThat(actual.getEndDateTime())
-                    .as("Second appointment end time")
-                    .isEqualTo(firstAppointment.getEndDateTime());
-
-        } finally {
-            try {
-                // Отмена второй встречи
-                if (secondAppointmentUuid != null && !secondAppointmentUuid.isBlank()) {
-                    appointmentSteps.cancelAppointment(secondAppointmentUuid);
-                }
-            } finally {
-                try {
-                    // Отмена первой встречи
-                    if (firstAppointmentUuid != null && !firstAppointmentUuid.isBlank()) {
-                        appointmentSteps.cancelAppointment(firstAppointmentUuid);
-                    }
-                } finally {
-                    // Архивация тестового пациента
-                    patientSteps.deletePatient(
-                            patient.getUuid(),
-                            "C-02 API test cleanup"
-                    );
-                }
-            }
-        }
+        // ПОСТШАГИ выполняются автоматически:
+        // entities.cleanup() отменит обе встречи и архивирует пациента.
     }
 
 
@@ -260,308 +321,200 @@ public class AppointmentCreationTest extends BaseApiTest {
     @DisplayName("C-03 Concurrent appointment booking")
     public void concurrentAppointmentBookingTest() throws Exception {
 
-        PatientSteps patientSteps = new PatientSteps(requestSpecification);
-        AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
+        // ПРЕДШАГ 1: создать пациентов.
+        // TestEntityManager сохранит их UUID для архивации в BaseApiTest.
+        PatientResponse firstPatient = entities.createPatient();
+        PatientResponse secondPatient = entities.createPatient();
 
-        AtomicReference<String> firstAppointmentUuid = new AtomicReference<>();
-        AtomicReference<String> secondAppointmentUuid = new AtomicReference<>();
+        c03PatientUuids.add(firstPatient.getUuid());
+        c03PatientUuids.add(secondPatient.getUuid());
 
-        Set<String> appointmentUuidsToCleanup = ConcurrentHashMap.newKeySet();
+        softly.assertThat(secondPatient.getUuid())
+                .as("Second patient has a different UUID")
+                .isNotEqualTo(firstPatient.getUuid());
 
-        PatientResponse firstPatient = patientSteps.createPatient(
-                patientSteps.prepareNewPatient()
-        );
+        // ПРЕДШАГ 2: получить справочные данные и активного провайдера.
+        String serviceUuid = entities.getFirstAppointmentServiceUuid();
+        String locationUuid = entities.getFirstLocationUuid();
 
-        assertThat(firstPatient.getUuid())
-                .as("First patient UUID")
+        String providerUuid = new EncounterSteps(requestSpecification)
+                .getAnyActiveProviderUuid();
+
+        AppointmentSteps appointmentSteps =
+                new AppointmentSteps(requestSpecification);
+
+        // ПРЕДШАГ 3: подготовить первую встречу.
+        CreateAppointmentRequest firstRequest =
+                appointmentSteps.prepareScheduledAppointment(
+                        firstPatient.getUuid(),
+                        serviceUuid,
+                        locationUuid,
+                        providerUuid,
+                        "C-03 first appointment"
+                );
+
+        // Запомнить дату для поиска возможной встречи при очистке.
+        c03AppointmentDate = OffsetDateTime
+                .parse(firstRequest.getStartDateTime())
+                .toLocalDate();
+
+        // ПРЕДШАГ 4: подготовить вторую встречу на тот же слот.
+        CreateAppointmentRequest secondRequest =
+                appointmentSteps.prepareScheduledAppointment(
+                        secondPatient.getUuid(),
+                        serviceUuid,
+                        locationUuid,
+                        providerUuid,
+                        "C-03 second appointment"
+                );
+
+        secondRequest.setStartDateTime(firstRequest.getStartDateTime());
+        secondRequest.setEndDateTime(firstRequest.getEndDateTime());
+
+        // До параллельных запросов обе встречи должны быть без конфликтов.
+        appointmentSteps.checkNoConflicts(firstRequest);
+        appointmentSteps.checkNoConflicts(secondRequest);
+
+        // ШАГ 1: синхронизировать начало двух POST-запросов.
+        CyclicBarrier barrier = new CyclicBarrier(2);
+
+        // Java 21 позволяет закрывать ExecutorService через try-with-resources.
+        // Перед выходом из блока оба Future ожидаются, поэтому запросы завершатся.
+        AppointmentResponse firstCreated;
+        AppointmentResponse secondCreated;
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Future<AppointmentResponse> firstFuture = executor.submit(
+                    () -> createAppointmentAtBarrier(
+                            firstRequest,
+                            barrier,
+                            c03AppointmentUuids
+                    )
+            );
+
+            Future<AppointmentResponse> secondFuture = executor.submit(
+                    () -> createAppointmentAtBarrier(
+                            secondRequest,
+                            barrier,
+                            c03AppointmentUuids
+                    )
+            );
+
+            firstCreated = firstFuture.get(60, TimeUnit.SECONDS);
+            secondCreated = secondFuture.get(60, TimeUnit.SECONDS);
+        }
+
+        // ШАГ 2: проверить успешное создание обеих встреч.
+        softly.assertThat(firstCreated.getUuid())
+                .as("First appointment UUID")
                 .isNotBlank();
 
-        PatientResponse secondPatient = null;
-        CreateAppointmentRequest firstRequest = null;
+        softly.assertThat(secondCreated.getUuid())
+                .as("Second appointment UUID")
+                .isNotBlank()
+                .isNotEqualTo(firstCreated.getUuid());
 
-        ExecutorService executor = Executors.newFixedThreadPool(2);
+        softly.assertThat(firstCreated.getStatus())
+                .as("First appointment status")
+                .isEqualTo(STATUS_SCHEDULED);
 
-        try {
-            // Создание второго пациента
-            secondPatient = patientSteps.createPatient(
-                    patientSteps.prepareNewPatient()
-            );
+        softly.assertThat(secondCreated.getStatus())
+                .as("Second appointment status")
+                .isEqualTo(STATUS_SCHEDULED);
 
-            assertThat(secondPatient.getUuid())
-                    .as("Second patient UUID")
-                    .isNotBlank()
-                    .isNotEqualTo(firstPatient.getUuid());
+        // ШАГ 3: получить встречи по UUID и сверить сохранённые данные.
+        AppointmentResponse actualFirst =
+                appointmentSteps.getAppointment(firstCreated.getUuid());
 
-            // Подготовка двух встреч на одно время
-            firstRequest = appointmentSteps.prepareScheduledAppointment(
-                    firstPatient.getUuid()
-            );
+        AppointmentResponse actualSecond =
+                appointmentSteps.getAppointment(secondCreated.getUuid());
 
-            CreateAppointmentRequest secondRequest =
-                    appointmentSteps.prepareScheduledAppointment(
-                            secondPatient.getUuid()
-                    );
+        // Статус задаёт сервер, поэтому указываем его в ожидаемых моделях
+        // перед ModelAssertions.
+        firstRequest.setStatus(STATUS_SCHEDULED);
+        secondRequest.setStatus(STATUS_SCHEDULED);
 
-            secondRequest.setStartDateTime(firstRequest.getStartDateTime());
-            secondRequest.setEndDateTime(firstRequest.getEndDateTime());
-            secondRequest.setServiceUuid(firstRequest.getServiceUuid());
-            secondRequest.setLocationUuid(firstRequest.getLocationUuid());
-            secondRequest.setProviders(firstRequest.getProviders());
+        ModelAssertions.assertThatModels(firstRequest, actualFirst)
+                .match(softly);
 
-            // Проверка отсутствия исходных конфликтов
-            appointmentSteps.checkNoConflicts(firstRequest);
-            appointmentSteps.checkNoConflicts(secondRequest);
+        ModelAssertions.assertThatModels(secondRequest, actualSecond)
+                .match(softly);
 
-            // Синхронизация начала двух запросов
-            CyclicBarrier barrier = new CyclicBarrier(2);
+        softly.assertThat(actualFirst.getUuid())
+                .isEqualTo(firstCreated.getUuid());
 
-            CreateAppointmentRequest finalFirstRequest = firstRequest;
+        softly.assertThat(actualSecond.getUuid())
+                .isEqualTo(secondCreated.getUuid());
 
-            Callable<AppointmentResponse> firstTask = () -> {
-                AppointmentSteps parallelSteps =
-                        new AppointmentSteps(RequestsSpecs.authAdminSpec());
+        softly.assertThat(actualFirst.getStartDateTime())
+                .as("Both appointments have the same start time")
+                .isEqualTo(actualSecond.getStartDateTime());
 
-                barrier.await(15, TimeUnit.SECONDS);
+        softly.assertThat(actualFirst.getEndDateTime())
+                .as("Both appointments have the same end time")
+                .isEqualTo(actualSecond.getEndDateTime());
 
-                AppointmentResponse response =
-                        parallelSteps.createAppointment(finalFirstRequest);
+        // ШАГ 4: найти каждую встречу по соответствующему пациенту.
+        String startDate = c03AppointmentDate.minusDays(1).toString();
+        String endDate = c03AppointmentDate.plusDays(1).toString();
 
-                firstAppointmentUuid.set(response.getUuid());
-                appointmentUuidsToCleanup.add(response.getUuid());
+        AppointmentSearchRequest firstSearchRequest =
+                AppointmentSearchRequest.builder()
+                        .patientUuid(firstPatient.getUuid())
+                        .startDate(startDate)
+                        .endDate(endDate)
+                        .build();
 
-                return response;
-            };
+        AppointmentSearchRequest secondSearchRequest =
+                AppointmentSearchRequest.builder()
+                        .patientUuid(secondPatient.getUuid())
+                        .startDate(startDate)
+                        .endDate(endDate)
+                        .build();
 
-            Callable<AppointmentResponse> secondTask = () -> {
-                AppointmentSteps parallelSteps =
-                        new AppointmentSteps(RequestsSpecs.authAdminSpec());
+        softly.assertThat(appointmentSteps.searchAppointments(firstSearchRequest))
+                .as("First patient's search contains the first appointment")
+                .extracting(AppointmentResponse::getUuid)
+                .contains(firstCreated.getUuid());
 
-                barrier.await(15, TimeUnit.SECONDS);
+        softly.assertThat(appointmentSteps.searchAppointments(secondSearchRequest))
+                .as("Second patient's search contains the second appointment")
+                .extracting(AppointmentResponse::getUuid)
+                .contains(secondCreated.getUuid());
 
-                AppointmentResponse response =
-                        parallelSteps.createAppointment(secondRequest);
-
-                secondAppointmentUuid.set(response.getUuid());
-                appointmentUuidsToCleanup.add(response.getUuid());
-
-                return response;
-            };
-
-            // Параллельное создание встреч
-            Future<AppointmentResponse> firstFuture =
-                    executor.submit(firstTask);
-
-            Future<AppointmentResponse> secondFuture =
-                    executor.submit(secondTask);
-
-            AppointmentResponse firstAppointment =
-                    firstFuture.get(60, TimeUnit.SECONDS);
-
-            AppointmentResponse secondAppointment =
-                    secondFuture.get(60, TimeUnit.SECONDS);
-
-            // Проверка уникальности созданных встреч
-            assertThat(firstAppointmentUuid.get())
-                    .as("First appointment UUID")
-                    .isNotBlank();
-
-            assertThat(secondAppointmentUuid.get())
-                    .as("Second appointment UUID")
-                    .isNotBlank()
-                    .isNotEqualTo(firstAppointmentUuid.get());
-
-            // Получение обеих встреч через GET
-            AppointmentResponse actualFirst =
-                    appointmentSteps.getAppointment(firstAppointmentUuid.get());
-
-            AppointmentResponse actualSecond =
-                    appointmentSteps.getAppointment(secondAppointmentUuid.get());
-
-            // Статус назначается сервером при создании
-            firstRequest.setStatus(STATUS_SCHEDULED);
-            secondRequest.setStatus(STATUS_SCHEDULED);
-
-            // Проверка сохранённых данных обеих встреч
-            ModelAssertions.assertThatModels(firstRequest, actualFirst)
-                    .match(softly);
-
-            ModelAssertions.assertThatModels(secondRequest, actualSecond)
-                    .match(softly);
-
-            // Проверка идентичности каждой созданной встречи
-            softly.assertThat(actualFirst.getUuid())
-                    .as("Retrieved first appointment UUID")
-                    .isEqualTo(firstAppointmentUuid.get());
-
-            softly.assertThat(actualSecond.getUuid())
-                    .as("Retrieved second appointment UUID")
-                    .isEqualTo(secondAppointmentUuid.get());
-
-            // Проверка одинакового времени встреч
-            softly.assertThat(actualFirst.getStartDateTime())
-                    .as("Appointments start at the same time")
-                    .isEqualTo(actualSecond.getStartDateTime());
-
-            softly.assertThat(actualFirst.getEndDateTime())
-                    .as("Appointments end at the same time")
-                    .isEqualTo(actualSecond.getEndDateTime());
-
-            // Поиск обеих встреч по пациентам
-            LocalDate appointmentDate = OffsetDateTime
-                    .parse(firstRequest.getStartDateTime())
-                    .toLocalDate();
-
-            String searchStartDate = appointmentDate.minusDays(1).toString();
-            String searchEndDate = appointmentDate.plusDays(1).toString();
-
-            AppointmentSearchRequest firstSearchRequest =
-                    AppointmentSearchRequest.builder()
-                            .patientUuid(firstPatient.getUuid())
-                            .startDate(searchStartDate)
-                            .endDate(searchEndDate)
-                            .build();
-
-            AppointmentSearchRequest secondSearchRequest =
-                    AppointmentSearchRequest.builder()
-                            .patientUuid(secondPatient.getUuid())
-                            .startDate(searchStartDate)
-                            .endDate(searchEndDate)
-                            .build();
-
-            List<AppointmentResponse> firstPatientAppointments =
-                    appointmentSteps.searchAppointments(firstSearchRequest);
-
-            List<AppointmentResponse> secondPatientAppointments =
-                    appointmentSteps.searchAppointments(secondSearchRequest);
-
-            // Проверка присутствия обеих встреч в поиске
-            softly.assertThat(firstPatientAppointments)
-                    .as("First patient search contains created appointment")
-                    .extracting(AppointmentResponse::getUuid)
-                    .contains(firstAppointmentUuid.get());
-
-            softly.assertThat(secondPatientAppointments)
-                    .as("Second patient search contains created appointment")
-                    .extracting(AppointmentResponse::getUuid)
-                    .contains(secondAppointmentUuid.get());
-
-        } finally {
-            // Ожидание завершения параллельных запросов
-            executor.shutdown();
-
-            boolean terminated = false;
-
-            try {
-                terminated = executor.awaitTermination(60, TimeUnit.SECONDS);
-
-                if (!terminated) {
-                    executor.shutdownNow();
-                    terminated = executor.awaitTermination(15, TimeUnit.SECONDS);
-                }
-
-            } catch (InterruptedException e) {
-                executor.shutdownNow();
-                Thread.currentThread().interrupt();
-            }
-
-            try {
-                // Повторный поиск встреч на случай потери ответа POST
-                if (terminated && firstRequest != null) {
-
-                    LocalDate appointmentDate = OffsetDateTime
-                            .parse(firstRequest.getStartDateTime())
-                            .toLocalDate();
-
-                    String searchStartDate =
-                            appointmentDate.minusDays(1).toString();
-
-                    String searchEndDate =
-                            appointmentDate.plusDays(1).toString();
-
-                    List<String> patientUuids = new ArrayList<>();
-                    patientUuids.add(firstPatient.getUuid());
-
-                    if (secondPatient != null && secondPatient.getUuid() != null) {
-                        patientUuids.add(secondPatient.getUuid());
-                    }
-
-                    for (String patientUuid : patientUuids) {
-                        AppointmentSearchRequest searchRequest =
-                                AppointmentSearchRequest.builder()
-                                        .patientUuid(patientUuid)
-                                        .startDate(searchStartDate)
-                                        .endDate(searchEndDate)
-                                        .build();
-
-                        List<AppointmentResponse> foundAppointments =
-                                appointmentSteps.searchAppointments(searchRequest);
-
-                        for (AppointmentResponse appointment : foundAppointments) {
-                            if (STATUS_SCHEDULED.equals(appointment.getStatus())
-                                    && appointment.getUuid() != null) {
-                                appointmentUuidsToCleanup.add(
-                                        appointment.getUuid()
-                                );
-                            }
-                        }
-                    }
-                }
-
-            } finally {
-                try {
-                    // Отмена найденных и созданных встреч
-                    for (String appointmentUuid : appointmentUuidsToCleanup) {
-                        appointmentSteps.cancelAppointment(appointmentUuid);
-                    }
-
-                } finally {
-                    try {
-                        // Архивация второго пациента
-                        if (secondPatient != null
-                                && secondPatient.getUuid() != null) {
-                            patientSteps.deletePatient(
-                                    secondPatient.getUuid(),
-                                    "C-03 API test cleanup"
-                            );
-                        }
-
-                    } finally {
-                        // Архивация первого пациента
-                        patientSteps.deletePatient(
-                                firstPatient.getUuid(),
-                                "C-03 API test cleanup"
-                        );
-                    }
-                }
-            }
-        }
+        // ПОСТШАГИ:
+        // @AfterEach отменит встречи; BaseApiTest архивирует пациентов.
     }
-
-
 
     @Test
     @DisplayName("C-04 Create appointment with past date")
     public void createAppointmentWithPastDateTest() {
 
-        PatientSteps patientSteps = new PatientSteps(requestSpecification);
-        AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
+            // ПРЕДШАГ 1: создать тестового пациента.
+            PatientResponse patient = entities.createPatient();
 
-        String appointmentUuid = null;
+            // ПРЕДШАГ 2: получить справочные данные встречи.
+            String serviceUuid = entities.getFirstAppointmentServiceUuid();
+            String locationUuid = entities.getFirstLocationUuid();
 
-        // Создание тестового пациента
-        PatientResponse patient = patientSteps.createPatient(
-                patientSteps.prepareNewPatient()
-        );
+            String providerUuid = new EncounterSteps(requestSpecification)
+                    .getAnyActiveProviderUuid();
 
-        assertThat(patient.getUuid())
-                .as("Created patient UUID")
-                .isNotBlank();
+            AppointmentSteps appointmentSteps =
+                    new AppointmentSteps(requestSpecification);
 
-        try {
-            // Подготовка встречи на прошедшую дату
+            // ПРЕДШАГ 3: подготовить запрос встречи.
             CreateAppointmentRequest request =
-                    appointmentSteps.prepareScheduledAppointment(patient.getUuid());
+                    appointmentSteps.prepareScheduledAppointment(
+                            patient.getUuid(),
+                            serviceUuid,
+                            locationUuid,
+                            providerUuid,
+                            "C-04 API autotest"
+                    );
 
+            // Заменить будущее время из prepareScheduledAppointment
+            // на временной интервал, который уже прошёл.
             OffsetDateTime pastStart = OffsetDateTime.now(ZoneOffset.UTC)
                     .minusDays(7)
                     .withHour(10)
@@ -575,178 +528,177 @@ public class AppointmentCreationTest extends BaseApiTest {
             request.setStartDateTime(pastStart.toString());
             request.setEndDateTime(pastEnd.toString());
 
-            // Проверка, что дата встречи находится в прошлом
-            assertThat(pastStart)
-                    .as("Appointment start time must be in the past")
+            // ШАГ 1: убедиться, что время начала действительно в прошлом.
+            softly.assertThat(pastStart)
+                    .as("Appointment start time is in the past")
                     .isBefore(OffsetDateTime.now(ZoneOffset.UTC));
 
-            // Создание встречи
+            // ШАГ 2: создать встречу.
+            // TestEntityManager сохранит её UUID для автоматической отмены.
             AppointmentResponse created =
-                    appointmentSteps.createAppointment(request);
+                    entities.createAppointment(request);
 
-            appointmentUuid = created.getUuid();
-
-            assertThat(appointmentUuid)
+            softly.assertThat(created.getUuid())
                     .as("Created appointment UUID")
                     .isNotBlank();
 
-            // Получение сохранённой встречи
-            AppointmentResponse actual =
-                    appointmentSteps.getAppointment(appointmentUuid);
+            softly.assertThat(created.getStatus())
+                    .as("Created appointment status")
+                    .isEqualTo(STATUS_SCHEDULED);
 
-            // Статус назначается сервером при создании
+            // Статус задаётся сервером — указываем его в ожидаемой модели.
             request.setStatus(STATUS_SCHEDULED);
 
-            // Проверка сохранённых данных, включая прошедшую дату
+            // ШАГ 3: получить встречу по UUID.
+            AppointmentResponse actual =
+                    appointmentSteps.getAppointment(created.getUuid());
+
+            // ШАГ 4: проверить сохранённые данные, включая дату в прошлом.
             ModelAssertions.assertThatModels(request, actual)
                     .match(softly);
 
-            // Проверка идентичности сохранённой встречи
             softly.assertThat(actual.getUuid())
                     .as("Retrieved appointment UUID")
-                    .isEqualTo(appointmentUuid);
+                    .isEqualTo(created.getUuid());
 
-        } finally {
-            try {
-                // Отмена созданной встречи
-                if (appointmentUuid != null && !appointmentUuid.isBlank()) {
-                    appointmentSteps.cancelAppointment(appointmentUuid);
-                }
-            } finally {
-                // Архивация тестового пациента
-                patientSteps.deletePatient(
-                        patient.getUuid(),
-                        "C-04 API test cleanup"
-                );
-            }
-        }
+            softly.assertThat(actual.isVoided())
+                    .as("Appointment is not voided")
+                    .isFalse();
+
+            // ПОСТШАГИ выполняются автоматически после теста:
+            // entities.cleanup() отменяет встречу и архивирует пациента.
     }
-
-
 
     @Test
     @DisplayName("C-05 Appointment service unavailable warning")
     public void appointmentServiceUnavailableTest() {
 
-        PatientSteps patientSteps = new PatientSteps(requestSpecification);
-        AppointmentSteps appointmentSteps = new AppointmentSteps(requestSpecification);
+        PatientSteps patientSteps =
+                new PatientSteps(requestSpecification);
+
+        AppointmentSteps appointmentSteps =
+                new AppointmentSteps(requestSpecification);
+
         AppointmentServiceSteps serviceSteps =
                 new AppointmentServiceSteps(requestSpecification);
 
-        String patientUuid = null;
-        String serviceUuid = null;
-        String appointmentUuid = null;
+        // ПРЕДШАГ 1: создать тестового пациента.
+        PatientResponse patient = patientSteps.createPatient(
+                patientSteps.prepareNewPatient()
+        );
+        c05PatientUuid = patient.getUuid();
 
-        try {
-            // Создание тестового пациента
-            PatientResponse patient = patientSteps.createPatient(
-                    patientSteps.prepareNewPatient()
-            );
+        softly.assertThat(c05PatientUuid)
+                .as("Created patient UUID")
+                .isNotBlank();
 
-            patientUuid = patient.getUuid();
+        // ПРЕДШАГ 2: получить справочные данные и создать услугу.
+        // Эта локация используется и для услуги, и для встречи.
+        String locationUuid = entities.getFirstLocationUuid();
+        String specialityUuid = serviceSteps.getFirstExistingSpecialityUuid();
 
-            assertThat(patientUuid)
-                    .as("Created patient UUID")
-                    .isNotBlank();
+        c05ServiceUuid = serviceSteps.createUnavailableService(
+                specialityUuid,
+                locationUuid
+        );
 
-            // Создание услуги с ограниченным расписанием
-            serviceUuid = serviceSteps.createUnavailableService();
+        softly.assertThat(c05ServiceUuid)
+                .as("Created appointment service UUID")
+                .isNotBlank();
 
-            assertThat(serviceUuid)
-                    .as("Created appointment service UUID")
-                    .isNotBlank();
+        // Проверить сохранённое расписание созданной услуги.
+        serviceSteps.verifyServiceAvailability(c05ServiceUuid);
 
-            serviceSteps.verifyServiceAvailability(serviceUuid);
+        // ПРЕДШАГ 3: получить активного провайдера.
+        String providerUuid = new EncounterSteps(requestSpecification)
+                .getAnyActiveProviderUuid();
 
-            // Подготовка встречи вне часов доступности услуги
-            CreateAppointmentRequest request =
-                    appointmentSteps.prepareScheduledAppointment(patientUuid);
+        // Подготовить встречу с созданной услугой.
+        CreateAppointmentRequest request =
+                appointmentSteps.prepareScheduledAppointment(
+                        c05PatientUuid,
+                        c05ServiceUuid,
+                        locationUuid,
+                        providerUuid,
+                        "C-05 API autotest"
+                );
 
-            request.setServiceUuid(serviceUuid);
-            request.setComments("C-05 API autotest");
+        // Услуга доступна по понедельникам с 09:00 до 12:00.
+        // Встреча назначается на следующий понедельник в 15:00.
+        OffsetDateTime startDateTime = OffsetDateTime.now(ZoneOffset.UTC)
+                .with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+                .withHour(15)
+                .withMinute(0)
+                .withSecond(0)
+                .withNano(0);
 
-            // Услуга доступна по понедельникам с 09:00 до 12:00
-            OffsetDateTime startDateTime = OffsetDateTime
-                    .now(ZoneOffset.UTC)
-                    .with(TemporalAdjusters.next(DayOfWeek.MONDAY))
-                    .withHour(15)
-                    .withMinute(0)
-                    .withSecond(0)
-                    .withNano(0);
+        OffsetDateTime endDateTime =
+                startDateTime.plusMinutes(DEFAULT_DURATION_MINUTES);
 
-            OffsetDateTime endDateTime =
-                    startDateTime.plusMinutes(DEFAULT_DURATION_MINUTES);
+        request.setStartDateTime(startDateTime.toString());
+        request.setEndDateTime(endDateTime.toString());
 
-            request.setStartDateTime(startDateTime.toString());
-            request.setEndDateTime(endDateTime.toString());
+        // ШАГ 1: убедиться, что API сообщает о недоступности услуги.
+        Response conflictsResponse =
+                appointmentSteps.getAppointmentConflicts(request);
 
-            // Проверка предупреждения о недоступности услуги
-            Response conflictsResponse =
-                    appointmentSteps.getAppointmentConflicts(request);
+        List<String> conflictingServiceUuids =
+                conflictsResponse.jsonPath().getList(
+                        CONFLICT_SERVICE_UNAVAILABLE + ".service.uuid",
+                        String.class
+                );
 
-            assertThat(conflictsResponse.statusCode())
-                    .as("Service conflict check HTTP status")
-                    .isEqualTo(200);
+        softly.assertThat(conflictingServiceUuids)
+                .as("SERVICE_UNAVAILABLE contains the test service UUID")
+                .contains(c05ServiceUuid);
 
-            List<String> conflictingServiceUuids = conflictsResponse
-                    .jsonPath()
-                    .getList(
-                            CONFLICT_SERVICE_UNAVAILABLE + ".service.uuid",
-                            String.class
-                    );
+        // ШАГ 2: создать встречу, несмотря на предупреждение.
+        AppointmentResponse created =
+                appointmentSteps.createAppointment(request);
 
-            assertThat(conflictingServiceUuids)
-                    .as("SERVICE_UNAVAILABLE contains test service UUID")
-                    .contains(serviceUuid);
+        c05AppointmentUuid = created.getUuid();
 
-            // Создание встречи несмотря на предупреждение
-            AppointmentResponse created =
-                    appointmentSteps.createAppointment(request);
+        softly.assertThat(c05AppointmentUuid)
+                .as("Created appointment UUID")
+                .isNotBlank();
 
-            appointmentUuid = created.getUuid();
+        // Сервер назначает статус Scheduled после создания.
+        request.setStatus(STATUS_SCHEDULED);
 
-            assertThat(appointmentUuid)
-                    .as("Created appointment UUID")
-                    .isNotBlank();
+        // ШАГ 3: получить встречу по UUID и сверить сохранённые данные.
+        AppointmentResponse actual =
+                appointmentSteps.getAppointment(c05AppointmentUuid);
 
-            // Получение сохранённой встречи
-            AppointmentResponse actual =
-                    appointmentSteps.getAppointment(appointmentUuid);
+        ModelAssertions.assertThatModels(request, actual)
+                .match(softly);
 
-            // Статус назначается сервером при создании
-            request.setStatus(STATUS_SCHEDULED);
+        softly.assertThat(actual.getUuid())
+                .as("Retrieved appointment UUID")
+                .isEqualTo(c05AppointmentUuid);
 
-            // Проверка сохранённых данных встречи
-            ModelAssertions.assertThatModels(request, actual)
-                    .match(softly);
-
-            // Проверка идентичности сохранённой встречи
-            softly.assertThat(actual.getUuid())
-                    .as("Retrieved appointment UUID")
-                    .isEqualTo(appointmentUuid);
-
-        } finally {
-            // Очистка тестовых данных
-            try {
-                if (appointmentUuid != null && !appointmentUuid.isBlank()) {
-                    appointmentSteps.cancelAppointment(appointmentUuid);
-                }
-            } finally {
-                try {
-                    if (patientUuid != null && !patientUuid.isBlank()) {
-                        patientSteps.deletePatient(
-                                patientUuid,
-                                "C-05 API test cleanup"
-                        );
-                    }
-                } finally {
-                    if (serviceUuid != null && !serviceUuid.isBlank()) {
-                        serviceSteps.deleteService(serviceUuid);
-                    }
-                }
-            }
-        }
+        // ПОСТШАГИ выполняются в cleanupC05().
     }
 
+    // приватные хелперы
+    private AppointmentResponse createAppointmentAtBarrier(
+            CreateAppointmentRequest request,
+            CyclicBarrier barrier,
+            Set<String> appointmentUuids
+    ) throws Exception {
+        // Для параллельного запроса создаём отдельный экземпляр steps
+        // с авторизованной спецификацией, как в текущем C-03.
+        AppointmentSteps parallelSteps =
+                new AppointmentSteps(RequestsSpecs.authAdminSpec());
 
+        barrier.await(15, TimeUnit.SECONDS);
+
+        AppointmentResponse created =
+                parallelSteps.createAppointment(request);
+
+        if (created.getUuid() != null && !created.getUuid().isBlank()) {
+            appointmentUuids.add(created.getUuid());
+        }
+
+        return created;
+    }
 }

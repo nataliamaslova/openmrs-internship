@@ -28,7 +28,6 @@ import org.openmrs.testing.config.Config;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class PatientSteps {

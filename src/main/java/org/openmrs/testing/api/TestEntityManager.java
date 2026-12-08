@@ -40,9 +40,6 @@ public class TestEntityManager {
 	private final ConceptRegistry conceptRegistry;
 
 
-
-
-
 	private final List<String> createdPatientUuids = new ArrayList<>();
 	private final List<String> createdAppointmentUuids = new ArrayList<>();
 	private final List<String> createdVisitUuids = new ArrayList<>();
@@ -243,6 +240,42 @@ public class TestEntityManager {
 		return visitResponse;
 	}
 
+	public VisitResponse createVisit(){
+		PatientResponse patient = SessionStorage.getPatient();
+		AppointmentResponse appointmentResponse = SessionStorage.getAppointment();
+		// CreateVisitRequest.builder()
+		//				.visitType(visitTypeUuid)
+		//				.patient(patientResponse.getUuid())
+		//				.startDatetime(startDatetime)
+		//				.location(locationUuid)
+		//				.build();
+		// locationUuid = appointment.getLocation().getUuid();
+		// visitTypeUuid = entities.getFirstVisitTypeUuid();
+		 	String dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+						.minusMinutes(1)
+						.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
+				.patient(patient.getUuid())
+				.visitType(getFirstVisitTypeUuid())
+				.location(appointmentResponse.getLocation().getUuid())
+				.startDatetime(dateNow)
+				.build();
+
+		VisitResponse visitResponse =
+				visitSteps.createVisit(visitRequest);
+
+		if (visitResponse == null || visitResponse.getUuid() == null) {
+			throw new IllegalStateException(
+					"Сервер не вернул UUID созданного визита"
+			);
+		}
+
+		createdVisitUuids.add(visitResponse.getUuid());
+		return visitResponse;
+	}
+
+
+
 	// ===============================
 	// ЭНКАУНТЕРЫ
 	// ===============================
@@ -294,6 +327,7 @@ public class TestEntityManager {
 	public String conceptUuid(Concept concept) {
 		return conceptRegistry.getUuid(concept);
 	}
+
 
 	// ===============================
 	// УДАЛЕНИЕ

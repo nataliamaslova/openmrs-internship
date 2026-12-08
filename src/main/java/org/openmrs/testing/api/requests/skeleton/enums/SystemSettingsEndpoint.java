@@ -8,7 +8,12 @@ import org.openmrs.testing.api.models.BaseModel;
 
 @Getter
 @AllArgsConstructor
-public enum SystemEndpoint implements Endpoint {
+public enum SystemSettingsEndpoint implements Endpoint {
+
+    SEARCH(
+            "/systemsetting",
+            null,
+            null),
 
     GET_OVERLAPPING_VISITS_SETTING(
             "/systemsetting/visits.allowOverlappingVisits",
@@ -37,11 +42,6 @@ public enum SystemEndpoint implements Endpoint {
     ),
     EXECUTE_TASK(
             "/taskaction",
-            null,
-            null
-    ),
-    CREATE_USER(
-            "/user",
             null,
             null
     );

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.openmrs.testing.api.TestEntityManager;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.visit_response.VisitResponse;
 import org.openmrs.testing.common.annotations.AppointmentSession;
 import org.openmrs.testing.common.annotations.VisitSession;
 import org.openmrs.testing.storage.SessionStorage;
@@ -47,8 +48,8 @@ public class VisitSessionExtension implements
 		context.getStore(NAMESPACE).put(MANAGER_KEY, entityManager);
 
 		for (int i = 0; i < visitCount; i++) {
-			AppointmentResponse appointment = entityManager.createAppointment();
-			SessionStorage.add(appointment);
+			VisitResponse visit = entityManager.createVisit();
+			SessionStorage.add(visit);
 		}
 	}
 

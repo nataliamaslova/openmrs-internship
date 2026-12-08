@@ -5,12 +5,12 @@ import io.restassured.filter.log.RequestLoggingFilter;
 import io.restassured.filter.log.ResponseLoggingFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
-import org.openmrs.testing.api.constants.Authorization;
 import org.openmrs.testing.config.Config;
 
 import java.util.List;
 
 import static io.restassured.RestAssured.preemptive;
+import static org.openmrs.testing.api.constants.AuthorizationConstants.SESSION_COOKIE;
 
 public class RequestsSpecs {
 
@@ -35,13 +35,7 @@ public class RequestsSpecs {
         return defaultRequestSpecBuilder().build();
     }
 
-//    public static RequestSpecification adminSpec() {
-//        return defaultRequestSpecBuilder()
-//                .addHeader("Authorization", "Basic YWRtaW46QWRtaW4xMjM=")
-//                .build();
-//    }
-
-    public static RequestSpecification authAdminSpec() {
+     public static RequestSpecification authAdminSpec() {
         return defaultRequestSpecBuilder()
                 .setAuth(preemptive().basic(
                         Config.getProperty("admin.username"),
@@ -50,10 +44,11 @@ public class RequestsSpecs {
                 .build();
     }
 
+    /** Без логина и пароля, только с cookie сессии:
+     * так клиент, уже вошедший в систему, обращается к API */
     public static RequestSpecification sessionSpec(String sessionId) {
-        return new RequestSpecBuilder()
-                .addRequestSpecification(RequestsSpecs.unauthSpec())
-                .addCookie(Authorization.SESSION_COOKIE, sessionId)
+        return defaultRequestSpecBuilder()
+                .addCookie(SESSION_COOKIE, sessionId)
                 .build();
     }
 }
