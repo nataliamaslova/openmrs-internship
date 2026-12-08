@@ -10,7 +10,7 @@ record PatientSearchData(String fullName, String openMrsId) {
     static PatientSearchData load(RequestSpecification requestSpecification, String patientUuid) {
         PatientResponse patient = new PatientSteps(requestSpecification).getPatient(patientUuid);
         PreferredName name = patient.getPerson().getPreferredName();
-        String fullName = name.getGivenName() + " " + name.getFamilyName();
+        String fullName = name.getDisplay();
         String openMrsId = patient.getIdentifiers().getFirst().getIdentifier();
 
         return new PatientSearchData(fullName, openMrsId);
