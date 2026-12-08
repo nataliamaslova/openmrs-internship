@@ -17,6 +17,8 @@ import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.FieldError;
 import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.*;
+import org.openmrs.testing.api.requests.skeleton.enums.PatientEndpoint;
+import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 
@@ -48,7 +50,12 @@ public class PatientValidationTest extends BaseApiTest {
                 .contains(ApiErrorMessage.NONSENSICAL_DATE);
     }
 
-
+    /**
+     * Verifies the current behavior of OpenMRS when format
+     * validation for optional fields is not configured.
+     * Non-standard phone, email, and postal code values
+     * are accepted and persisted without modification.
+     */
     @DisplayName("B-06 | Accept patient data with non-standard phone, email, or postal code formats")
     @ParameterizedTest(name = "Non-standard {0} format: {1}")
     @MethodSource("invalidPatientFormats")
@@ -57,7 +64,15 @@ public class PatientValidationTest extends BaseApiTest {
     ) {
         PatientRequest patient = field.prepare(testDataFactory, value);
         PatientResponse createdPatient = entities.createPatient(patient);
+
         assertThat(createdPatient.getUuid()).isNotBlank();
+
+        PatientResponse savedPatient = patientSteps.getPatient(createdPatient.getUuid());
+
+        assertThat(field.readSavedValue(savedPatient))
+                .as("Saved value for %s", field)
+                .isEqualTo(value);
+
     }
 
     private static Stream<Arguments> invalidPatientFormats() {
