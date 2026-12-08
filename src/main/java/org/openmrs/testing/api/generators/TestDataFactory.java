@@ -127,7 +127,7 @@ public final class TestDataFactory {
         PatientRequest patient = validPatientRequest();
 
         PersonAttributeRequest attribute = PersonAttributeRequest.builder()
-                .attributeType(patientSteps.findAttributeTypeUuid(attributeTypeName))
+                .attributeType(patientSteps.findPersonAttributeTypeUuid(attributeTypeName))
                 .value(value)
                 .build();
 

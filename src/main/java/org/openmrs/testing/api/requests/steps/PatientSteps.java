@@ -244,26 +244,6 @@ public class PatientSteps {
         return "Patient" + suffix;
     }
 
-    /**
-     * Находит UUID типа атрибута пациента по его отображаемому имени
-     * в справочнике OpenMRS, например Email или Telephone Number.
-     * Этот UUID передаётся в поле attributeType при сборке запроса пациента.
-     */
-    public String findAttributeTypeUuid(String attributeTypeName) {
-        ResponseSpecification okResponseSpec = ResponseSpecs.ok();
-        PersonAttributeTypeRequester requester = new PersonAttributeTypeRequester(
-                requestSpecification,
-                ReferenceEndpoint.GET_PERSON_ATTRIBUTE_TYPES,
-                okResponseSpec
-        );
-        return requester.getAll().getResults().stream()
-                .filter(type -> attributeTypeName.equals(type.getDisplay()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        TestErrorMessages.PERSON_ATTRIBUTE_TYPE_NOT_FOUND.formatted(attributeTypeName)
-                ))
-                .getUuid();
-    }
 
     /**
      * Формирует значение параметра q для поиска пациента.
@@ -275,7 +255,6 @@ public class PatientSteps {
             NameRequest name = patient.getPerson().getNames().getFirst();
             return name.getGivenName() + " " + name.getFamilyName();
         }
-
         return patient.getIdentifiers().getFirst().getIdentifier();
     }
 }
