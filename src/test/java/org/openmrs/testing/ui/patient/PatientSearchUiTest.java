@@ -54,8 +54,5 @@ public class PatientSearchUiTest extends BaseUiTest {
         chartPage.shouldDisplayOpenMrsId(patient.openMrsId());
     }
 
-    @AfterEach
-    void closeBrowser() {
-        Selenide.closeWebDriver();
-    }
+
 }

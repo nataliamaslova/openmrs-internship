@@ -1,7 +1,9 @@
 package org.openmrs.testing.ui;
 
 import com.codeborne.selenide.Configuration;
+import com.codeborne.selenide.Selenide;
 import io.restassured.specification.RequestSpecification;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.testing.api.specs.RequestsSpecs;
@@ -31,5 +33,10 @@ public class BaseUiTest implements RequestSpecificationProvider {
                 .open()
                 .login(Config.getProperty("admin.username"), Config.getProperty("admin.password"))
                 .selectOutpatientClinic();
+    }
+
+    @AfterEach
+    void closeBrowser() {
+        Selenide.closeWebDriver();
     }
 }
