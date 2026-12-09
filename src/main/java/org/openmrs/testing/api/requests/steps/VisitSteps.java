@@ -16,6 +16,7 @@ import org.openmrs.testing.api.specs.ResponseSpecs;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class VisitSteps {
 
@@ -98,6 +99,17 @@ public class VisitSteps {
 
         return response.getResults();
     }
+
+    /**
+     * Ищет визит по UUID в истории пациента, включая закрытые визиты.
+     * Возвращает пустой Optional, если визит отсутствует в истории.
+     */
+    public Optional<VisitResponse> findPatientVisit(String patientUuid, String visitUuid) {
+        return getPatientVisits(patientUuid).stream()
+                .filter(visit -> visitUuid.equals(visit.getUuid()))
+                .findFirst();
+    }
+
 
     public void deleteVisit(String uuid, String reason) {
         new CrudRequester(

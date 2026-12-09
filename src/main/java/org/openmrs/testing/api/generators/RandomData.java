@@ -22,6 +22,7 @@ public class RandomData {
 			"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 	private static final String DIGITS = "0123456789";
 	private static final int DEFAULT_STRING_LENGTH = 8;
+	private static final String OPENMRS_ID_CHARACTERS = "0123456789ACDEFGHJKLMNPRTUVWXY";
 
 	private RandomData() {
 	}
@@ -147,5 +148,22 @@ public class RandomData {
 
 	public static String randomUUID(){
 		return java.util.UUID.randomUUID().toString();
+	}
+
+	public static String randomOpenMrsIdentifier(int length) {
+		String base = randomFromCharacters(length - 1, OPENMRS_ID_CHARACTERS);
+		int alphabetSize = OPENMRS_ID_CHARACTERS.length();
+		int sum = 0;
+		int multiplier = 2;
+
+		for (int i = base.length() - 1; i >= 0; i--) {
+			int position = OPENMRS_ID_CHARACTERS.indexOf(base.charAt(i));
+			int weighted = position * multiplier;
+			sum += weighted / alphabetSize + weighted % alphabetSize;
+			multiplier = multiplier == 2 ? 1 : 2;
+		}
+
+		int checkPosition = (alphabetSize - sum % alphabetSize) % alphabetSize;
+		return base + OPENMRS_ID_CHARACTERS.charAt(checkPosition);
 	}
 }

@@ -5,6 +5,7 @@ import org.openmrs.testing.ui.locators.pages.PatientChartPageLocators;
 import org.openmrs.testing.ui.pages.components.StartVisitPanel;
 import org.openmrs.testing.ui.pages.components.VisitNotePanel;
 
+import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.visible;
 
 @Getter
@@ -27,6 +28,10 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
         locators.getAppointmentsLink().shouldBe(visible);
         locators.getVisitsLink().shouldBe(visible);
         return this;
+    }
+
+    public void shouldDisplayOpenMrsId(String expectedOpenMrsId) {
+        locators.getOpenMrsId().shouldBe(visible).shouldHave(exactText(expectedOpenMrsId));
     }
 
     public AppointmentsPage openAppointments() {
