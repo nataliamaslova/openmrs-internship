@@ -298,16 +298,16 @@ public class PatientValidationTest extends BaseApiTest {
         // Read the preferred address returned by OpenMRS.
         PreferredAddress savedAddress = savedPatient.getPerson().getPreferredAddress();
 
-        assertThat(savedPatient.getUuid()).isEqualTo(patientUuid);
-        assertThat(savedName.getGivenName()).isEqualTo(updatedName.getGivenName());
-        assertThat(savedName.getMiddleName()).isEqualTo(updatedName.getMiddleName());
-        assertThat(savedName.getFamilyName()).isEqualTo(updatedName.getFamilyName());
-        assertThat(savedAddress.getAddress1()).isEqualTo(updatedAddress.getAddress1());
-        assertThat(savedAddress.getCityVillage()).isEqualTo(updatedAddress.getCityVillage());
-        assertThat(savedAddress.getCountry()).isEqualTo(updatedAddress.getCountry());
-        assertThat(savedAddress.getPostalCode()).isEqualTo(updatedAddress.getPostalCode());
+        softly.assertThat(savedPatient.getUuid()).isEqualTo(patientUuid);
+        softly.assertThat(savedName.getGivenName()).isEqualTo(updatedName.getGivenName());
+        softly.assertThat(savedName.getMiddleName()).isEqualTo(updatedName.getMiddleName());
+        softly.assertThat(savedName.getFamilyName()).isEqualTo(updatedName.getFamilyName());
+        softly.assertThat(savedAddress.getAddress1()).isEqualTo(updatedAddress.getAddress1());
+        softly.assertThat(savedAddress.getCityVillage()).isEqualTo(updatedAddress.getCityVillage());
+        softly.assertThat(savedAddress.getCountry()).isEqualTo(updatedAddress.getCountry());
+        softly.assertThat(savedAddress.getPostalCode()).isEqualTo(updatedAddress.getPostalCode());
 
-        assertThat(savedPatient.getPerson().getAttributes())
+        softly.assertThat(savedPatient.getPerson().getAttributes())
                 .filteredOn(attribute -> emailTypeUuid.equals(attribute.getAttributeType().getUuid()))
                 .extracting(PersonAttributeResponse::getValue)
                 .containsExactly(updatedEmail.getValue());
