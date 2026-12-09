@@ -1,14 +1,18 @@
 package org.openmrs.testing.ui.pages.components;
 
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.WebDriverRunner;
 import lombok.Getter;
 import org.openmrs.testing.ui.locators.components.AppointmentFormLocators;
 import org.openmrs.testing.ui.pages.AppointmentsPage;
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.interactions.Actions;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
 
 @Getter
@@ -69,8 +73,16 @@ public class AppointmentForm {
     }
 
     public AppointmentForm setDurationMinutes(int minutes) {
-        locators.getDurationInput().shouldBe(visible)
-                .setValue(String.valueOf(minutes));
+        var durationInput = locators.getDurationInput().shouldBe(visible);
+        new Actions(WebDriverRunner.getWebDriver())
+                .click(durationInput)
+                .keyDown(Keys.CONTROL)
+                .sendKeys("a")
+                .keyUp(Keys.CONTROL)
+                .sendKeys(String.valueOf(minutes))
+                .sendKeys(Keys.TAB)
+                .perform();
+        durationInput.shouldHave(value(String.valueOf(minutes)));
         return this;
     }
 
@@ -82,6 +94,16 @@ public class AppointmentForm {
     public AppointmentsPage save() {
         locators.getSaveButton().shouldBe(visible).click();
         return new AppointmentsPage(patientUuid);
+    }
+
+    public AppointmentForm clickSave() {
+        locators.getSaveButton().shouldBe(visible).click();
+        return this;
+    }
+
+    public AppointmentForm shouldShowPatientDoubleBookingMessage() {
+        locators.getPatientDoubleBookingNotification().shouldBe(visible);
+        return this;
     }
 
     private void selectOption(SelenideElement select, String option) {

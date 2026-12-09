@@ -233,6 +233,18 @@ public class TestEntityManager {
 		return appointment;
 	}
 
+    public void registerAppointmentForCleanup(String appointmentUuid) {
+        if (appointmentUuid == null || appointmentUuid.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Appointment UUID must not be blank"
+            );
+        }
+
+        if (!createdAppointmentUuids.contains(appointmentUuid)) {
+            createdAppointmentUuids.add(appointmentUuid);
+        }
+    }
+
 
 	/**
 	 * Метод без аргументов для использования в AppointmentSessionExtension
