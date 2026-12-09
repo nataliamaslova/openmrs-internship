@@ -4,16 +4,15 @@ import io.restassured.common.mapper.TypeRef;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
+import org.openmrs.testing.api.constants.TestErrorMessages;
 import org.openmrs.testing.api.models.ResultsResponse;
+import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.identifier_response.GeneratedIdentifierResponse;
 import org.openmrs.testing.api.models.identifier_response.IdentifierSourceResponse;
-import org.openmrs.testing.api.models.patient_request.Address;
-import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
-import org.openmrs.testing.api.models.patient_request.NameRequest;
-import org.openmrs.testing.api.models.patient_request.PatientRequest;
-import org.openmrs.testing.api.models.patient_request.PersonRequest;
-import org.openmrs.testing.api.models.patient_request.PersonUpdateRequest;
+import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.models.patient_response.PersonAttributeResponse;
+import org.openmrs.testing.api.models.patient_response.PersonResponse;
 import org.openmrs.testing.api.models.reference_response.LocationResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.IdentifierEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.PatientEndpoint;
@@ -99,6 +98,12 @@ public class PatientSteps {
         ).create(patient);
     }
 
+    public ApiErrorResponse createPatientExpectingBadRequest(PatientRequest patient) {
+        return createPatient(patient, ResponseSpecs.badRequest())
+                .extract()
+                .as(ApiErrorResponse.class);
+    }
+
     public PatientResponse getPatient(String patientUuid) {
         return new CrudRequester(requestSpecification, PatientEndpoint.GET_BY_UUID, ResponseSpecs.ok())
                 .get(patientUuid, Map.of("v", "full")).extract().as(PatientResponse.class);
@@ -111,6 +116,49 @@ public class PatientSteps {
         }
         new CrudRequester(requestSpecification, PersonEndpoint.UPDATE, ResponseSpecs.ok())
                 .update(patient.getPerson().getUuid(), update);
+        return getPatient(patientUuid);
+    }
+
+    public void updatePatientName(String personUuid, String nameUuid, NameRequest update) {
+        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_NAME, ResponseSpecs.ok())
+                .execute(Map.of("uuid", personUuid, "nameUuid", nameUuid), update);
+    }
+
+    public void updatePatientAddress(String personUuid, String addressUuid, Address update) {
+        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ADDRESS, ResponseSpecs.ok())
+                .execute(Map.of("uuid", personUuid, "addressUuid", addressUuid), update);
+    }
+
+    public void updatePatientAttribute(String personUuid, String attributeUuid, PersonAttributeRequest update) {
+        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ATTRIBUTE, ResponseSpecs.ok())
+                .execute(Map.of("uuid", personUuid, "attributeUuid", attributeUuid), update);
+    }
+
+    /**
+     * Finds the existing name, address, and email records for the patient.
+     * Updates those records and reloads the patient so the test can verify the saved values.
+     */
+    public PatientResponse updatePatientDetails(
+            String patientUuid,
+            NameRequest updatedName,
+            Address updatedAddress,
+            PersonAttributeRequest updatedEmail
+    ) {
+        //загружает карточку и берёт из неё данные человека
+        PersonResponse person = getPatient(patientUuid).getPerson();
+        //возвращает UUID человека, который нужен для запросов редактирования.
+        String personUuid = person.getUuid();
+
+        // Find the patient's existing email attribute by its type UUID.
+        PersonAttributeResponse email = person.getAttributes().stream()
+                .filter(attribute -> updatedEmail.getAttributeType().equals(attribute.getAttributeType().getUuid()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Registered patient's email was not found"));
+        //update full name(given, middle,last)
+        updatePatientName(personUuid, person.getPreferredName().getUuid(), updatedName);
+        updatePatientAddress(personUuid, person.getPreferredAddress().getUuid(), updatedAddress);
+        updatePatientAttribute(personUuid, email.getUuid(), updatedEmail);
+
         return getPatient(patientUuid);
     }
 
@@ -131,7 +179,9 @@ public class PatientSteps {
         return results(response, "patient search").stream().map(PatientResponse::getUuid).toList();
     }
 
-    /** UUID типа атрибута человека по отображаемому имени, например "Telephone Number" */
+    /**
+     * UUID типа атрибута человека по отображаемому имени, например "Telephone Number"
+     */
     public String findPersonAttributeTypeUuid(String displayName) {
         return new PersonAttributeTypeRequester(
                 requestSpecification, ReferenceEndpoint.GET_PERSON_ATTRIBUTE_TYPES, ResponseSpecs.ok())
@@ -192,5 +242,19 @@ public class PatientSteps {
                 .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
                 .toString();
         return "Patient" + suffix;
+    }
+
+
+    /**
+     * Формирует значение параметра q для поиска пациента.
+     * Берёт из запроса на регистрацию полное имя или OpenMRS ID
+     * в зависимости от выбранного критерия поиска.
+     */
+    public String buildSearchQuery(String searchBy, PatientRequest patient) {
+        if ("name".equals(searchBy)) {
+            NameRequest name = patient.getPerson().getNames().getFirst();
+            return name.getGivenName() + " " + name.getFamilyName();
+        }
+        return patient.getIdentifiers().getFirst().getIdentifier();
     }
 }

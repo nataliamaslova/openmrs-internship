@@ -21,6 +21,7 @@ import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.models.patient_response.PersonAttributeResponse;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 
 import java.util.List;
@@ -73,7 +74,7 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 
         softly.assertThat(saved.getPerson().getAttributes())
                 .as("telephone number attribute")
-                .extracting(attribute -> (Object) ((Map<?, ?>) attribute).get("value"))
+                .extracting(PersonAttributeResponse::getValue)
                 .contains(phone);
     }
 

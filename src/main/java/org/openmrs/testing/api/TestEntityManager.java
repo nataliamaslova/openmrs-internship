@@ -2,13 +2,14 @@ package org.openmrs.testing.api;
 
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import org.openmrs.testing.api.generators.RandomData;
 import org.apache.http.HttpStatus;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
-import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static io.restassured.RestAssured.given;
+import static org.openmrs.testing.api.constants.PersonAttributeTypeNames.TELEPHONE_NUMBER;
 
 public class TestEntityManager {
 
@@ -56,22 +58,6 @@ public class TestEntityManager {
 		this.visitSteps = new VisitSteps(requestSpecification);
 		this.requestSpecification = requestSpecification;
         this.userSteps = new UserSteps(requestSpecification);
-	}
-
-	/**
-	 * Создаёт пациента по готовому запросу (ожидается 201) и запоминает его для удаления
-	 */
-	public PatientResponse createPatient(PatientRequest request) {
-		PatientResponse patient = patientSteps.createPatient(request);
-
-		if (patient == null || patient.getUuid() == null) {
-			throw new IllegalStateException(
-					"Сервер не вернул UUID созданного пациента"
-			);
-		}
-
-		createdPatientUuids.add(patient.getUuid());
-		return patient;
 	}
 
 	/**
@@ -175,6 +161,28 @@ public class TestEntityManager {
 	}
 
 	/**
+	 * Регистрирует пациента из подготовленного запроса и сохраняет UUID
+	 * карточки для автоматической очистки после теста.
+	 * В B-11 это позволяет искать пациента по имени или OpenMRS ID
+	 * из того же запроса, который был отправлен при регистрации.
+	 */
+	public PatientResponse createPatient(PatientRequest request) {
+		PatientResponse patient = patientSteps.createPatient(request);
+
+		if (patient == null || patient.getUuid() == null) {
+			throw new IllegalStateException("Сервер не вернул UUID созданного пациента");
+		}
+
+		createdPatientUuids.add(patient.getUuid());
+		return patient;
+  }
+
+	public PatientResponse createPatientWithPhone() {
+		PatientRequest request = testDataFactory.patientWithAttribute(TELEPHONE_NUMBER, RandomData.randomPhone());
+		return createPatient(request);
+	}
+
+  /**
 	 * Пользователь без ролей для тестов входа; удаляется в cleanup() полностью (purge)
 	 */
 	public TestUser createUser() {

@@ -26,7 +26,7 @@ public class PersonResponse extends BaseModel {
     private String causeOfDeath;
     private PreferredName preferredName;
     private PreferredAddress preferredAddress;
-    private List<Object> attributes;
+    private List<PersonAttributeResponse> attributes;
     private boolean voided;
     private String birthtime;
     private boolean deathdateEstimated;
