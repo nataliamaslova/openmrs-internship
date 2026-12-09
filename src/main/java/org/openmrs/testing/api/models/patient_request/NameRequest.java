@@ -17,6 +17,7 @@ public class NameRequest extends BaseModel {
     @GenerateRules(regex = "[A-Za-z0-9]{3,15}$")
     private String givenName;
 
+    @GenerateRules(regex = "[A-Za-z0-9]{3,15}$")
     private String middleName;
 
     @GenerateRules(regex = "[A-Za-z0-9]{3,15}$")

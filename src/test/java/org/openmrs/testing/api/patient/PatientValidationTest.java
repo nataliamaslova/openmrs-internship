@@ -42,8 +42,11 @@ public class PatientValidationTest extends BaseApiTest {
     void rejectsPatientCreationWhenBirthdateIsMoreThan140YearsAgo() {
         PatientRequest patient = testDataFactory.patientWithBirthdateMoreThan140YearsAgo();
 
-        ApiErrorResponse errorResponse = patientSteps.createPatientExpectingBadRequest(patient);
-
+        ApiErrorResponse errorResponse = entities.attemptCreatePatient(patient)
+                .then()
+                .spec(ResponseSpecs.badRequest())
+                .extract()
+                .as(ApiErrorResponse.class);
         assertThat(errorResponse.getError().getBirthdateErrors())
                 .extracting(FieldError::getMessage)
                 .contains(ApiErrorMessage.NONSENSICAL_DATE);
@@ -153,6 +156,7 @@ public class PatientValidationTest extends BaseApiTest {
      * // On the local QA distribution, COUNTRY, PHONE, and EMAIL return HTTP 500
      * // at 51 characters. For COUNTRY, the response reports a database length error("Data too long for column 'country'").
      */
+
     @DisplayName("B-08-01 | Reject patient field values over the length limit")
     @Tag("negative")
     @Tag("high")
@@ -162,8 +166,11 @@ public class PatientValidationTest extends BaseApiTest {
         //фабрика берёт обычный запрос на регистрацию пациента и заменяет в нём только город на строку из 256 символов.
         PatientRequest request = testDataFactory.patientWithFieldLength(field, length);
         //отправляем запрос и получаем ответ
-        ApiErrorResponse response = patientSteps.createPatientExpectingBadRequest(request);
-
+        ApiErrorResponse response = entities.attemptCreatePatient(request)
+                .then()
+                .spec(ResponseSpecs.badRequest())
+                .extract()
+                .as(ApiErrorResponse.class);
         //сохраняем все ошибки по полям, которые сервер прислал в блоке "fieldErrors"
         Map<String, List<FieldError>> fieldErrors = response.getError().getFieldErrors();
         assertThat(fieldErrors).as("Validation errors for %s", field).isNotEmpty();
