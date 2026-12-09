@@ -46,4 +46,11 @@ public class ErrorDetails {
         return fieldErrors.getOrDefault("birthdate", List.of());
 
     }
+
+    public List<FieldError> getStartDatetimeErrors() {
+        if (fieldErrors == null) {
+            return List.of();
+        }
+        return fieldErrors.getOrDefault("startDatetime", List.of());
+    }
 }

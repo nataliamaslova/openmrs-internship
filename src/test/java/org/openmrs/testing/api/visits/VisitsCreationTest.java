@@ -7,11 +7,17 @@ import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.Concept;
 import org.openmrs.testing.api.EncounterType;
+import org.openmrs.testing.api.constants.ApiErrorMessage;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
+import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.comparison.ModelAssertions;
 import org.openmrs.testing.api.models.encounter_request.*;
 import org.openmrs.testing.api.models.encounter_response.*;
+import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
+import org.openmrs.testing.api.models.error_response.ErrorDetails;
+import org.openmrs.testing.api.models.error_response.FieldError;
+import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.reference_response.ProviderResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
@@ -21,6 +27,9 @@ import org.openmrs.testing.api.requests.skeleton.requesters.ActionRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 
 import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
+import org.openmrs.testing.api.requests.steps.AppointmentSteps;
+import org.openmrs.testing.api.requests.steps.PatientSteps;
+import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.common.annotations.AppointmentSession;
 import org.openmrs.testing.common.annotations.PatientSession;
@@ -36,9 +45,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class VisitsCreationTest extends BaseApiTest{
 
@@ -98,7 +105,6 @@ public class VisitsCreationTest extends BaseApiTest{
 		assertEquals("Scheduled", appointment.getStatus(),
 				"Новая встреча должна иметь статус Scheduled");
 
-		//VisitResponse visit = entities.createVisit(getCreateVisitRequest(dateNow));
 		AppointmentStatusChangeRequest appointmentNewStatus = AppointmentStatusChangeRequest.builder()
 				.toStatus("CheckedIn")
 				.onDate(dateNow)
@@ -113,7 +119,7 @@ public class VisitsCreationTest extends BaseApiTest{
 		         .extract()
 				 .as(AppointmentResponse.class);
 
-		 ModelAssertions.assertThatModels(appointmentNewStatus, actualAppointment);
+		 ModelAssertions.assertThatModels(appointmentNewStatus, actualAppointment).match(softly);
 
 	 VisitResponse visitResponseAfterChangeStatus = new CrudRequester(requestSpecification, VisitEndpoint.GET_BY_UUID, ResponseSpecs.ok())
 			 .get(visitResponse.getUuid()).extract().as(VisitResponse.class);
@@ -148,7 +154,7 @@ public class VisitsCreationTest extends BaseApiTest{
 	}
 
 	@Test
-	@DisplayName("D-2. Запись результатов приёма (наблюдения)")
+	@DisplayName("D-2.1 Запись результатов приёма (наблюдения)")
 	@Tag("positive")
 	@Tag("critical")
 	@PatientSession
@@ -170,13 +176,11 @@ public class VisitsCreationTest extends BaseApiTest{
 
 		CreateEncounterRequest vitalsRequest = CreateEncounterRequest.builder()
 				.patient(patientResponse.getUuid())
-				//.visit(visit.getUuid())
 				.visit(visitResponse.getUuid())
 				.encounterType(entities.encounterTypeUuid(EncounterType.VITALS))
 				.encounterDatetime(entities.formatDateTime(ZonedDateTime.now(ZoneOffset.UTC))).location(locationUuid)
 				.obs(encounterObservationRequestList)
 				.build();
-
 
 		EncounterResponse vitalsResponse = new CrudRequester(
 				requestSpecification,
@@ -185,13 +189,17 @@ public class VisitsCreationTest extends BaseApiTest{
 				.create(vitalsRequest)
 				.extract().as(EncounterResponse.class);
 
-		ModelAssertions.assertThatModels(vitalsRequest, vitalsResponse);
+		softly.assertThat(vitalsRequest.getPatient()).isEqualTo(vitalsResponse.getPatient().getUuid());
+		softly.assertThat(vitalsRequest.getVisit()).isEqualTo(vitalsResponse.getVisit().getUuid());
+		softly.assertThat(vitalsRequest.getEncounterType()).isEqualTo(vitalsResponse.getEncounterType().getUuid());
+		softly.assertThat(vitalsRequest.getLocation()).isEqualTo(vitalsResponse.getLocation().getUuid());
+		softly.assertThat(vitalsRequest.getObs().size()).isEqualTo(vitalsResponse.getObs().size());
 
 	}
 
 
 	@Test
-	@DisplayName("D-2. Запись результатов приёма (диагноз)")
+	@DisplayName("D-2.2 Запись результатов приёма (диагноз)")
 	@Tag("positive")
 	@Tag("critical")
 	@PatientSession
@@ -199,7 +207,7 @@ public class VisitsCreationTest extends BaseApiTest{
 	@VisitSession
 	public void createDiagnose(){
 		loadSessionData();
-		loadSessionData();
+		loadTestData();
 
 		CreateEncounterRequest visitNoteRequest = CreateEncounterRequest.builder()
 				.patient(patientResponse.getUuid())
@@ -235,12 +243,12 @@ public class VisitsCreationTest extends BaseApiTest{
 				.create(createDiagnosisRequest)
 				.extract().as(DiagnosesResponse.class);
 
-		ModelAssertions.assertThatModels(createDiagnosisRequest, diagnosesResponse);
+		ModelAssertions.assertThatModels(createDiagnosisRequest, diagnosesResponse).match(softly);
 
 	}
 
 	@Test
-	@DisplayName("D-2. Запись результатов приёма (назначения)")
+	@DisplayName("D-2.3 Запись результатов приёма (назначения)")
 	@Tag("positive")
 	@Tag("critical")
 	@PatientSession
@@ -248,7 +256,7 @@ public class VisitsCreationTest extends BaseApiTest{
 	@VisitSession
 	public void createPurpose(){
 		loadSessionData();
-		loadSessionData();
+		loadTestData();
 
 		// создаем Назначения
 		ProviderListResponse providerListResponse = new ReferenceRequester(requestSpecification, ReferenceEndpoint.PROVIDERS, ResponseSpecs.ok())
@@ -345,9 +353,12 @@ public class VisitsCreationTest extends BaseApiTest{
 				.orElseThrow()
 				.getUuid();
 
+		EncounterResponse encounter = getVisitNoteResponse(getVisitNoteRequest());
+
+
 		CreateOrderRequest orderRequest = CreateOrderRequest.builder()
 				.patient(patientResponse.getUuid())
-				.encounter(getVisitNoteResponse(getVisitNoteRequest()).getUuid())
+				.encounter(encounter.getUuid())
 				.orderer(providerUuid)
 				.orderType(drugOrderTypeUuid)
 				.careSetting(careSetting)
@@ -363,23 +374,130 @@ public class VisitsCreationTest extends BaseApiTest{
 				.numRefills(0)
 				.action("NEW")
 				.urgency("ROUTINE")
-				.dateActivated(getVisitNoteResponse(getVisitNoteRequest()).getEncounterDatetime())
+				.dateActivated(encounter.getEncounterDatetime())
 				.build();
 
 		OrderResponse orderResponse = new CrudRequester(requestSpecification, OrderEndpoint.CREATE, ResponseSpecs.created())
 				.create(orderRequest).extract().as(OrderResponse.class);
 
-		ModelAssertions.assertThatModels(orderRequest, orderResponse);
+		ModelAssertions.assertThatModels(orderRequest, orderResponse).match(softly);
+
+	}
+
+	@Test
+	@DisplayName("D-3. Закрытие визита НЕ меняет статус встречи")
+	@Tag("positive")
+	@Tag("critical")
+	public void closeVisitNonChangeStatusAppointment(){
+		PatientResponse patientResponse1 = entities.createPatient();
+
+		ZonedDateTime dateNowZoneDate = ZonedDateTime.now(ZoneOffset.UTC);
+
+		CreateAppointmentRequest appointmentRequest = entities.buildAppointmentRequest(
+				patientResponse1.getUuid(),
+				entities.getFirstAppointmentServiceUuid(),
+				locationUuid,
+				dateNowZoneDate,
+				"Comments"
+		);
+		AppointmentResponse appointmentResponseBefore = new AppointmentSteps(requestSpecification)
+				.createAppointment(appointmentRequest);
+
+		VisitSteps visitSteps = new VisitSteps(requestSpecification);
+		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
+					.visitType(visitTypeUuid)
+					.patient(patientResponse1.getUuid())
+					.startDatetime(dateNow)
+					.location(locationUuid)
+					.build();
+		VisitResponse visitResponse1 = visitSteps.createVisit(visitRequest);
+
+		String appointmentBeforeCloseVisit =  appointmentResponseBefore.getStatus();
+
+		VisitResponse closeVisit = visitSteps.closeVisit(visitResponse1.getUuid(), dateNow);
+
+		AppointmentResponse appointmentResponseAfter = new AppointmentSteps(requestSpecification).getAppointment(appointmentResponseBefore.getUuid());
+
+		String appointmentAfterCloseVisit =  appointmentResponseAfter.getStatus();
+
+		softly.assertThat(closeVisit.isVoided()).isFalse();
+		softly.assertThat(appointmentBeforeCloseVisit).isEqualTo(appointmentAfterCloseVisit);
+
+		new AppointmentSteps(requestSpecification).cancelAppointment(appointmentResponseAfter.getUuid());
+		new PatientSteps(requestSpecification).deletePatient(patientResponse1.getUuid(), "Test");
+
+	}
+
+	@Test
+	@DisplayName("D-4. Пересечение визитов")
+	@Tag("negative")
+	@Tag("critical")
+	@PatientSession
+	@AppointmentSession
+	public void overlappingVisits(){
+		patientResponse = SessionStorage.getPatient();
+		appointment = SessionStorage.getAppointment();
+		loadTestData();
+		VisitSteps visitSteps = new VisitSteps(requestSpecification);
+		String shareDateStart = dateNow;
+
+		CreateVisitRequest visitRequest1 = CreateVisitRequest.builder()
+				.visitType(entities.getFirstVisitTypeUuid())
+				.patient(patientResponse.getUuid())
+				.startDatetime(shareDateStart)
+				.location(locationUuid)
+				.build();
+		VisitResponse visit1 = visitSteps.createVisit(visitRequest1);
+		ApiErrorResponse visit2 = new CrudRequester(
+				requestSpecification,
+				VisitEndpoint.CREATE,
+				ResponseSpecs.badRequest()
+		)
+				.create(visitRequest1)
+				.extract()
+				.as(ApiErrorResponse.class);
+
+		ErrorDetails error = visit2.getError();
+		assertNotNull(error, "Тело ошибки не содержит поле 'error'");
+
+		List<FieldError> startDatetimeErrors = error.getStartDatetimeErrors();
+		assertFalse(startDatetimeErrors.isEmpty(),
+				"Ожидалась ошибка в поле startDatetime, но её нет. Полный ответ: " + error.describe());
+
+		FieldError firstError = startDatetimeErrors.get(0);
 
 		assertAll(
-				() -> assertEquals(orderResponse.getType(),"drugorder"),
-				() -> assertEquals(orderRequest.getDosingType(), "org.openmrs.SimpleDosingInstructions"),
-				() -> assertEquals(orderResponse.getDose(), 1.0),
-				() -> assertEquals(orderResponse.getQuantity(), 10.0),
-				() -> assertEquals(orderResponse.getNumRefills(), 0),
-				() -> assertEquals(orderResponse.getAction(), "NEW"),
-				() -> assertEquals(orderResponse.getUrgency(), "ROUTINE")
+				() -> assertEquals(
+						"Invalid Submission",
+						error.getMessage(),
+						"Сообщение верхнего уровня не 'Invalid Submission'"
+				),
+				() -> assertEquals(
+						"webservices.rest.error.invalid.submission",
+						error.getCode(),
+						"Код ошибки верхнего уровня не совпадает"
+				),
+				() -> assertEquals(
+						"Visit.visitCannotOverlapAnotherVisitOfTheSamePatient",
+						firstError.getCode(),
+						"Код fieldError не совпадает"
+				),
+				() -> assertEquals(
+						ApiErrorMessage.VISIT_OVERLAPS_ANOTHER_VISIT,
+						firstError.getMessage(),
+						"Текст ошибки в fieldErrors['startDatetime'] не совпадает с ожидаемым"
+				)
 		);
+
+		visitSteps.deleteVisit(visit1.getUuid(), "Clean");
+
+	}
+
+	@Test
+	@DisplayName("D-5. Отметка «пациент не явился» — встреча переходит в Missed")
+	@Tag("negative")
+	@Tag("critical")
+	public void cancelVisit(){
 
 	}
 

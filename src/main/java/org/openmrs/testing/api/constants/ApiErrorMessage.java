@@ -6,4 +6,5 @@ public final class ApiErrorMessage {
     }
 
     public static final String NONSENSICAL_DATE = "Nonsensical date, please check.";
+    public static final String VISIT_OVERLAPS_ANOTHER_VISIT  = "This visit overlaps with another visit of the same patient.";
 }

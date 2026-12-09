@@ -371,14 +371,6 @@ public class TestEntityManager {
 	public VisitResponse createVisit(){
 		PatientResponse patient = SessionStorage.getPatient();
 		AppointmentResponse appointmentResponse = SessionStorage.getAppointment();
-		// CreateVisitRequest.builder()
-		//				.visitType(visitTypeUuid)
-		//				.patient(patientResponse.getUuid())
-		//				.startDatetime(startDatetime)
-		//				.location(locationUuid)
-		//				.build();
-		// locationUuid = appointment.getLocation().getUuid();
-		// visitTypeUuid = entities.getFirstVisitTypeUuid();
 		 	String dateNow = ZonedDateTime.now(ZoneOffset.UTC)
 						.minusMinutes(1)
 						.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
