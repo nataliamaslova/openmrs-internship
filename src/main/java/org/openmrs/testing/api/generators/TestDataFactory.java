@@ -121,21 +121,21 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 		return patient;
 	}
 
-/**
-	 * Все UUID и справочные значения appointmentKind/status
-	 * должны быть допустимы для текущего стенда.
-	 */
-	public static CreateAppointmentRequest validAppointmentRequest(
-			String patientUuid,
-			String serviceUuid,
-			String locationUuid,
-			String providerUuid,
-			String appointmentKind,
-			String status
-	) {
-		OffsetDateTime start = RandomData.randomFutureDateTime()
-				.atOffset(ZoneOffset.UTC)
-				.truncatedTo(ChronoUnit.SECONDS);
+    /**
+     * Все UUID и справочные значения appointmentKind/status
+     * должны быть допустимы для текущего стенда.
+     */
+    public static CreateAppointmentRequest validAppointmentRequest(
+            String patientUuid,
+            String serviceUuid,
+            String locationUuid,
+            String providerUuid,
+            String appointmentKind,
+            String status
+    ) {
+        OffsetDateTime start = RandomData.randomFutureDateTime()
+                .atOffset(ZoneOffset.UTC)
+                .truncatedTo(ChronoUnit.SECONDS);
 
 		OffsetDateTime end = start.plusMinutes(APPOINTMENT_DURATION_MINUTES);
 
@@ -238,7 +238,5 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 	private static String format(OffsetDateTime dateTime) {
 		return API_DATE_TIME_FORMATTER.format(dateTime);
 	}
-
-
 
 }

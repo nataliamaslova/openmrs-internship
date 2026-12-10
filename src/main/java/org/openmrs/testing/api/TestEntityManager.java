@@ -2,6 +2,7 @@ package org.openmrs.testing.api;
 
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import org.openmrs.testing.api.generators.RandomData;
 import org.apache.http.HttpStatus;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
@@ -9,9 +10,9 @@ import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.encounter_request.CreateEncounterRequest;
 import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
 import org.openmrs.testing.api.models.encounter_response.EncounterResponse;
+import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
-import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static io.restassured.RestAssured.given;
+import static org.openmrs.testing.api.constants.PersonAttributeTypeNames.TELEPHONE_NUMBER;
 
 public class TestEntityManager {
 
@@ -482,7 +484,7 @@ public class TestEntityManager {
 	private void safeDeletePatient(String uuid) {
 		try {
 			patientSteps.deletePatient(uuid, "Cleanup");
-		} catch (Throwable e) {
+		} catch (Exception e) {
 			System.err.println(
 					"Failed to delete patient " + uuid + ": " + e.getMessage()
 			);
@@ -509,6 +511,15 @@ public class TestEntityManager {
 		}
 	}
 
+	private void safeCloseVisit(String uuid) {
+		try {
+			visitSteps.closeVisit(uuid, "Cleanup");
+		} catch (Exception e) {
+			System.err.println(
+					"Failed to close visit " + uuid + ": " + e.getMessage()
+			);
+		}
+	}
 
     // Подготавливает запрос запланированной встречи с данными, найденными на стенде
     public CreateAppointmentRequest prepareScheduledAppointmentRequest(
