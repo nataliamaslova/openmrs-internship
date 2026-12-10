@@ -7,6 +7,9 @@ import org.apache.http.HttpStatus;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.encounter_request.CreateEncounterRequest;
+import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
+import org.openmrs.testing.api.models.encounter_response.EncounterResponse;
 import org.openmrs.testing.api.models.patient_request.PatientRequest;
 import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
 import org.openmrs.testing.api.models.patient_request.NameRequest;
@@ -21,6 +24,8 @@ import org.openmrs.testing.api.requests.steps.UserSteps;
 import org.openmrs.testing.api.requests.steps.UserSteps.TestUser;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.storage.ConceptRegistry;
+import org.openmrs.testing.storage.EncounterTypeRegistry;
 import org.openmrs.testing.storage.SessionStorage;
 
 import java.time.ZoneOffset;
@@ -39,6 +44,9 @@ public class TestEntityManager {
 	private final PatientSteps patientSteps;
 	private final AppointmentSteps appointmentSteps;
 	private final VisitSteps visitSteps;
+	private final EncounterTypeRegistry encounterTypeRegistry;
+	private final EncounterSteps encounterSteps;
+	private final ConceptRegistry conceptRegistry;
 	private final UserSteps userSteps;
 	private final RequestSpecification requestSpecification;
 
@@ -57,7 +65,27 @@ public class TestEntityManager {
 		this.appointmentSteps = new AppointmentSteps(requestSpecification);
 		this.visitSteps = new VisitSteps(requestSpecification);
 		this.requestSpecification = requestSpecification;
+		this.encounterSteps = new EncounterSteps(requestSpecification);                          // ←
+		this.encounterTypeRegistry = new EncounterTypeRegistry(this.encounterSteps);
+		this.conceptRegistry = new ConceptRegistry(this.encounterSteps);
+
         this.userSteps = new UserSteps(requestSpecification);
+	}
+
+	/**
+	 * Создаёт пациента по готовому запросу (ожидается 201) и запоминает его для удаления
+	 */
+	public PatientResponse createPatient(PatientRequest request) {
+		PatientResponse patient = patientSteps.createPatient(request);
+
+		if (patient == null || patient.getUuid() == null) {
+			throw new IllegalStateException(
+					"Сервер не вернул UUID созданного пациента"
+			);
+		}
+
+		createdPatientUuids.add(patient.getUuid());
+		return patient;
 	}
 
 	/**
@@ -147,6 +175,10 @@ public class TestEntityManager {
 		return null;
 	}
 
+	// ===============================
+	// ПАЦИЕНТ
+	// ===============================
+
 	public PatientResponse createPatient() {
 		PatientResponse patient = testDataFactory.createPatient();
 
@@ -161,28 +193,6 @@ public class TestEntityManager {
 	}
 
 	/**
-	 * Регистрирует пациента из подготовленного запроса и сохраняет UUID
-	 * карточки для автоматической очистки после теста.
-	 * В B-11 это позволяет искать пациента по имени или OpenMRS ID
-	 * из того же запроса, который был отправлен при регистрации.
-	 */
-	public PatientResponse createPatient(PatientRequest request) {
-		PatientResponse patient = patientSteps.createPatient(request);
-
-		if (patient == null || patient.getUuid() == null) {
-			throw new IllegalStateException("Сервер не вернул UUID созданного пациента");
-		}
-
-		createdPatientUuids.add(patient.getUuid());
-		return patient;
-  }
-
-	public PatientResponse createPatientWithPhone() {
-		PatientRequest request = testDataFactory.patientWithAttribute(TELEPHONE_NUMBER, RandomData.randomPhone());
-		return createPatient(request);
-	}
-
-  /**
 	 * Пользователь без ролей для тестов входа; удаляется в cleanup() полностью (purge)
 	 */
 	public TestUser createUser() {
@@ -202,6 +212,15 @@ public class TestEntityManager {
 	public  String formatDateTime(ZonedDateTime dateTime) {
 		return OPENMRS_DATE_TIME.format(dateTime);
 	}
+
+	public String plusMinutes(String dateTime, long minutes) {
+		ZonedDateTime parsed = ZonedDateTime.parse(dateTime, OPENMRS_DATE_TIME);
+		return formatDateTime(parsed.plusMinutes(minutes));
+	}
+
+	// ===============================
+	// ВСТРЕЧА
+	// ===============================
 
 	//Подготовка тела к созданию CreateAppointment
 	public CreateAppointmentRequest buildAppointmentRequest(
@@ -302,6 +321,10 @@ public class TestEntityManager {
 		return locationUuids.get(0);
 	}
 
+	// ===============================
+	// ВИЗИТ
+	// ===============================
+
 	// Метод для извлечения visitTypeUuid
 	public String getFirstVisitTypeUuid() {
 		List<String> visitTypeUuids = given()
@@ -347,12 +370,97 @@ public class TestEntityManager {
 		return visitResponse;
 	}
 
+	public VisitResponse createVisit(){
+		PatientResponse patient = SessionStorage.getPatient();
+		AppointmentResponse appointmentResponse = SessionStorage.getAppointment();
+		 	String dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+						.minusMinutes(1)
+						.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
+				.patient(patient.getUuid())
+				.visitType(getFirstVisitTypeUuid())
+				.location(appointmentResponse.getLocation().getUuid())
+				.startDatetime(dateNow)
+				.build();
+
+		VisitResponse visitResponse =
+				visitSteps.createVisit(visitRequest);
+
+		if (visitResponse == null || visitResponse.getUuid() == null) {
+			throw new IllegalStateException(
+					"Сервер не вернул UUID созданного визита"
+			);
+		}
+
+		createdVisitUuids.add(visitResponse.getUuid());
+		return visitResponse;
+	}
+
+
+
+	// ===============================
+	// ЭНКАУНТЕРЫ
+	// ===============================
+
+	/**
+	 * Создание энкаунтрера
+	 */
+
+	public EncounterResponse createEncounterVitals(Double value, String concept){
+		PatientResponse patient = SessionStorage.getPatient();
+		AppointmentResponse appointment = SessionStorage.getAppointment();
+		VisitResponse visit = SessionStorage.getVisit();
+
+		String 	dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+
+		List<EncounterObservationRequest> list = new ArrayList<>();
+		EncounterObservationRequest observationRequest = EncounterObservationRequest.builder()
+				.value(value)
+				.concept(concept)
+				.build();
+
+		list.add(observationRequest);
+
+		CreateEncounterRequest vitals = CreateEncounterRequest.builder()
+						.patient(patient.getUuid())
+						.visit(visit.getUuid())
+						.encounterType(encounterTypeUuid(EncounterType.VITALS))
+						.encounterDatetime(dateNow)
+						.location(appointment.getLocation().getUuid())
+						.obs(list)
+						.build();
+
+		EncounterResponse encounterVitals = new EncounterSteps(requestSpecification).createEncounter(vitals);
+		return encounterVitals;
+
+	}
+
+	/** Типобезопасный доступ к UUID encounter-типа по enum. */
+	public String encounterTypeUuid(EncounterType type) {
+		return encounterTypeRegistry.getUuid(type);
+	}
+
+	/**
+	 * Получение UUID concept
+	 * @param concept
+	 * @return UUID concept
+	 */
+	public String conceptUuid(Concept concept) {
+		return conceptRegistry.getUuid(concept);
+	}
+
+
+	// ===============================
+	// УДАЛЕНИЕ
+	// ===============================
+
 	public void removePatientFromCleanup(String patientUuid) {
 		createdPatientUuids.remove(patientUuid);
 	}
 
 	public void cleanup() {
-		createdVisitUuids.forEach(this::safeCloseVisit);
+		createdVisitUuids.forEach(this::safeDeleteVisit);
 		createdAppointmentUuids.forEach(this::safeCancelAppointment);
 		createdPatientUuids.forEach(this::safeDeletePatient);
 		createdUsers.forEach(this::safeDeleteUser);
@@ -366,7 +474,7 @@ public class TestEntityManager {
 	private void safeCancelAppointment(String uuid) {
 		try {
 			appointmentSteps.cancelAppointment(uuid);
-		} catch (Exception e) {
+		} catch (Throwable e) {
 			System.err.println(
 					"Failed to cancel appointment " + uuid + ": " + e.getMessage()
 			);
@@ -379,6 +487,16 @@ public class TestEntityManager {
 		} catch (Exception e) {
 			System.err.println(
 					"Failed to delete patient " + uuid + ": " + e.getMessage()
+			);
+		}
+	}
+
+	private void safeDeleteVisit(String uuid) {
+		try {
+			visitSteps.deleteVisit(uuid, "Cleanup");
+		} catch (Throwable e) {
+			System.err.println(
+					"Failed to delete visit " + uuid + ": " + e.getMessage()
 			);
 		}
 	}

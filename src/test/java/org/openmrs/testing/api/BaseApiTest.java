@@ -9,10 +9,13 @@ import org.openmrs.testing.api.specs.RequestsSpecs;
 import org.openmrs.testing.common.extensions.AppointmentSessionExtension;
 import org.openmrs.testing.common.extensions.PatientSessionExtension;
 import org.openmrs.testing.common.extensions.RequestSpecificationProvider;
+import org.openmrs.testing.common.extensions.VisitSessionExtension;
+import org.openmrs.testing.config.Config;
 import org.openmrs.testing.common.extensions.UserSessionExtension;
 
 @ExtendWith(PatientSessionExtension.class)
 @ExtendWith(AppointmentSessionExtension.class)
+@ExtendWith(VisitSessionExtension.class)
 @ExtendWith(UserSessionExtension.class)
 
 public class BaseApiTest implements RequestSpecificationProvider {

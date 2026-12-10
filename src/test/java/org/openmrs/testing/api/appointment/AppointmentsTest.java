@@ -6,6 +6,7 @@ import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.comparison.ModelAssertions;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
@@ -156,6 +157,8 @@ public class AppointmentsTest extends BaseApiTest {
 						"Встреча на завтра не должна присутствовать в списке за выбранный день"
 				)
 		);
+		ModelAssertions.assertThatModels(a1,a2);
+		ModelAssertions.assertThatModels(a2,a3);
 	}
 
 	@Test

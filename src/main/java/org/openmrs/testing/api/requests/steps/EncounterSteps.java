@@ -138,4 +138,26 @@ public class EncounterSteps {
         )
                 .delete(uuid, Map.of("reason", reason));
     }
+
+    /**
+     * Методя для получения UUID concept
+     */
+    public String getConceptUuid(String conceptName) {
+        ResultsResponse<EncounterReferenceResponse> response = new ReferenceRequester(
+                requestSpecification,
+                ReferenceEndpoint.CONCEPTS,
+                ResponseSpecs.ok()
+        )
+                .read(Map.of("q", conceptName, "v", "default"))
+                .extract()
+                .as(new TypeRef<ResultsResponse<EncounterReferenceResponse>>() {});
+
+        return response.getResults().stream()
+                .filter(c -> conceptName.equals(c.getDisplay()))
+                .map(EncounterReferenceResponse::getUuid)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Concept not found: " + conceptName
+                ));
+    }
 }
