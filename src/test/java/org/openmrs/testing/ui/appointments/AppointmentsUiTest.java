@@ -25,7 +25,7 @@ class AppointmentsUiTest extends BaseUiTest {
 
     @Test
     @PatientSession
-    @DisplayName("Create appointment with default Scheduled status")
+    @DisplayName("C-01 UI Create appointment with default Scheduled status")
     void createsScheduledAppointment() {
         var patient = SessionStorage.getPatient();
         var service = new AppointmentServiceSteps(getRequestSpecification())

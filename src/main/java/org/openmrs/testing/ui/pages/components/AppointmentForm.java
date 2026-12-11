@@ -14,6 +14,7 @@ import java.time.format.DateTimeFormatter;
 
 import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.Condition.disappear;
 
 @Getter
 public class AppointmentForm {
@@ -74,15 +75,23 @@ public class AppointmentForm {
 
     public AppointmentForm setDurationMinutes(int minutes) {
         var durationInput = locators.getDurationInput().shouldBe(visible);
-        new Actions(WebDriverRunner.getWebDriver())
-                .click(durationInput)
-                .keyDown(Keys.CONTROL)
-                .sendKeys("a")
-                .keyUp(Keys.CONTROL)
-                .sendKeys(String.valueOf(minutes))
-                .sendKeys(Keys.TAB)
-                .perform();
-        durationInput.shouldHave(value(String.valueOf(minutes)));
+        String expectedValue = String.valueOf(minutes);
+
+        durationInput.click();
+        durationInput.sendKeys(Keys.chord(Keys.CONTROL, "a"));
+
+        for (int i = 0; i < expectedValue.length(); i++) {
+            String expectedPartialValue = expectedValue.substring(0, i + 1);
+
+            durationInput.sendKeys(
+                    String.valueOf(expectedValue.charAt(i))
+            );
+            durationInput.shouldHave(value(expectedPartialValue));
+        }
+
+        durationInput.sendKeys(Keys.TAB);
+        durationInput.shouldHave(value(expectedValue));
+
         return this;
     }
 
@@ -93,6 +102,7 @@ public class AppointmentForm {
 
     public AppointmentsPage save() {
         locators.getSaveButton().shouldBe(visible).click();
+        locators.getFormTitle().should(disappear);
         return new AppointmentsPage(patientUuid);
     }
 
