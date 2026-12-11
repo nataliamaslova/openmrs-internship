@@ -14,8 +14,14 @@ public class LoginLocationPage extends BasePage<LoginLocationPage> {
     }
 
     public HomePage selectOutpatientClinic() {
-        locators.getOutpatientClinic().shouldBe(Condition.visible).click();
-        locators.getConfirmLocationButton().shouldBe(Condition.visible).click();
+        locators.getOutpatientClinic()
+                .shouldBe(Condition.visible)
+                .click();
+
+        locators.getConfirmLocationButton()
+                .shouldBe(Condition.visible)
+                .click();
+
         return new HomePage().shouldBeOpened();
     }
 

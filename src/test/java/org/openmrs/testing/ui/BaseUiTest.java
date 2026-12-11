@@ -36,7 +36,7 @@ public class BaseUiTest implements RequestSpecificationProvider {
     }
 
     @AfterEach
-    void closeBrowser() {
+    protected void closeBrowserAfterEach() {
         Selenide.closeWebDriver();
     }
 }

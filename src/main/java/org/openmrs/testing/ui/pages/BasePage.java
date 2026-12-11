@@ -14,9 +14,10 @@ public abstract class BasePage<T extends BasePage> {
         return header;
     }
 
+    @SuppressWarnings("unchecked")
     public T open() {
-        return Selenide.open(Configuration.baseUrl + url(),
-                (Class<T>) this.getClass());
+        Selenide.open(Configuration.baseUrl + url());
+        return (T) this;
     }
 
     public <T extends BasePage> T getPage(Class<T> pageClass) {

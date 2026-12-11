@@ -5,6 +5,7 @@ import io.restassured.specification.RequestSpecification;
 
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentServiceRequest;
 import org.openmrs.testing.api.models.appointment_request.ServiceWeeklyAvailabilityRequest;
+import org.openmrs.testing.api.models.appointment_response.AppointmentServiceResponse;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
@@ -94,6 +95,32 @@ public class AppointmentServiceSteps {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException(
                         "Не найдена услуга с заполненным UUID специальности"
+                ));
+    }
+
+    public AppointmentServiceResponse getFirstExistingService() {
+        List<AppointmentServiceResponse> services = new SearchRequester(
+                requestSpecification,
+                AppointmentEndpoint.GET_ALL_SERVICES_FULL,
+                ResponseSpecs.ok()
+        )
+                .search(Map.of())
+                .extract()
+                .jsonPath()
+                .getList("", AppointmentServiceResponse.class);
+
+        if (services == null) {
+            throw new IllegalStateException("Сервер не вернул список услуг");
+        }
+
+        return services.stream()
+                .filter(service -> service.getUuid() != null
+                        && !service.getUuid().isBlank())
+                .filter(service -> service.getName() != null
+                        && !service.getName().isBlank())
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Не найдена услуга с UUID и названием"
                 ));
     }
 
