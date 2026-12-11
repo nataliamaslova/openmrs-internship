@@ -3,6 +3,8 @@ package org.openmrs.testing.api.generators;
 
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.constants.PersonAttributeTypeNames;
+import org.openmrs.testing.api.generators.RandomData;
+import org.openmrs.testing.api.generators.RandomModelGenerator;
 import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.encounter_request.EncounterObservationRequest;
@@ -11,6 +13,8 @@ import org.openmrs.testing.api.models.patient_request.*;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
+
+
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -85,7 +89,9 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
     name.setFamilyName(familyName);
     return patient;
 }
-  
+
+
+
 	/**
 	 * Только обязательные поля по документации REST API:
 	 * идентификатор, имя и фамилия, пол. Без даты рождения, адреса и атрибутов
@@ -121,7 +127,112 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 		return patient;
 	}
 
-    /**
+
+	//уже генерирует имя, фамилию и адрес через validPatientRequest()
+	public PatientRequest patientWithAttribute(String attributeTypeName, String value) {
+		PatientRequest patient = validPatientRequest();
+
+		PersonAttributeRequest attribute = PersonAttributeRequest.builder()
+				.attributeType(patientSteps.findPersonAttributeTypeUuid(attributeTypeName))
+				.value(value)
+				.build();
+
+		patient.getPerson().setAttributes(List.of(attribute));
+		return patient;
+	}
+
+	//передаём patientWithAttribute сгенерированный email и добавляем среднее имя
+	public PatientRequest patientWithEmailAndMiddleName() {
+		PatientRequest patient = patientWithAttribute(PersonAttributeTypeNames.EMAIL, RandomData.randomEmail());
+		NameRequest name = patient.getPerson().getNames().getFirst();
+		name.setMiddleName(RandomData.randomFromRegex("[A-Za-z]{5,10}"));
+		return patient;
+	}
+
+	public NameRequest generateNewFullName(PatientRequest originalRequest) {
+		NameRequest originalName = originalRequest.getPerson().getNames().getFirst();
+		NameRequest updatedName;
+
+		do {
+			updatedName = randomName();
+			updatedName.setMiddleName(RandomData.randomFromRegex("[A-Za-z]{5,10}"));
+		} while (updatedName.getGivenName().equals(originalName.getGivenName())
+				|| updatedName.getMiddleName().equals(originalName.getMiddleName())
+				|| updatedName.getFamilyName().equals(originalName.getFamilyName()));
+
+		return updatedName;
+	}
+
+	public Address generateNewAddress(PatientRequest originalRequest) {
+		Address originalAddress = originalRequest.getPerson().getAddresses().getFirst();
+		Address updatedAddress;
+
+		do {
+			updatedAddress = randomAddress();
+			updatedAddress.setCountry(RandomData.randomFromRegex("[A-Za-z]{5,10}"));
+		} while (updatedAddress.getAddress1().equals(originalAddress.getAddress1())
+				|| updatedAddress.getCityVillage().equals(originalAddress.getCityVillage())
+				|| updatedAddress.getCountry().equals(originalAddress.getCountry())
+				|| updatedAddress.getPostalCode().equals(originalAddress.getPostalCode()));
+
+		return updatedAddress;
+	}
+
+	public PersonAttributeRequest generateNewEmail(PatientRequest originalRequest) {
+		PersonAttributeRequest originalEmail = originalRequest.getPerson().getAttributes().getFirst();
+		String newEmail;
+
+		do {
+			newEmail = RandomData.randomEmail();
+		} while (newEmail.equals(originalEmail.getValue()));
+
+		return PersonAttributeRequest.builder()
+				.attributeType(originalEmail.getAttributeType())
+				.value(newEmail)
+				.build();
+	}
+
+	public PatientRequest patientWithPostalCode(String postalCode) {
+		PatientRequest patient = validPatientRequest();
+		patient.getPerson().getAddresses().getFirst().setPostalCode(postalCode);
+		return patient;
+	}
+
+	public PatientRequest patientWithFieldLength(PatientLengthField field, int length) {
+		if (field == PatientLengthField.PHONE) {
+			return patientWithAttribute(PersonAttributeTypeNames.TELEPHONE_NUMBER, "+7" + RandomData.randomDigits(length - 2));
+		}
+		if (field == PatientLengthField.EMAIL) {
+			String suffix = "@example.com";
+			String email = RandomData.randomFromRegex("[a-z]{" + (length - suffix.length()) + "}") + suffix;
+			return patientWithAttribute(PersonAttributeTypeNames.EMAIL, email);
+		}
+		if (field == PatientLengthField.POSTAL_CODE) {
+			return patientWithPostalCode(RandomData.randomDigits(length));
+		}
+
+
+		PatientRequest patient = validPatientRequest();
+		PersonRequest person = patient.getPerson();
+		String value = RandomData.randomFromRegex("[A-Za-z]{" + length + "}");
+
+		switch (field) {
+			case GIVEN_NAME -> person.getNames().getFirst().setGivenName(value);
+			case FAMILY_NAME -> person.getNames().getFirst().setFamilyName(value);
+			case ADDRESS_LINE_1 -> person.getAddresses().getFirst().setAddress1(value);
+			case CITY_VILLAGE -> person.getAddresses().getFirst().setCityVillage(value);
+			case COUNTRY -> person.getAddresses().getFirst().setCountry(value);
+			case PATIENT_IDENTIFIER ->
+					patient.getIdentifiers().getFirst().setIdentifier(RandomData.randomOpenMrsIdentifier(length));
+			default ->
+					throw new IllegalArgumentException("Unsupported patient length field: " + field);
+		}
+
+		return patient;
+	}
+
+
+	/**
      * Все UUID и справочные значения appointmentKind/status
      * должны быть допустимы для текущего стенда.
      */
