@@ -2,14 +2,18 @@ package org.openmrs.testing.ui.appointments;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.testing.api.TestEntityManager;
 import org.openmrs.testing.api.constants.AppointmentConstants;
 import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
+import org.openmrs.testing.common.annotations.AppointmentSession;
 import org.openmrs.testing.common.annotations.PatientSession;
+import org.openmrs.testing.common.extensions.AppointmentSessionExtension;
 import org.openmrs.testing.config.Config;
 import org.openmrs.testing.storage.SessionStorage;
 import org.openmrs.testing.ui.BaseUiTest;
@@ -117,5 +121,37 @@ class AppointmentsUiTest extends BaseUiTest {
 
         // ПОСТШАГИ: PatientSessionExtension отменит встречу
         // и архивирует тестового пациента.
+    }
+
+    @Test
+    @PatientSession
+    @AppointmentSession
+    @ExtendWith(AppointmentSessionExtension.class)
+    @DisplayName("C-07 UI | Cancel a scheduled appointment")
+    void cancelsScheduledAppointmentViaUi() {
+        //получаем пациента, чтобы открыть именно его карточку по его uuid
+        PatientResponse patient = SessionStorage.getPatient();
+        // Получаем запланированную встречу: по дате найдём её в UI, по UUID проверим статус через API.
+        AppointmentResponse appointment = SessionStorage.getAppointment();
+
+        loginAsAdminAtOutpatientClinic();
+
+        new PatientChartPage(patient.getUuid())
+                .open()
+                .shouldBeOpened()
+                .openAppointments()
+                .shouldHaveAppointment()
+                .editAppointment()
+                .openEditAppointmentForm()
+                .selectAppointmentStatus(AppointmentConstants.STATUS_CANCELLED)
+                .saveEditedAppointment()
+                .shouldHaveNoUpcomingAppointments();
+
+        // Повторно получаем встречу через API, чтобы проверить её статус после изменения в UI.
+        AppointmentResponse savedAppointment = new AppointmentSteps(getRequestSpecification())
+                .getAppointment(appointment.getUuid());
+
+        assertThat(savedAppointment.getStatus())
+                .isEqualTo(AppointmentConstants.STATUS_CANCELLED);
     }
 }
