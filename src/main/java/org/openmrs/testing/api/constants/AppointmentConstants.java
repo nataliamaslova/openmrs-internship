@@ -36,4 +36,5 @@ public final class AppointmentConstants {
             LocalTime.of(15, 0);
 
     public static final int UNAVAILABLE_SERVICE_MAX_APPOINTMENTS_LIMIT = 5;
+    public static final String STATUS_MISSED = "Missed";
 }

@@ -8,16 +8,25 @@ import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.Concept;
 import org.openmrs.testing.api.EncounterType;
 import org.openmrs.testing.api.constants.ApiErrorMessage;
+import org.openmrs.testing.api.constants.AppointmentConstants;
+import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.api.models.auth_request.UserRequest;
+import org.openmrs.testing.api.models.auth_response.Person;
+import org.openmrs.testing.api.models.auth_response.Role;
+import org.openmrs.testing.api.models.auth_response.UserProperties;
+import org.openmrs.testing.api.models.auth_response.UserResponse;
 import org.openmrs.testing.api.models.comparison.ModelAssertions;
 import org.openmrs.testing.api.models.encounter_request.*;
 import org.openmrs.testing.api.models.encounter_response.*;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.ErrorDetails;
 import org.openmrs.testing.api.models.error_response.FieldError;
-import org.openmrs.testing.api.models.patient_request.PatientRequest;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
+import org.openmrs.testing.api.models.patient_request.PersonRequest;
+import org.openmrs.testing.api.models.patient_response.Link;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.reference_response.ProviderResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
@@ -29,6 +38,7 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
+import org.openmrs.testing.api.requests.steps.UserSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.common.annotations.AppointmentSession;
@@ -494,10 +504,96 @@ public class VisitsCreationTest extends BaseApiTest{
 	}
 
 	@Test
-	@DisplayName("D-5. Отметка «пациент не явился» — встреча переходит в Missed")
+	@DisplayName("D-5.Создание визита по Missed-встрече возвращает ошибку.Перевести встречу в статус Scheduled нельзя")
 	@Tag("negative")
 	@Tag("critical")
+	@PatientSession
 	public void cancelVisit(){
+		PatientResponse patient = SessionStorage.getPatient();
+		String endDateTime = ZonedDateTime.now(ZoneOffset.UTC)
+				.plusMinutes(1)
+				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+
+		CreateAppointmentRequest createAppointmentRequest = CreateAppointmentRequest.builder()
+				.patientUuid(patient.getUuid())
+				.serviceUuid(entities.getFirstAppointmentServiceUuid())
+				.locationUuid(entities.getFirstLocationUuid())
+				.startDateTime(dateNow)
+				.endDateTime(endDateTime)
+				.appointmentKind("Scheduled")
+				.comments("D-5. Отметка «пациент не явился» — встреча переходит в Missed")
+				.dateAppointmentScheduled(dateNow)
+				.build();
+
+		AppointmentResponse appointmentResponse =entities.createAppointment(createAppointmentRequest);
+
+		AppointmentResponse appointmentMissed = entities.changeStatusMissed(appointmentResponse.getUuid());
+		softly.assertThat(appointmentMissed.getStatus()).isEqualTo(AppointmentConstants.STATUS_MISSED);
+
+		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
+				.patient(patient.getUuid())
+				.visitType(visitTypeUuid)
+				.startDatetime(dateNow)
+				.location(appointmentMissed.getLocation().getUuid())
+				.build();
+		ApiErrorResponse visit =  new CrudRequester(
+				requestSpecification,
+				VisitEndpoint.CREATE,
+				ResponseSpecs.internalServerError()
+		)
+				.create(visitRequest)
+				.extract()
+				.as(ApiErrorResponse.class);
+
+		ErrorDetails error = visit.getError();
+		assertNotNull(error, "Тело ошибки не содержит поле 'error'");
+
+		assertAll(
+				() -> assertEquals(
+						ApiErrorMessage.APPOINTMENT_STATUS_CAN_NOT_BE_CHANGED_FROM_MISSED_TO_CHECKEDIN,
+						error.getMessage(),
+						"Текст сообщения об ошибке не совпадает"
+				),
+				() -> assertEquals(
+						"org.openmrs.module.appointments.helper.AppointmentServiceHelper:107",
+						error.getCode(),
+						"Код ошибки не совпадает"
+				),
+				() -> assertNotNull(
+						error.getDetail(),
+						"В ответе отсутствует detail со stack trace"
+				)
+		);
+
+		ApiErrorResponse appointmentScheduled =new ActionRequester(
+				requestSpecification,
+				AppointmentEndpoint.CHANGE_STATUS,
+				ResponseSpecs.forbidden()
+		)
+				.execute(appointmentMissed.getUuid(),createAppointmentRequest )
+				.extract()
+				.as(ApiErrorResponse.class);
+
+		ErrorDetails errorScheduled = appointmentScheduled.getError();
+		assertNotNull(error, "Тело ошибки не содержит поле 'error'");
+
+
+		assertAll(
+				() -> assertEquals(
+						ApiErrorMessage.USER_DOES_NOT_HAVE_PRIVILEGE,
+						errorScheduled.getMessage(),
+						"Текст сообщения об ошибке не совпадает"
+				),
+				() -> assertEquals(
+						"org.openmrs.aop.AuthorizationAdvice:191",
+						errorScheduled.getCode(),
+						"Код ошибки не совпадает"
+				),
+				() -> assertNotNull(
+						errorScheduled.getDetail(),
+						"В ответе отсутствует detail со stack trace"
+				)
+		);
 
 	}
 
@@ -525,6 +621,19 @@ public class VisitsCreationTest extends BaseApiTest{
 		return visitNoteRequest;
 
 	}
+
+	private UserResponse createUser(){
+		TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
+
+
+		UserRequest userRequest = testDataFactory.
+
+		UserResponse userResponse = new CrudRequester(requestSpecification, UserEndpoint.CREATE,ResponseSpecs.created())
+				.create(userRequest).extract().as(UserResponse.class);
+		return userResponse;
+
+	}
+
 
 
 

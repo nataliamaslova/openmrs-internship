@@ -169,5 +169,44 @@ public class AppointmentSteps {
                 .getList("", RecurringAppointmentResponse.class);
     }
 
+    // Cмена статус созданной встречи на MISSED
+    public AppointmentResponse changeStatusOnMissed(String appointmentUUID, String date){
+            AppointmentStatusChangeRequest request =
+                    AppointmentStatusChangeRequest.builder()
+                            .toStatus(STATUS_MISSED)
+                            .onDate(date)
+                            .timeZone("UTC")
+                            .build();
+
+            return new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CHANGE_STATUS,
+                    ResponseSpecs.ok()
+            )
+                    .execute(appointmentUUID, request)
+                    .extract()
+                    .as(AppointmentResponse.class);
+        }
+
+    // Cмена статус созданной встречи на SCHEDULED
+    public AppointmentResponse changeStatusOnScheduled(String appointmentUUID, String date){
+        AppointmentStatusChangeRequest request =
+                AppointmentStatusChangeRequest.builder()
+                        .toStatus(STATUS_SCHEDULED)
+                        .onDate(date)
+                        .timeZone("UTC")
+                        .build();
+
+        return new ActionRequester(
+                requestSpecification,
+                AppointmentEndpoint.CHANGE_STATUS,
+                ResponseSpecs.ok()
+        )
+                .execute(appointmentUUID, request)
+                .extract()
+                .as(AppointmentResponse.class);
+    }
+
+
 }
 
