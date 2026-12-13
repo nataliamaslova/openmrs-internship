@@ -5,6 +5,7 @@ import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
 import org.openqa.selenium.By;
 
+import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
@@ -20,4 +21,5 @@ public class AppointmentsDashboardPageLocators {
     private final By appointmentCells = By.cssSelector("td");
     private final SelenideElement appointmentTimeHeader = $("[data-testid='appointment-list'] th[id$='header-dateTime']");
     private final SelenideElement appointmentTimeSortButton = appointmentTimeHeader.$("button");
+    private final SelenideElement patientNameSortButton = $$("th button").findBy(exactText("Patient name"));
 }

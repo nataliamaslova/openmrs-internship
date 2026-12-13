@@ -365,7 +365,7 @@ public class TestEntityManager {
     // Метод подготовки дат для встречи
     public ZonedDateTime createDateTime() {
         return ZonedDateTime.now(ZoneOffset.UTC)
-                .plusDays(1)
+                .plusDays(2)
                 .withHour(10)
                 .withMinute(0)
                 .withSecond(0)

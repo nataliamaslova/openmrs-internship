@@ -118,4 +118,9 @@ public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPag
 
         return this;
     }
+
+    public AppointmentsDashboardPage sortByPatientName() {
+        locators.getPatientNameSortButton().shouldBe(visible).click();
+        return this;
+    }
 }

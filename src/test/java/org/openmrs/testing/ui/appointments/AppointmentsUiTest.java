@@ -254,4 +254,41 @@ class AppointmentsUiTest extends BaseUiTest {
         // Порядок строк проверяется в UI через shouldHaveAppointmentsInOrder().
         // Повторный GET встречи не подтверждает порядок отображения строк в браузере.
     }
+
+    @Test
+    @PatientSession(5)
+    @DisplayName("C-10.3 UI | Sort daily appointments by patient name")
+    void sortsDailyAppointmentsByPatientName() {
+        List<PatientResponse> patients = SessionStorage.getPatients();
+        List<String> statuses = Collections.nCopies(patients.size(), AppointmentConstants.STATUS_SCHEDULED);
+
+        TestEntityManager setup = new TestEntityManager(getRequestSpecification());
+        List<AppointmentResponse> appointments = setup.createAppointmentsWithStatuses(patients, statuses, "C-10.3 sorting by name");
+
+        LocalDate appointmentDate = Instant.ofEpochMilli(appointments.getFirst().getStartDateTime())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+
+        List<String> ascendingPatientIdentifiers = appointments.stream()
+                .sorted(Comparator.comparing(appointment -> appointment.getPatient().getName(), String.CASE_INSENSITIVE_ORDER))
+                .map(appointment -> appointment.getPatient().getOpenMRSID())
+                .toList();
+
+        List<String> descendingPatientIdentifiers = ascendingPatientIdentifiers.reversed();
+
+        loginAsAdminAtOutpatientClinic();
+
+        new HomePage()
+                .open()
+                .shouldBeOpened()
+                .openAppointments()
+                .shouldBeOpened()
+                .selectAppointmentDate(appointmentDate)
+                .shouldHaveAppointments()
+                .sortByPatientName()
+                .shouldHaveAppointmentsInOrder(ascendingPatientIdentifiers)
+                .sortByPatientName()
+                .shouldHaveAppointmentsInOrder(descendingPatientIdentifiers);
+    }
+
 }
