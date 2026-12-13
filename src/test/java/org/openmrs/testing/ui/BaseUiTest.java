@@ -9,11 +9,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.testing.api.specs.RequestsSpecs;
 import org.openmrs.testing.common.extensions.PatientSessionExtension;
 import org.openmrs.testing.common.extensions.RequestSpecificationProvider;
+import org.openmrs.testing.common.extensions.TimingExtension;
 import org.openmrs.testing.config.Config;
 import org.openmrs.testing.ui.pages.HomePage;
 import org.openmrs.testing.ui.pages.LoginPage;
 
 @ExtendWith(PatientSessionExtension.class)
+@ExtendWith(TimingExtension.class)
 public class BaseUiTest implements RequestSpecificationProvider {
 
     @BeforeAll
