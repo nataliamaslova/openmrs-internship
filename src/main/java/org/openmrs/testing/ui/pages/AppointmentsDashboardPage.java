@@ -1,5 +1,6 @@
 package org.openmrs.testing.ui.pages;
 
+import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 import org.openmrs.testing.api.constants.AppointmentConstants;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
@@ -9,9 +10,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
-import static com.codeborne.selenide.CollectionCondition.size;
-import static com.codeborne.selenide.CollectionCondition.sizeGreaterThan;
+import static com.codeborne.selenide.CollectionCondition.*;
 import static com.codeborne.selenide.Condition.*;
 
 public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPage> {
@@ -87,6 +89,31 @@ public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPag
             }
 
             selectStatus(status);
+        }
+        return this;
+    }
+
+    public AppointmentsDashboardPage sortByAppointmentTime() {
+        locators.getAppointmentTimeSortButton().shouldBe(visible).click();
+        return this;
+    }
+
+    public AppointmentsDashboardPage shouldHaveAppointmentTimeSortDirection(String direction) {
+        locators.getAppointmentTimeHeader().shouldHave(attribute("aria-sort", direction));
+        return this;
+    }
+
+    public AppointmentsDashboardPage shouldHaveAppointmentsInOrder(List<String> patientIdentifiers) {
+        ElementsCollection rows = locators.getAppointmentRows().filterBy(matchText(
+                "(?s).*(" + patientIdentifiers.stream()
+                        .map(Pattern::quote)
+                        .collect(Collectors.joining("|")) + ").*"
+        ));
+
+        rows.shouldHave(size(patientIdentifiers.size()));
+
+        for (int i = 0; i < patientIdentifiers.size(); i++) {
+            rows.get(i).shouldHave(text(patientIdentifiers.get(i)));
         }
 
         return this;

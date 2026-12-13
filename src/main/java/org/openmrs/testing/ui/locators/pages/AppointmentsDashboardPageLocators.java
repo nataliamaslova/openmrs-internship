@@ -18,4 +18,6 @@ public class AppointmentsDashboardPageLocators {
     private final ElementsCollection statusOptions = $$("#statusMultiSelect [role='option']");
     private final ElementsCollection appointmentRows = $$("[data-testid='appointment-list'] tbody tr").filterBy(visible);
     private final By appointmentCells = By.cssSelector("td");
+    private final SelenideElement appointmentTimeHeader = $("[data-testid='appointment-list'] th[id$='header-dateTime']");
+    private final SelenideElement appointmentTimeSortButton = appointmentTimeHeader.$("button");
 }

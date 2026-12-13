@@ -2,6 +2,7 @@ package org.openmrs.testing.api.constants;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 
 public final class AppointmentConstants {
 
@@ -40,4 +41,13 @@ public final class AppointmentConstants {
             LocalTime.of(15, 0);
 
     public static final int UNAVAILABLE_SERVICE_MAX_APPOINTMENTS_LIMIT = 5;
+
+    public static final List<LocalTime> SORTING_TEST_TIMES = List.of(
+            LocalTime.of(16, 46),
+            LocalTime.of(8, 0),
+            LocalTime.of(22, 30)
+    );
+
+    public static final String SORT_ASCENDING = "ascending";
+    public static final String SORT_DESCENDING = "descending";
 }

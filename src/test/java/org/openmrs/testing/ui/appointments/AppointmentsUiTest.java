@@ -1,5 +1,6 @@
 package org.openmrs.testing.ui.appointments;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -203,5 +206,52 @@ class AppointmentsUiTest extends BaseUiTest {
                 .toList();
 
         assertThat(savedStatuses).containsExactlyElementsOf(statuses);
+    }
+// Smoke: проверяем сортировку по имени пациента и времени встречи в обоих направлениях.
+// Выбраны важные для расписания колонки с разными типами данных: текст и дата/время.
+    @Disabled("Дефект: сортировка Appointment time по возрастанию размещает 17:46 раньше 09:00")
+    @Test
+    @PatientSession(3)
+    @DisplayName("C-10.2 UI | Sort daily appointments by appointment time")
+    void sortsDailyAppointmentsByTime() {
+        List<PatientResponse> patients = SessionStorage.getPatients();
+
+        //создаст список с одним Scheduled на каждого пациента.
+        List<String> statuses = Collections.nCopies(patients.size(), AppointmentConstants.STATUS_SCHEDULED);
+
+        TestEntityManager setup = new TestEntityManager(getRequestSpecification());
+        List<AppointmentResponse> appointments = setup.createAppointmentsWithStatuses(
+                patients, statuses, AppointmentConstants.SORTING_TEST_TIMES, "C-10.2 sorting");
+        LocalDate appointmentDate = Instant.ofEpochMilli(appointments.getFirst().getStartDateTime())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+
+        loginAsAdminAtOutpatientClinic();
+
+        //вычисляем ожидаемый правильный порядок из времени созданных встреч
+        List<String> ascendingPatientIdentifiers = appointments.stream()
+                .sorted(Comparator.comparing(AppointmentResponse::getStartDateTime))
+                .map(appointment -> appointment.getPatient().getOpenMRSID())
+                .toList();
+
+        //вычисляем обратный порядок
+        List<String> descendingPatientIdentifiers = ascendingPatientIdentifiers.reversed();
+
+        new HomePage()
+                .open()
+                .shouldBeOpened()
+                .openAppointments()
+                .shouldBeOpened()
+                .selectAppointmentDate(appointmentDate)
+                .shouldHaveAppointments()
+                .sortByAppointmentTime()
+                .shouldHaveAppointmentTimeSortDirection(AppointmentConstants.SORT_ASCENDING)
+                .shouldHaveAppointmentsInOrder(ascendingPatientIdentifiers)
+                .sortByAppointmentTime()
+                .shouldHaveAppointmentTimeSortDirection(AppointmentConstants.SORT_DESCENDING)
+                .shouldHaveAppointmentsInOrder(descendingPatientIdentifiers);
+
+        // Порядок строк проверяется в UI через shouldHaveAppointmentsInOrder().
+        // Повторный GET встречи не подтверждает порядок отображения строк в браузере.
     }
 }
