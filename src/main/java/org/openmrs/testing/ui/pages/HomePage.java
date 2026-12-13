@@ -18,4 +18,9 @@ public class HomePage extends BasePage<HomePage> {
     public String url() {
         return "/home/service-queues";
     }
+
+    public AppointmentsDashboardPage openAppointments() {
+        locators.getAppointmentsLink().shouldBe(Condition.visible).click();
+        return new AppointmentsDashboardPage();
+    }
 }

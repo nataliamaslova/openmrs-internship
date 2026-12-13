@@ -10,6 +10,10 @@ public final class AppointmentConstants {
 
     public static final String STATUS_SCHEDULED = "Scheduled";
     public static final String STATUS_CANCELLED = "Cancelled";
+    public static final String STATUS_REQUESTED = "Requested";
+    public static final String STATUS_CHECKED_IN = "CheckedIn";
+    public static final String STATUS_COMPLETED = "Completed";
+    public static final String STATUS_MISSED = "Missed";
 
     public static final String KIND_SCHEDULED = "Scheduled";
 

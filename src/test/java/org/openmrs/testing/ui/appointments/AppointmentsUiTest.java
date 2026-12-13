@@ -17,11 +17,15 @@ import org.openmrs.testing.common.extensions.AppointmentSessionExtension;
 import org.openmrs.testing.config.Config;
 import org.openmrs.testing.storage.SessionStorage;
 import org.openmrs.testing.ui.BaseUiTest;
+import org.openmrs.testing.ui.pages.AppointmentsDashboardPage;
+import org.openmrs.testing.ui.pages.HomePage;
 import org.openmrs.testing.ui.pages.PatientChartPage;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -153,5 +157,51 @@ class AppointmentsUiTest extends BaseUiTest {
 
         assertThat(savedAppointment.getStatus())
                 .isEqualTo(AppointmentConstants.STATUS_CANCELLED);
+    }
+
+    @Test
+    @PatientSession(6)
+    @DisplayName("C-10.1 UI | shouldFilterAppointmentsByStatuses")
+    void filtersDailyAppointmentsByStatus() {
+        List<PatientResponse> patients = SessionStorage.getPatients();
+
+        List<String> statuses = List.of(
+                AppointmentConstants.STATUS_SCHEDULED,
+                AppointmentConstants.STATUS_REQUESTED,
+                AppointmentConstants.STATUS_CHECKED_IN,
+                AppointmentConstants.STATUS_COMPLETED,
+                AppointmentConstants.STATUS_CANCELLED,
+                AppointmentConstants.STATUS_MISSED
+        );
+        TestEntityManager setup = new TestEntityManager(getRequestSpecification());
+
+        // Создаём встречи сразу с разными статусами для проверки фильтрации в UI.
+        List<AppointmentResponse> appointments = setup.createAppointmentsWithStatuses(patients, statuses, "C-10.1 status filter");
+        LocalDate appointmentDate = Instant.ofEpochMilli(appointments.getFirst().getStartDateTime())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+
+        loginAsAdminAtOutpatientClinic();
+
+        new HomePage()
+                .open()
+                .shouldBeOpened()
+                .openAppointments()
+                .shouldBeOpened()
+                .selectAppointmentDate(appointmentDate)
+                .shouldHaveAppointments()
+                .openStatusFilter()
+                .shouldFilterAppointmentsByStatuses(appointments, statuses);
+
+
+        //повторное получение встреч через API и проверку актуальных статусов
+        AppointmentSteps appointmentSteps = new AppointmentSteps(getRequestSpecification());
+
+        List<String> savedStatuses = appointments.stream()
+                .map(appointment -> appointmentSteps.getAppointment(appointment.getUuid()))
+                .map(AppointmentResponse::getStatus)
+                .toList();
+
+        assertThat(savedStatuses).containsExactlyElementsOf(statuses);
     }
 }

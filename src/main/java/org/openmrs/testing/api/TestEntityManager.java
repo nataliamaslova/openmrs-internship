@@ -2,6 +2,7 @@ package org.openmrs.testing.api;
 
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import org.openmrs.testing.api.constants.AppointmentConstants;
 import org.openmrs.testing.api.generators.RandomData;
 import org.apache.http.HttpStatus;
 import org.openmrs.testing.api.generators.TestDataFactory;
@@ -28,6 +29,7 @@ import org.openmrs.testing.storage.ConceptRegistry;
 import org.openmrs.testing.storage.EncounterTypeRegistry;
 import org.openmrs.testing.storage.SessionStorage;
 
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -551,4 +553,36 @@ public class TestEntityManager {
                 comments
         );
     }
+
+	//для каждого пациента готовит запрос через уже существующий prepareScheduledAppointmentRequest(),
+	// задаёт уникальное время и меняет статус
+	public List<AppointmentResponse> createAppointmentsWithStatuses(
+			List<PatientResponse> patients,
+			List<String> statuses,
+			String comments
+	) {
+		List<AppointmentResponse> appointments = new ArrayList<>();
+		OffsetDateTime firstStart = OffsetDateTime.now(ZoneOffset.UTC)
+				.plusDays(3)
+				.withHour(8)
+				.withMinute(0)
+				.withSecond(0)
+				.withNano(0);
+
+		for (int i = 0; i < patients.size(); i++) {
+			CreateAppointmentRequest request = prepareScheduledAppointmentRequest(patients.get(i).getUuid(), comments);
+			OffsetDateTime start = firstStart.plusHours(i);
+
+			request.setStartDateTime(start.toString());
+			request.setEndDateTime(start.plusMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES).toString());
+			request.setStatus(statuses.get(i));
+
+			AppointmentResponse appointment = createAppointment(request);
+			SessionStorage.add(appointment);
+			appointments.add(appointment);
+		}
+
+		return appointments;
+	}
+
 }
