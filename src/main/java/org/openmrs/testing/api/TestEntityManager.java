@@ -365,13 +365,22 @@ public class TestEntityManager {
     // Метод подготовки дат для встречи
     public ZonedDateTime createDateTime() {
         return ZonedDateTime.now(ZoneOffset.UTC)
-                .plusDays(2)
+                .plusDays(1)
                 .withHour(10)
                 .withMinute(0)
                 .withSecond(0)
                 .withNano(0);
     }
 
+    // Создаёт дату встречи через указанное число дней в заданном часовом поясе.
+    public ZonedDateTime createDateTime(int daysAhead, ZoneId zone) {
+        return ZonedDateTime.now(zone)
+                .plusDays(daysAhead)
+                .withHour(10)
+                .withMinute(0)
+                .withSecond(0)
+                .withNano(0);
+    }
 
     public VisitResponse createVisit(CreateVisitRequest createVisitRequest) {
         VisitResponse visitResponse =

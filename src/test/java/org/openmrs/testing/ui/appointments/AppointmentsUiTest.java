@@ -8,6 +8,7 @@ import org.openmrs.testing.api.TestEntityManager;
 import org.openmrs.testing.api.constants.AppointmentConstants;
 import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
+import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
@@ -22,10 +23,7 @@ import org.openmrs.testing.ui.pages.AppointmentsDashboardPage;
 import org.openmrs.testing.ui.pages.HomePage;
 import org.openmrs.testing.ui.pages.PatientChartPage;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -132,15 +130,20 @@ class AppointmentsUiTest extends BaseUiTest {
 
     @Test
     @PatientSession
-    @AppointmentSession
-    @ExtendWith(AppointmentSessionExtension.class)
     @DisplayName("C-07 UI | Cancel a scheduled appointment")
     void cancelsScheduledAppointmentViaUi() {
         //получаем пациента, чтобы открыть именно его карточку по его uuid
         PatientResponse patient = SessionStorage.getPatient();
-        // Получаем запланированную встречу: по дате найдём её в UI, по UUID проверим статус через API.
-        AppointmentResponse appointment = SessionStorage.getAppointment();
 
+        TestEntityManager setup = new TestEntityManager(getRequestSpecification());
+        ZonedDateTime start = setup.createDateTime(1, ZoneId.systemDefault());
+
+        CreateAppointmentRequest request = setup.prepareScheduledAppointmentRequest(patient.getUuid(), "C-07 cancellation");
+        request.setStartDateTime(setup.formatDateTime(start));
+        request.setEndDateTime(setup.formatDateTime(start.plusMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)));
+
+        AppointmentResponse appointment = setup.createAppointment(request);
+        SessionStorage.add(appointment);
         loginAsAdminAtOutpatientClinic();
 
         new PatientChartPage(patient.getUuid())
