@@ -207,6 +207,25 @@ public class AppointmentSteps {
                 .as(AppointmentResponse.class);
     }
 
+    // Cмена статус созданной встречи на CheckIn
+    public AppointmentResponse changeStatusOnCheckIn (String appointmentUUID, String date){
+        AppointmentStatusChangeRequest request =
+                AppointmentStatusChangeRequest.builder()
+                        .toStatus(STATUS_CHECK_IN)
+                        .onDate(date)
+                        .timeZone("UTC")
+                        .build();
+
+        return new ActionRequester(
+                requestSpecification,
+                AppointmentEndpoint.CHANGE_STATUS,
+                ResponseSpecs.ok()
+        )
+                .execute(appointmentUUID, request)
+                .extract()
+                .as(AppointmentResponse.class);
+    }
+
 
 }
 

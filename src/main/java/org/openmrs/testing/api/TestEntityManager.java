@@ -332,6 +332,11 @@ public class TestEntityManager {
 		return new AppointmentSteps(requestSpecification).changeStatusOnScheduled(appointmentUUID, formatDateTime(dateNow));
 	}
 
+	//  Сменя статус созданной встречи на CheckIn
+	public AppointmentResponse changeStatusCheckIn(String appointmentUUID){
+		return new AppointmentSteps(requestSpecification).changeStatusOnCheckIn(appointmentUUID, formatDateTime(dateNow));
+	}
+
 
 	// ===============================
 	// ВИЗИТ

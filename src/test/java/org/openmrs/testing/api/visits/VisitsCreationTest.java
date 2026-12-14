@@ -9,24 +9,17 @@ import org.openmrs.testing.api.Concept;
 import org.openmrs.testing.api.EncounterType;
 import org.openmrs.testing.api.constants.ApiErrorMessage;
 import org.openmrs.testing.api.constants.AppointmentConstants;
-import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
-import org.openmrs.testing.api.models.auth_request.UserRequest;
-import org.openmrs.testing.api.models.auth_response.Person;
-import org.openmrs.testing.api.models.auth_response.Role;
-import org.openmrs.testing.api.models.auth_response.UserProperties;
-import org.openmrs.testing.api.models.auth_response.UserResponse;
+
 import org.openmrs.testing.api.models.comparison.ModelAssertions;
 import org.openmrs.testing.api.models.encounter_request.*;
 import org.openmrs.testing.api.models.encounter_response.*;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.ErrorDetails;
 import org.openmrs.testing.api.models.error_response.FieldError;
-import org.openmrs.testing.api.models.patient_request.NameRequest;
-import org.openmrs.testing.api.models.patient_request.PersonRequest;
-import org.openmrs.testing.api.models.patient_response.Link;
+
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.reference_response.ProviderResponse;
 import org.openmrs.testing.api.models.visit_request.CreateVisitRequest;
@@ -38,7 +31,6 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
-import org.openmrs.testing.api.requests.steps.UserSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.common.annotations.AppointmentSession;
@@ -56,6 +48,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CHECK_IN;
 
 public class VisitsCreationTest extends BaseApiTest{
 
@@ -503,50 +496,97 @@ public class VisitsCreationTest extends BaseApiTest{
 
 	}
 
+
 	@Test
-	@DisplayName("D-5.Создание визита по Missed-встрече возвращает ошибку.Перевести встречу в статус Scheduled нельзя")
+	@DisplayName("D-5. При Missed-встрече визит создаётся, а переход в CheckedIn возвращает ошибку")
 	@Tag("negative")
 	@Tag("critical")
 	@PatientSession
-	public void cancelVisit(){
+	public void createVisitAndCheckInMissedAppointment() {
 		PatientResponse patient = SessionStorage.getPatient();
-		String endDateTime = ZonedDateTime.now(ZoneOffset.UTC)
-				.plusMinutes(1)
-				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
 
-		CreateAppointmentRequest createAppointmentRequest = CreateAppointmentRequest.builder()
-				.patientUuid(patient.getUuid())
-				.serviceUuid(entities.getFirstAppointmentServiceUuid())
-				.locationUuid(entities.getFirstLocationUuid())
-				.startDateTime(dateNow)
-				.endDateTime(endDateTime)
-				.appointmentKind("Scheduled")
-				.comments("D-5. Отметка «пациент не явился» — встреча переходит в Missed")
-				.dateAppointmentScheduled(dateNow)
-				.build();
+		DateTimeFormatter formatter =
+				DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
 
-		AppointmentResponse appointmentResponse =entities.createAppointment(createAppointmentRequest);
+		ZonedDateTime appointmentStart = ZonedDateTime.now(ZoneOffset.UTC);
 
-		AppointmentResponse appointmentMissed = entities.changeStatusMissed(appointmentResponse.getUuid());
-		softly.assertThat(appointmentMissed.getStatus()).isEqualTo(AppointmentConstants.STATUS_MISSED);
+		String startDateTime = appointmentStart.format(formatter);
+		String endDateTime = appointmentStart.plusMinutes(1).format(formatter);
 
+		// Создаём встречу.
+		CreateAppointmentRequest createAppointmentRequest =
+				CreateAppointmentRequest.builder()
+						.patientUuid(patient.getUuid())
+						.serviceUuid(entities.getFirstAppointmentServiceUuid())
+						.locationUuid(entities.getFirstLocationUuid())
+						.startDateTime(startDateTime)
+						.endDateTime(endDateTime)
+						.appointmentKind("Scheduled")
+						.comments("D-5. Отметка «пациент не явился» — встреча переходит в Missed")
+						.dateAppointmentScheduled(startDateTime)
+						.build();
+
+		AppointmentResponse appointmentResponse =
+				entities.createAppointment(createAppointmentRequest);
+
+		assertNotNull(
+				appointmentResponse.getUuid(),
+				"В ответе на создание встречи отсутствует uuid"
+		);
+
+		// Переводим встречу в Missed.
+		AppointmentResponse appointmentMissed =
+				entities.changeStatusMissed(appointmentResponse.getUuid());
+
+		softly.assertThat(appointmentMissed.getStatus())
+				.as("Встреча не была переведена в статус Missed")
+				.isEqualTo(AppointmentConstants.STATUS_MISSED);
+
+		// Первый запрос сценария интерфейса: создание визита.
 		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
 				.patient(patient.getUuid())
 				.visitType(visitTypeUuid)
-				.startDatetime(dateNow)
+				.startDatetime(startDateTime)
 				.location(appointmentMissed.getLocation().getUuid())
 				.build();
-		ApiErrorResponse visit =  new CrudRequester(
+
+		VisitResponse visitResponse = new CrudRequester(
 				requestSpecification,
 				VisitEndpoint.CREATE,
-				ResponseSpecs.internalServerError()
+				ResponseSpecs.created()
 		)
 				.create(visitRequest)
 				.extract()
+				.as(VisitResponse.class);
+
+		assertNotNull(
+				visitResponse.getUuid(),
+				"В ответе на создание визита отсутствует uuid"
+		);
+
+		// Второй запрос сценария интерфейса: попытка перевести Missed в CheckedIn.
+		AppointmentStatusChangeRequest checkInRequest =
+				AppointmentStatusChangeRequest.builder()
+						.toStatus(STATUS_CHECK_IN)
+						.onDate(ZonedDateTime.now(ZoneOffset.UTC).format(formatter))
+						.timeZone("UTC")
+						.build();
+
+		ApiErrorResponse appointmentCheckIn = new ActionRequester(
+				requestSpecification,
+				AppointmentEndpoint.CHANGE_STATUS,
+				ResponseSpecs.internalServerError()
+		)
+				.execute(appointmentMissed.getUuid(), checkInRequest)
+				.extract()
 				.as(ApiErrorResponse.class);
 
-		ErrorDetails error = visit.getError();
-		assertNotNull(error, "Тело ошибки не содержит поле 'error'");
+		ErrorDetails error = appointmentCheckIn.getError();
+
+		assertNotNull(
+				error,
+				"Тело ошибки не содержит поле 'error'"
+		);
 
 		assertAll(
 				() -> assertEquals(
@@ -564,38 +604,102 @@ public class VisitsCreationTest extends BaseApiTest{
 						"В ответе отсутствует detail со stack trace"
 				)
 		);
+	}
 
-		ApiErrorResponse appointmentScheduled =new ActionRequester(
+	@Test
+	@DisplayName("D-5. Дефект: создание визита по Missed-встрече должно возвращать ошибку")
+	@Tag("negative")
+	@Tag("critical")
+	@PatientSession
+	public void createVisitForMissedAppointmentShouldBeRejected() {
+		PatientResponse patient = SessionStorage.getPatient();
+
+		DateTimeFormatter formatter =
+				DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
+
+		ZonedDateTime appointmentStart = ZonedDateTime.now(ZoneOffset.UTC);
+
+		String startDateTime = appointmentStart.format(formatter);
+		String endDateTime = appointmentStart.plusMinutes(1).format(formatter);
+
+		// Предусловие: создаём встречу.
+		CreateAppointmentRequest createAppointmentRequest =
+				CreateAppointmentRequest.builder()
+						.patientUuid(patient.getUuid())
+						.serviceUuid(entities.getFirstAppointmentServiceUuid())
+						.locationUuid(entities.getFirstLocationUuid())
+						.startDateTime(startDateTime)
+						.endDateTime(endDateTime)
+						.appointmentKind("Scheduled")
+						.comments("D-5. Проверка запрета создания визита по Missed-встрече")
+						.dateAppointmentScheduled(startDateTime)
+						.build();
+
+		AppointmentResponse appointmentResponse =
+				entities.createAppointment(createAppointmentRequest);
+
+		assertNotNull(
+				appointmentResponse.getUuid(),
+				"В ответе на создание встречи отсутствует uuid"
+		);
+
+		// Предусловие: переводим встречу в Missed.
+		AppointmentResponse appointmentMissed =
+				entities.changeStatusMissed(appointmentResponse.getUuid());
+
+		softly.assertThat(appointmentMissed.getStatus())
+				.as("Встреча не была переведена в статус Missed")
+				.isEqualTo(AppointmentConstants.STATUS_MISSED);
+
+		// Действие: пытаемся создать визит по Missed-встрече.
+		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
+				.patient(patient.getUuid())
+				.visitType(visitTypeUuid)
+				.startDatetime(startDateTime)
+				.location(appointmentMissed.getLocation().getUuid())
+				.build();
+
+		/*
+		 * Ожидаемое поведение по требованию:
+		 * сервер должен отклонить создание визита и вернуть ошибку.
+		 *
+		 * Текущее фактическое поведение:
+		 * сервер возвращает 201 и создаёт активный визит.
+		 */
+		ApiErrorResponse visitErrorResponse = new CrudRequester(
 				requestSpecification,
-				AppointmentEndpoint.CHANGE_STATUS,
-				ResponseSpecs.forbidden()
+				VisitEndpoint.CREATE,
+				ResponseSpecs.internalServerError()
 		)
-				.execute(appointmentMissed.getUuid(),createAppointmentRequest )
+				.create(visitRequest)
 				.extract()
 				.as(ApiErrorResponse.class);
 
-		ErrorDetails errorScheduled = appointmentScheduled.getError();
-		assertNotNull(error, "Тело ошибки не содержит поле 'error'");
+		ErrorDetails error = visitErrorResponse.getError();
 
+		assertNotNull(
+				error,
+				"Тело ошибки не содержит поле 'error'"
+		);
 
 		assertAll(
 				() -> assertEquals(
-						ApiErrorMessage.USER_DOES_NOT_HAVE_PRIVILEGE,
-						errorScheduled.getMessage(),
+						ApiErrorMessage.APPOINTMENT_STATUS_CAN_NOT_BE_CHANGED_FROM_MISSED_TO_CHECKEDIN,
+						error.getMessage(),
 						"Текст сообщения об ошибке не совпадает"
 				),
 				() -> assertEquals(
-						"org.openmrs.aop.AuthorizationAdvice:191",
-						errorScheduled.getCode(),
+						"org.openmrs.module.appointments.helper.AppointmentServiceHelper:107",
+						error.getCode(),
 						"Код ошибки не совпадает"
 				),
 				() -> assertNotNull(
-						errorScheduled.getDetail(),
+						error.getDetail(),
 						"В ответе отсутствует detail со stack trace"
 				)
 		);
-
 	}
+
 
 	private EncounterResponse getVisitNoteResponse(CreateEncounterRequest visitNoteRequest){
 
@@ -621,19 +725,6 @@ public class VisitsCreationTest extends BaseApiTest{
 		return visitNoteRequest;
 
 	}
-
-	private UserResponse createUser(){
-		TestDataFactory testDataFactory = new TestDataFactory(requestSpecification);
-
-
-		UserRequest userRequest = testDataFactory.
-
-		UserResponse userResponse = new CrudRequester(requestSpecification, UserEndpoint.CREATE,ResponseSpecs.created())
-				.create(userRequest).extract().as(UserResponse.class);
-		return userResponse;
-
-	}
-
 
 
 
