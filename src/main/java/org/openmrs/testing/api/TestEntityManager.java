@@ -84,7 +84,7 @@ public class TestEntityManager {
 			);
 		}
 
-		createdPatientUuids.add(patient.getUuid());
+        registerPatientForCleanup(patient.getUuid());
 		return patient;
 	}
 
@@ -98,7 +98,7 @@ public class TestEntityManager {
 				.extract().response();
 
 		if (response.statusCode() == HttpStatus.SC_CREATED) {
-			createdPatientUuids.add(createdPatientUuid(response, request));
+            registerPatientForCleanup(createdPatientUuid(response, request));
 		}
 
 		return response;
@@ -175,6 +175,16 @@ public class TestEntityManager {
 		return null;
 	}
 
+    public void registerPatientForCleanup(String patientUuid) {
+        if (patientUuid == null || patientUuid.isBlank()) {
+            throw new IllegalArgumentException("Patient UUID must not be blank");
+        }
+
+        if (!createdPatientUuids.contains(patientUuid)) {
+            createdPatientUuids.add(patientUuid);
+        }
+    }
+
 	// ===============================
 	// ПАЦИЕНТ
 	// ===============================
@@ -188,7 +198,7 @@ public class TestEntityManager {
 			);
 		}
 
-		createdPatientUuids.add(patient.getUuid());
+        registerPatientForCleanup(patient.getUuid());
 		return patient;
 	}
 
