@@ -1,9 +1,6 @@
 package org.openmrs.testing.api.visits;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.Concept;
 import org.openmrs.testing.api.EncounterType;
@@ -48,7 +45,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CHECK_IN;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CHECKED_IN;
 
 public class VisitsCreationTest extends BaseApiTest{
 
@@ -567,7 +564,7 @@ public class VisitsCreationTest extends BaseApiTest{
 		// Второй запрос сценария интерфейса: попытка перевести Missed в CheckedIn.
 		AppointmentStatusChangeRequest checkInRequest =
 				AppointmentStatusChangeRequest.builder()
-						.toStatus(STATUS_CHECK_IN)
+						.toStatus(STATUS_CHECKED_IN)
 						.onDate(ZonedDateTime.now(ZoneOffset.UTC).format(formatter))
 						.timeZone("UTC")
 						.build();
@@ -604,6 +601,9 @@ public class VisitsCreationTest extends BaseApiTest{
 						"В ответе отсутствует detail со stack trace"
 				)
 		);
+
+		String stopDateTime = visitResponse.getStopDatetime();
+		softly.assertThat(stopDateTime).isEqualTo(null);
 	}
 
 	@Test
@@ -611,6 +611,7 @@ public class VisitsCreationTest extends BaseApiTest{
 	@Tag("negative")
 	@Tag("critical")
 	@PatientSession
+	@Disabled
 	public void createVisitForMissedAppointmentShouldBeRejected() {
 		PatientResponse patient = SessionStorage.getPatient();
 

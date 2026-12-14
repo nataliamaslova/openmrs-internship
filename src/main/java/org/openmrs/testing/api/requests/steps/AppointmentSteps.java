@@ -211,7 +211,7 @@ public class AppointmentSteps {
     public AppointmentResponse changeStatusOnCheckIn (String appointmentUUID, String date){
         AppointmentStatusChangeRequest request =
                 AppointmentStatusChangeRequest.builder()
-                        .toStatus(STATUS_CHECK_IN)
+                        .toStatus(STATUS_CHECKED_IN)
                         .onDate(date)
                         .timeZone("UTC")
                         .build();
