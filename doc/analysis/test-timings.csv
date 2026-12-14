@@ -1,0 +1,83 @@
+start_time,thread,test_class,test_method,display_name,duration_ms,status
+2026-12-12T14:29:26.526513Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.appointment.AppointmentCreationTest,createScheduledAppointmentForExistingPatientTest,C-01 Creating an appointment for an existing patient,3020,PASSED
+2026-12-12T14:29:26.317169200Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.appointment.AppointmentsTest,createAppointmentForArchivePatient,C-11. Назначение встречи архивному пациенту — отказ,3392,PASSED
+2026-12-12T14:29:22.892329Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,reauthenticationAfterSessionEndGivesNewWorkingSession,A-04 Повторная аутентификация после завершения сессии,7539,PASSED
+2026-12-12T14:29:23.166482200Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTest,updateAndArchivePatientTest,"Данные пациента обновляются, карточка архивируется через DELETE",7686,PASSED
+2026-12-12T14:29:26.533383300Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.appointment.AppointmentManagementTest,createWeeklyRecurringAppointmentsTest,C-08 Create seven weekly recurring appointments on Mondays,5043,PASSED
+2026-12-12T14:29:30.005619300Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.appointment.AppointmentsTest,createAppointmentWithoutDoctor,C-09. Встреча без указания врача (только услуга),2590,PASSED
+2026-12-12T14:29:30.859469500Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTest,createAndValidateNewPatientTest,Новый пациент сохраняется и находится по номеру и имени,3024,PASSED
+2026-12-12T14:29:33.037314300Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,userIsLockedAfterTooManyFailedAttempts,A-021 Блокировка после превышения допустимого числа неудачных попыток,1071,PASSED
+2026-12-12T14:29:34.466962Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.appointment.AppointmentsTest,createAppointmentForNotBePatient,C-11. Назначение встречи несуществующему пациенту — отказ,417,PASSED
+2026-12-12T14:29:34.876878900Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,validUserCanLogin,A-01 Логин валидного пользователя,131,PASSED
+2026-12-12T14:29:33.972619900Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.appointment.AppointmentCreationTest,patientDoubleBookingTest,C-02 Patient double booking warning,1037,PASSED
+2026-12-12T14:29:35.684092200Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,rejectsPatientWithBirthdateInFuture,B-04 | Дата рождения в будущем — отказ,421,PASSED
+2026-12-12T14:29:36.008673400Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,wrongPasswordIsRejectedAndValidLoginStillWorks,A-02 Неверный пароль: пароль из пробела,599,PASSED
+2026-12-12T14:29:35.850778Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.appointment.AppointmentManagementTest,cancelScheduledAppointmentTest,C-07 Cancel a scheduled appointment,1483,PASSED
+2026-12-12T14:29:36.111980100Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,registersPatientWithRequiredFieldsOnly,B-02 | Регистрация только с обязательными полями,1399,PASSED
+2026-12-12T14:29:38.262732300Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,wrongPasswordIsRejectedAndValidLoginStillWorks,A-02 Неверный пароль: верный пароль в другом регистре,192,PASSED
+2026-12-12T14:29:35.102820400Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.appointment.AppointmentsTest,getAllAppointmentOfDay,C-10. Список встреч на день,4086,PASSED
+2026-12-12T14:29:39.034975700Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,rejectsPatientWithEmptyRequiredField,B-03 | Пустое обязательное поле: пустое имя,510,PASSED
+2026-12-12T14:29:38.569542800Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.appointment.AppointmentCreationTest,concurrentAppointmentBookingTest,C-03 Concurrent appointment booking,1247,PASSED
+2026-12-12T14:29:39.551839200Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,rejectsPatientWithEmptyRequiredField,B-03 | Пустое обязательное поле: нет пола,442,PASSED
+2026-12-12T14:29:40.002189600Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,rejectsPatientWithEmptyRequiredField,B-03 | Пустое обязательное поле: нет идентификаторов,596,PASSED
+2026-12-12T14:29:40.300535800Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,wrongPasswordIsRejectedAndValidLoginStillWorks,A-02 Неверный пароль: верный пароль с пробелом в конце,318,PASSED
+2026-12-12T14:29:39.250030900Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.appointment.AppointmentManagementTest,rescheduleAppointmentTest,C-06 Reschedule an existing appointment,1622,PASSED
+2026-12-12T14:29:40.605094Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,rejectsPatientWithEmptyRequiredField,B-03 | Пустое обязательное поле: пустой номер идентификатора,648,PASSED
+2026-12-12T14:29:41.260238700Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,rejectsPatientWithEmptyRequiredField,B-03 | Пустое обязательное поле: идентификатор без типа,388,PASSED
+2026-12-12T14:29:41.652576600Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,rejectsPatientWithEmptyRequiredField,B-03 | Пустое обязательное поле: нет имён,586,PASSED
+2026-12-12T14:29:42.624396200Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,wrongPasswordIsRejectedAndValidLoginStillWorks,A-02 Неверный пароль: верный пароль без последнего символа,387,PASSED
+2026-12-12T14:29:42.744091900Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,rejectsPatientCreationWhenBirthdateIsMoreThan140YearsAgo,B-05 | Reject patient creation when birthdate is more than 140 years ago,461,PASSED
+2026-12-12T14:29:42.246200Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.patient.PatientTestPlanSuite_B01_B04_Test,registersPatientWithFullValidData,B-01 | Регистрация пациента с полным набором валидных данных,1468,PASSED
+2026-12-12T14:29:43.212431600Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Mary O'Brien,958,PASSED
+2026-12-12T14:29:44.090342800Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,wrongPasswordIsRejectedAndValidLoginStillWorks,A-02 Неверный пароль: чужой пароль,290,PASSED
+2026-12-12T14:29:44.094960900Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.appointment.AppointmentCreationTest,createAppointmentWithPastDateTest,C-04 Create appointment with past date,1008,PASSED
+2026-12-12T14:29:26.525510300Z,ForkJoinPool-1-worker-1,org.openmrs.testing.ui.patient.PatientSearchUiTest,findsNewlyRegisteredPatient,Find patient by name,18967,PASSED
+2026-12-12T14:29:45.812283100Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.visits.VisitHistoryTest,closedVisitAndResultsAreAvailableInHistory,D-06 | Закрытый визит и результаты доступны в истории,908,PASSED
+2026-12-12T14:29:47.594488900Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,wrongPasswordIsRejectedAndValidLoginStillWorks,A-02 Неверный пароль: пустой пароль,258,PASSED
+2026-12-12T14:29:45.683201600Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Mary-Jane Smith,2485,PASSED
+2026-12-12T14:29:48.534468Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,sessionExpiresAfterTimeout,A-042 Сессия истекает по таймауту,6,FAILED
+2026-12-12T14:29:48.560645900Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,unknownSessionIdIsRejected,A-041 Неизвестный идентификатор сессии отклоняется,87,PASSED
+2026-12-12T14:29:48.653521400Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.AuthorizationTest,validUserCanLogout,A-011 Логаут валидного пользователя,369,PASSED
+2026-12-12T14:29:49.067049600Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"ADDRESS_LINE_1, length 255",684,PASSED
+2026-12-12T14:29:48.821097500Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.visits.VisitsCreationTest,createPurpose,D-2.3 Запись результатов приёма (назначения),1455,PASSED
+2026-12-12T14:29:49.293689500Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.appointment.AppointmentCreationTest,appointmentServiceUnavailableTest,C-05 Appointment service unavailable warning,1070,PASSED
+2026-12-12T14:29:49.291164600Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,François Gagnon,1242,PASSED
+2026-12-12T14:29:49.162029900Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,rejectsIdentifierAlreadyAssignedToAnotherPatient,B-10 | Reject an identifier already assigned to another patient,1927,PASSED
+2026-12-12T14:29:50.718903700Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"CITY_VILLAGE, length 254",918,PASSED
+2026-12-12T14:29:51.612260300Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Anaïs Roy,633,PASSED
+2026-12-12T14:29:51.625541600Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,findsPatientImmediatelyAfterRegistration,Find patient by name,929,PASSED
+2026-12-12T14:29:52.062892800Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"CITY_VILLAGE, length 255",786,PASSED
+2026-12-12T14:29:53.021181600Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.visits.VisitsCreationTest,createVitals,D-2.1 Запись результатов приёма (наблюдения),560,PASSED
+2026-12-12T14:29:53.023013100Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Camille D’Amours,846,PASSED
+2026-12-12T14:29:51.610078200Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.patient.PatientValidationTest,editsPatientDetailsAfterRegistration,B-12 | Edit patient details after registration,2574,PASSED
+2026-12-12T14:29:53.768422600Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,findsPatientImmediatelyAfterRegistration,Find patient by OpenMRS ID,882,PASSED
+2026-12-12T14:29:54.139030Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"COUNTRY, length 49",953,PASSED
+2026-12-12T14:29:54.774987400Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Benoît Pelletier,2030,PASSED
+2026-12-12T14:29:55.446298300Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.patient.PatientValidationTest,createsPatientWithNonStandardContactAndPostalFormats,Non-standard POSTAL_CODE format: ###,1525,PASSED
+2026-12-12T14:29:56.850983400Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"COUNTRY, length 50",1343,PASSED
+2026-12-12T14:29:56.850983400Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Émilie Tremblay,1343,PASSED
+2026-12-12T14:29:58.005607Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.visits.VisitsCreationTest,openVisitOnAppointment,D-1. Открытие визита по назначенной встрече: отметка о прибытии пациента переводит встречу в CheckedIn;,204,PASSED
+2026-12-12T14:29:57.809789800Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"GIVEN_NAME, length 49",694,PASSED
+2026-12-12T14:29:58.121015800Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.patient.PatientValidationTest,createsPatientWithNonStandardContactAndPostalFormats,Non-standard EMAIL format: invalid-email,1447,PASSED
+2026-12-12T14:29:58.920715100Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"POSTAL_CODE, length 50",1112,PASSED
+2026-12-12T14:29:59.150084300Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Noël Bouchard,922,PASSED
+2026-12-12T14:29:59.938586700Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"GIVEN_NAME, length 50",1377,PASSED
+2026-12-12T14:30:00.881592700Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.patient.PatientValidationTest,createsPatientWithNonStandardContactAndPostalFormats,Non-standard PHONE format: abc,1075,PASSED
+2026-12-12T14:30:01.691840200Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.visits.VisitsCreationTest,createDiagnose,D-2.2 Запись результатов приёма (диагноз),329,PASSED
+2026-12-12T14:30:01.228322300Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Hélène Lefebvre,1095,PASSED
+2026-12-12T14:30:01.230308600Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"PHONE, length 50",1216,PASSED
+2026-12-12T14:30:02.730298400Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Jürgen Groß,1080,PASSED
+2026-12-12T14:30:03.511044700Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.patient.PatientValidationTest,preservesSpecialCharactersInPatientNames,Jörg Schäfer,1235,PASSED
+2026-12-12T14:30:03.647191600Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"FAMILY_NAME, length 49",1147,PASSED
+2026-12-12T14:30:03.655884600Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"EMAIL, length 50",1267,PASSED
+2026-12-12T14:29:53.905216900Z,ForkJoinPool-1-worker-1,org.openmrs.testing.ui.patient.PatientSearchUiTest,findsNewlyRegisteredPatient,Find patient by OpenMRS ID,11100,PASSED
+2026-12-12T14:30:05.405204Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.visits.VisitsCreationTest,cancelVisit,D-5. Отметка «пациент не явился» — встреча переходит в Missed,0,PASSED
+2026-12-12T14:30:05.166665400Z,ForkJoinPool-1-worker-6,org.openmrs.testing.api.visits.VisitsCreationTest,overlappingVisits,D-4. Пересечение визитов,531,PASSED
+2026-12-12T14:30:04.813778500Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"FAMILY_NAME, length 50",1249,PASSED
+2026-12-12T14:30:05.869961400Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"ADDRESS_LINE_1, length 254",1496,PASSED
+2026-12-12T14:30:05.896444700Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"EMAIL, length 49",1572,PASSED
+2026-12-12T14:30:05.648534Z,ForkJoinPool-1-worker-2,org.openmrs.testing.api.visits.VisitsCreationTest,closeVisitNonChangeStatusAppointment,D-3. Закрытие визита НЕ меняет статус встречи,2540,PASSED
+2026-12-12T14:30:07.538574500Z,ForkJoinPool-1-worker-3,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"POSTAL_CODE, length 49",734,PASSED
+2026-12-12T14:30:08.191646900Z,ForkJoinPool-1-worker-5,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"PATIENT_IDENTIFIER, length 50",653,PASSED
+2026-12-12T14:30:08.218822Z,ForkJoinPool-1-worker-7,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"PATIENT_IDENTIFIER, length 49",681,PASSED
+2026-12-12T14:30:08.135885600Z,ForkJoinPool-1-worker-4,org.openmrs.testing.api.patient.PatientValidationTest,preservesPatientFieldValueWithinLengthLimit,"PHONE, length 49",818,PASSED

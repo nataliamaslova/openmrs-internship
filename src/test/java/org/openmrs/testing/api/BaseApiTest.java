@@ -9,15 +9,15 @@ import org.openmrs.testing.api.specs.RequestsSpecs;
 import org.openmrs.testing.common.extensions.AppointmentSessionExtension;
 import org.openmrs.testing.common.extensions.PatientSessionExtension;
 import org.openmrs.testing.common.extensions.RequestSpecificationProvider;
-import org.openmrs.testing.common.extensions.VisitSessionExtension;
-import org.openmrs.testing.config.Config;
+import org.openmrs.testing.common.extensions.TimingExtension;
 import org.openmrs.testing.common.extensions.UserSessionExtension;
+import org.openmrs.testing.common.extensions.VisitSessionExtension;
 
 @ExtendWith(PatientSessionExtension.class)
 @ExtendWith(AppointmentSessionExtension.class)
 @ExtendWith(VisitSessionExtension.class)
 @ExtendWith(UserSessionExtension.class)
-
+@ExtendWith(TimingExtension.class)
 public class BaseApiTest implements RequestSpecificationProvider {
     protected SoftAssertions softly;
     protected RequestSpecification requestSpecification;
