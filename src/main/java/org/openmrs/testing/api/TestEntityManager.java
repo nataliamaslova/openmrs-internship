@@ -3,7 +3,6 @@ package org.openmrs.testing.api;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.constants.AppointmentConstants;
-import org.openmrs.testing.api.generators.RandomData;
 import org.apache.http.HttpStatus;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
@@ -29,7 +28,13 @@ import org.openmrs.testing.storage.ConceptRegistry;
 import org.openmrs.testing.storage.EncounterTypeRegistry;
 import org.openmrs.testing.storage.SessionStorage;
 
-import java.time.*;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +42,6 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 
 import static io.restassured.RestAssured.given;
-import static org.openmrs.testing.api.constants.PersonAttributeTypeNames.TELEPHONE_NUMBER;
 
 public class TestEntityManager {
 
