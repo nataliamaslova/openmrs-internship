@@ -119,4 +119,21 @@ public class AppointmentForm {
     private void selectOption(SelenideElement select, String option) {
         select.shouldBe(visible).selectOption(option);
     }
+
+    public AppointmentForm openEditAppointmentForm() {
+        locators.getEditFormTitle().shouldBe(visible);
+        return this;
+    }
+
+    // Exposes appointment status selection through the form while reusing the shared select helper.
+    public AppointmentForm selectAppointmentStatus(String status) {
+        selectOption(locators.getAppointmentStatusSelect(), status);
+        return this;
+    }
+
+    public AppointmentsPage saveEditedAppointment() {
+        locators.getSaveButton().shouldBe(visible).click();
+        locators.getEditFormTitle().should(disappear);
+        return new AppointmentsPage(patientUuid);
+    }
 }

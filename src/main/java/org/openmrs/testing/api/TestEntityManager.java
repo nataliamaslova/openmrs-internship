@@ -2,7 +2,7 @@ package org.openmrs.testing.api;
 
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
-import org.openmrs.testing.api.generators.RandomData;
+import org.openmrs.testing.api.constants.AppointmentConstants;
 import org.apache.http.HttpStatus;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
@@ -28,15 +28,20 @@ import org.openmrs.testing.storage.ConceptRegistry;
 import org.openmrs.testing.storage.EncounterTypeRegistry;
 import org.openmrs.testing.storage.SessionStorage;
 
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.IntStream;
 
 import static io.restassured.RestAssured.given;
-import static org.openmrs.testing.api.constants.PersonAttributeTypeNames.TELEPHONE_NUMBER;
 
 public class TestEntityManager {
 
@@ -69,7 +74,7 @@ public class TestEntityManager {
 		this.encounterTypeRegistry = new EncounterTypeRegistry(this.encounterSteps);
 		this.conceptRegistry = new ConceptRegistry(this.encounterSteps);
 
-        this.userSteps = new UserSteps(requestSpecification);
+		this.userSteps = new UserSteps(requestSpecification);
 	}
 
 	/**
@@ -141,7 +146,9 @@ public class TestEntityManager {
 		);
 	}
 
-	/** uuid из тела ответа; null, если его нет или тело не JSON */
+	/**
+	 * uuid из тела ответа; null, если его нет или тело не JSON
+	 */
 	private static String uuidFromBody(Response response) {
 		try {
 			String uuid = response.jsonPath().getString("uuid");
@@ -151,7 +158,9 @@ public class TestEntityManager {
 		}
 	}
 
-	/** Что искать: первый непустой идентификатор, иначе "имя фамилия"; null, если искать не по чему */
+	/**
+	 * Что искать: первый непустой идентификатор, иначе "имя фамилия"; null, если искать не по чему
+	 */
 	private static String patientSearchQuery(PatientRequest request) {
 		if (request.getIdentifiers() != null) {
 			for (IdentifierRequest identifier : request.getIdentifiers()) {
@@ -209,7 +218,7 @@ public class TestEntityManager {
 	}
 
 	// Форматирование даты
-	public  String formatDateTime(ZonedDateTime dateTime) {
+	public String formatDateTime(ZonedDateTime dateTime) {
 		return OPENMRS_DATE_TIME.format(dateTime);
 	}
 
@@ -260,17 +269,17 @@ public class TestEntityManager {
 		return appointment;
 	}
 
-    public void registerAppointmentForCleanup(String appointmentUuid) {
-        if (appointmentUuid == null || appointmentUuid.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Appointment UUID must not be blank"
-            );
-        }
+	public void registerAppointmentForCleanup(String appointmentUuid) {
+		if (appointmentUuid == null || appointmentUuid.isBlank()) {
+			throw new IllegalArgumentException(
+					"Appointment UUID must not be blank"
+			);
+		}
 
-        if (!createdAppointmentUuids.contains(appointmentUuid)) {
-            createdAppointmentUuids.add(appointmentUuid);
-        }
-    }
+		if (!createdAppointmentUuids.contains(appointmentUuid)) {
+			createdAppointmentUuids.add(appointmentUuid);
+		}
+	}
 
 
 	/**
@@ -358,17 +367,27 @@ public class TestEntityManager {
 	}
 
 	// Метод подготовки дат для встречи
-	public ZonedDateTime createDateTime(){
-        return ZonedDateTime.now(ZoneOffset.UTC)
-                .plusDays(1)
-                .withHour(10)
-                .withMinute(0)
-                .withSecond(0)
-                .withNano(0);
+	public ZonedDateTime createDateTime() {
+		return ZonedDateTime.now(ZoneOffset.UTC)
+				.plusDays(1)
+				.withHour(10)
+				.withMinute(0)
+				.withSecond(0)
+				.withNano(0);
+	}
+
+	// Создаёт дату встречи через указанное число дней в заданном часовом поясе.
+	public ZonedDateTime createDateTime(int daysAhead, ZoneId zone) {
+		return ZonedDateTime.now(zone)
+				.plusDays(daysAhead)
+				.withHour(10)
+				.withMinute(0)
+				.withSecond(0)
+				.withNano(0);
 	}
 
 
-	public VisitResponse createVisit(CreateVisitRequest createVisitRequest){
+	public VisitResponse createVisit(CreateVisitRequest createVisitRequest) {
 		VisitResponse visitResponse =
 				visitSteps.createVisit(createVisitRequest);
 
@@ -382,12 +401,12 @@ public class TestEntityManager {
 		return visitResponse;
 	}
 
-	public VisitResponse createVisit(){
+	public VisitResponse createVisit() {
 		PatientResponse patient = SessionStorage.getPatient();
 		AppointmentResponse appointmentResponse = SessionStorage.getAppointment();
-		 	String dateNow = ZonedDateTime.now(ZoneOffset.UTC)
-						.minusMinutes(1)
-						.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+		String dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+				.minusMinutes(1)
+				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
 		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
 				.patient(patient.getUuid())
 				.visitType(getFirstVisitTypeUuid())
@@ -409,7 +428,6 @@ public class TestEntityManager {
 	}
 
 
-
 	// ===============================
 	// ЭНКАУНТЕРЫ
 	// ===============================
@@ -418,12 +436,12 @@ public class TestEntityManager {
 	 * Создание энкаунтрера
 	 */
 
-	public EncounterResponse createEncounterVitals(Double value, String concept){
+	public EncounterResponse createEncounterVitals(Double value, String concept) {
 		PatientResponse patient = SessionStorage.getPatient();
 		AppointmentResponse appointment = SessionStorage.getAppointment();
 		VisitResponse visit = SessionStorage.getVisit();
 
-		String 	dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+		String dateNow = ZonedDateTime.now(ZoneOffset.UTC)
 				.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
 
 		List<EncounterObservationRequest> list = new ArrayList<>();
@@ -435,26 +453,29 @@ public class TestEntityManager {
 		list.add(observationRequest);
 
 		CreateEncounterRequest vitals = CreateEncounterRequest.builder()
-						.patient(patient.getUuid())
-						.visit(visit.getUuid())
-						.encounterType(encounterTypeUuid(EncounterType.VITALS))
-						.encounterDatetime(dateNow)
-						.location(appointment.getLocation().getUuid())
-						.obs(list)
-						.build();
+				.patient(patient.getUuid())
+				.visit(visit.getUuid())
+				.encounterType(encounterTypeUuid(EncounterType.VITALS))
+				.encounterDatetime(dateNow)
+				.location(appointment.getLocation().getUuid())
+				.obs(list)
+				.build();
 
 		EncounterResponse encounterVitals = new EncounterSteps(requestSpecification).createEncounter(vitals);
 		return encounterVitals;
 
 	}
 
-	/** Типобезопасный доступ к UUID encounter-типа по enum. */
+	/**
+	 * Типобезопасный доступ к UUID encounter-типа по enum.
+	 */
 	public String encounterTypeUuid(EncounterType type) {
 		return encounterTypeRegistry.getUuid(type);
 	}
 
 	/**
 	 * Получение UUID concept
+	 *
 	 * @param concept
 	 * @return UUID concept
 	 */
@@ -533,22 +554,63 @@ public class TestEntityManager {
 		}
 	}
 
-    // Подготавливает запрос запланированной встречи с данными, найденными на стенде
-    public CreateAppointmentRequest prepareScheduledAppointmentRequest(
-            String patientUuid,
-            String comments
-    ) {
-        String serviceUuid = getFirstAppointmentServiceUuid();
-        String locationUuid = getFirstLocationUuid();
-        String providerUuid =
-                new EncounterSteps(requestSpecification).getAnyActiveProviderUuid();
+	// Подготавливает запрос запланированной встречи с данными, найденными на стенде
+	public CreateAppointmentRequest prepareScheduledAppointmentRequest(
+			String patientUuid,
+			String comments
+	) {
+		String serviceUuid = getFirstAppointmentServiceUuid();
+		String locationUuid = getFirstLocationUuid();
+		String providerUuid =
+				new EncounterSteps(requestSpecification).getAnyActiveProviderUuid();
 
-        return appointmentSteps.prepareScheduledAppointment(
-                patientUuid,
-                serviceUuid,
-                locationUuid,
-                providerUuid,
-                comments
-        );
-    }
+		return appointmentSteps.prepareScheduledAppointment(
+				patientUuid,
+				serviceUuid,
+				locationUuid,
+				providerUuid,
+				comments
+		);
+	}
+
+	// Создаёт встречи с переданными статусами: первая в 08:00 UTC,
+	// каждая следующая на час позже. Делегирует создание перегрузке со списком времени.
+	public List<AppointmentResponse> createAppointmentsWithStatuses(
+			List<PatientResponse> patients,
+			List<String> statuses,
+			String comments
+	) {
+		List<LocalTime> times = IntStream.range(0, patients.size())
+				.mapToObj(i -> LocalTime.of(8, 0).plusHours(i))
+				.toList();
+
+		return createAppointmentsWithStatuses(patients, statuses, times, comments);
+	}
+
+	// Создаёт встречи через три дня с заданными статусами и временем начала.
+	// Пациент, статус и время сопоставляются по индексу; встречи регистрируются для очистки.
+	public List<AppointmentResponse> createAppointmentsWithStatuses(
+			List<PatientResponse> patients,
+			List<String> statuses,
+			List<LocalTime> times,
+			String comments
+	) {
+		List<AppointmentResponse> appointments = new ArrayList<>();
+		LocalDate date = LocalDate.now(ZoneOffset.UTC).plusDays(3);
+
+		for (int i = 0; i < patients.size(); i++) {
+			CreateAppointmentRequest request = prepareScheduledAppointmentRequest(patients.get(i).getUuid(), comments);
+			OffsetDateTime start = date.atTime(times.get(i)).atOffset(ZoneOffset.UTC);
+
+			request.setStartDateTime(start.toString());
+			request.setEndDateTime(start.plusMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES).toString());
+			request.setStatus(statuses.get(i));
+
+			AppointmentResponse appointment = createAppointment(request);
+			SessionStorage.add(appointment);
+			appointments.add(appointment);
+		}
+
+		return appointments;
+	}
 }

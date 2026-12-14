@@ -4,6 +4,7 @@ import lombok.Getter;
 import org.openmrs.testing.ui.locators.pages.AppointmentsPageLocators;
 import org.openmrs.testing.ui.pages.components.AppointmentForm;
 
+import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.visible;
 
 @Getter
@@ -30,5 +31,21 @@ public class AppointmentsPage extends BasePage<AppointmentsPage> {
     public AppointmentForm addAppointment() {
         locators.getAddAppointmentButton().shouldBe(visible).click();
         return new AppointmentForm(patientUuid).shouldBeOpened();
+    }
+
+    public AppointmentsPage shouldHaveAppointment() {
+        locators.getAppointmentOptionsButton().shouldBe(visible);
+        return this;
+    }
+
+    public AppointmentForm editAppointment() {
+        locators.getAppointmentOptionsButton().shouldBe(visible).click();
+        locators.getEditAppointmentMenuItem().shouldBe(visible).click();
+        return new AppointmentForm(patientUuid);
+    }
+
+    public AppointmentsPage shouldHaveNoUpcomingAppointments() {
+        locators.getNoUpcomingAppointmentsMessage().shouldBe(visible);
+        return this;
     }
 }
