@@ -1,20 +1,21 @@
 package org.openmrs.testing.ui.pages.components;
 
 import com.codeborne.selenide.SelenideElement;
-import com.codeborne.selenide.WebDriverRunner;
 import lombok.Getter;
 import org.openmrs.testing.ui.locators.components.AppointmentFormLocators;
 import org.openmrs.testing.ui.pages.AppointmentsPage;
 import org.openqa.selenium.Keys;
-import org.openqa.selenium.interactions.Actions;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+import static com.codeborne.selenide.Condition.attribute;
+import static com.codeborne.selenide.Condition.disappear;
+import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
-import static com.codeborne.selenide.Condition.disappear;
+import static org.openmrs.testing.ui.locators.components.AppointmentFormLocators.DATE_SEGMENT_VALUE_ATTRIBUTE;
 
 @Getter
 public class AppointmentForm {
@@ -136,4 +137,35 @@ public class AppointmentForm {
         locators.getEditFormTitle().should(disappear);
         return new AppointmentsPage(patientUuid);
     }
+
+	public AppointmentForm shouldHaveLocation(String location) {
+		locators.getLocationSelect().getSelectedOption().shouldHave(exactText(location));
+		return this;
+	}
+
+	public AppointmentForm shouldHaveService(String service) {
+		locators.getServiceSelect().getSelectedOption().shouldHave(exactText(service));
+		return this;
+	}
+
+	public AppointmentForm shouldHaveDateTime(LocalDateTime dateTime) {
+		locators.getDayInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getDayOfMonth())));
+		locators.getMonthInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getMonthValue())));
+		locators.getYearInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getYear())));
+		locators.getTimeInput().shouldHave(value(dateTime.toLocalTime().format(TIME_FORMAT)));
+
+		String period = dateTime.getHour() < 12 ? "AM" : "PM";
+		locators.getTimePeriodSelect().getSelectedOption().shouldHave(exactText(period));
+		return this;
+	}
+
+	public AppointmentForm shouldHaveDurationMinutes(int minutes) {
+		locators.getDurationInput().shouldHave(value(String.valueOf(minutes)));
+		return this;
+	}
+
+	public AppointmentForm shouldHaveNotes(String notes) {
+		locators.getNotesInput().shouldHave(value(notes));
+		return this;
+	}
 }
