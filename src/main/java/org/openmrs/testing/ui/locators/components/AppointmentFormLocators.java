@@ -37,4 +37,9 @@ public class AppointmentFormLocators {
                     .findBy(exactText(PATIENT_DOUBLE_BOOKING_MESSAGE));
 
     private final SelenideElement saveButton = $$("button").findBy(exactText("Save and close"));
+
+    private final SelenideElement editFormTitle = $("#omrs-workspaces-container")
+             .$$("*").findBy(exactText("Edit appointment"));
+
+    private final SelenideElement appointmentStatusSelect = $("#appointmentStatus");
 }

@@ -109,12 +109,15 @@ public class AppointmentSteps {
 
     // Очистка созданной встречи
     public AppointmentResponse cancelAppointment(String appointmentUuid) {
+        return changeAppointmentStatus(appointmentUuid, STATUS_CANCELLED);
+    }
 
-        AppointmentStatusChangeRequest request =
-                AppointmentStatusChangeRequest.builder()
-                        .toStatus(STATUS_CANCELLED)
-                        .onDate(OffsetDateTime.now(ZoneOffset.UTC).format(STATUS_DATE_FORMATTER))                        .timeZone("UTC")
-                        .build();
+    public AppointmentResponse changeAppointmentStatus(String appointmentUuid, String targetStatus) {
+        AppointmentStatusChangeRequest request = AppointmentStatusChangeRequest.builder()
+                .toStatus(targetStatus)
+                .onDate(OffsetDateTime.now(ZoneOffset.UTC).format(STATUS_DATE_FORMATTER))
+                .timeZone("UTC")
+                .build();
 
         return new ActionRequester(
                 requestSpecification,
@@ -218,6 +221,8 @@ public class AppointmentSteps {
                 .jsonPath()
                 .getList("", RecurringAppointmentResponse.class);
     }
+
+
 
 }
 

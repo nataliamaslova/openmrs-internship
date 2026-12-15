@@ -2,13 +2,17 @@ package org.openmrs.testing.ui;
 
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.Selenide;
+import com.codeborne.selenide.WebDriverRunner;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.openmrs.testing.api.TestEntityManager;
+import org.openmrs.testing.api.constants.AuthorizationConstants;
 import org.openmrs.testing.api.specs.RequestsSpecs;
 import org.openmrs.testing.common.extensions.PatientSessionExtension;
 import org.openmrs.testing.common.extensions.RequestSpecificationProvider;
+import org.openmrs.testing.common.extensions.TimingExtension;
 import org.openmrs.testing.config.Config;
 import org.openmrs.testing.ui.pages.HomePage;
 import org.openmrs.testing.ui.pages.LoginPage;
@@ -17,9 +21,13 @@ import org.openqa.selenium.chrome.ChromeOptions;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import org.openqa.selenium.Cookie;
 
 @ExtendWith(PatientSessionExtension.class)
+@ExtendWith(TimingExtension.class)
 public class BaseUiTest implements RequestSpecificationProvider {
+
+    private TestEntityManager entityManager;
 
     @BeforeAll
     static void setupUi() {
@@ -34,6 +42,7 @@ public class BaseUiTest implements RequestSpecificationProvider {
         Configuration.baseUrl = uiHost + "/spa";
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = Config.getProperty("browserSize");
+        Configuration.timeout = Long.parseLong(Config.getProperty("ui.timeout"));
 
         if (useSelenoid) {
             Configuration.remote = Config.getProperty("selenoid.url");
@@ -51,6 +60,7 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
             Configuration.browserCapabilities = options;
         }
+        
     }
 
     @Override
@@ -70,6 +80,34 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
     @AfterEach
     protected void closeBrowserAfterEach() {
-        Selenide.closeWebDriver();
+        try {
+            if (entityManager != null) {
+                entityManager.cleanup();
+            }
+        } finally {
+            Selenide.closeWebDriver();
+        }
+    }
+
+    protected void registerPatientForCleanup(String patientUuid) {
+        if (entityManager == null) {
+            entityManager = new TestEntityManager(getRequestSpecification());
+        }
+
+        entityManager.registerPatientForCleanup(patientUuid);
+    }
+
+    protected String browserSessionId() {
+        Cookie sessionCookie = WebDriverRunner.getWebDriver()
+                .manage()
+                .getCookieNamed(AuthorizationConstants.SESSION_COOKIE);
+
+        if (sessionCookie == null || sessionCookie.getValue().isBlank()) {
+            throw new IllegalStateException(
+                    "Browser session cookie was not created after UI login"
+            );
+        }
+
+        return sessionCookie.getValue();
     }
 }
