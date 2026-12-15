@@ -495,7 +495,7 @@ public class VisitsCreationTest extends BaseApiTest{
 
 
 	@Test
-	@DisplayName("D-5. При Missed-встрече визит создаётся, а переход в CheckedIn возвращает ошибку")
+	@DisplayName("D-5.1 При Missed-встрече визит создаётся, а переход в CheckedIn возвращает ошибку")
 	@Tag("negative")
 	@Tag("critical")
 	@PatientSession
@@ -604,14 +604,16 @@ public class VisitsCreationTest extends BaseApiTest{
 
 		String stopDateTime = visitResponse.getStopDatetime();
 		softly.assertThat(stopDateTime).isEqualTo(null);
+		// очистка
+		new VisitSteps(requestSpecification).deleteVisit(visitResponse.getUuid(), "Clean");
 	}
 
 	@Test
-	@DisplayName("D-5. Дефект: создание визита по Missed-встрече должно возвращать ошибку")
+	@DisplayName("D-5.2. Дефект: создание визита по Missed-встрече должно возвращать ошибку")
 	@Tag("negative")
 	@Tag("critical")
 	@PatientSession
-	@Disabled
+	@Disabled("Known bug: API returns 201 instead of 400/409")
 	public void createVisitForMissedAppointmentShouldBeRejected() {
 		PatientResponse patient = SessionStorage.getPatient();
 
@@ -699,6 +701,7 @@ public class VisitsCreationTest extends BaseApiTest{
 						"В ответе отсутствует detail со stack trace"
 				)
 		);
+		new VisitSteps(requestSpecification).deleteVisit(visitResponse.getUuid(), "Clean");
 	}
 
 
