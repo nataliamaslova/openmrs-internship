@@ -12,6 +12,8 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import io.restassured.response.Response;
+
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 
 import java.time.OffsetDateTime;
@@ -19,6 +21,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class AppointmentSteps {
 
@@ -108,12 +111,15 @@ public class AppointmentSteps {
 
     // Очистка созданной встречи
     public AppointmentResponse cancelAppointment(String appointmentUuid) {
+        return changeAppointmentStatus(appointmentUuid, STATUS_CANCELLED);
+    }
 
-        AppointmentStatusChangeRequest request =
-                AppointmentStatusChangeRequest.builder()
-                        .toStatus(STATUS_CANCELLED)
-                        .onDate(OffsetDateTime.now(ZoneOffset.UTC).format(STATUS_DATE_FORMATTER))                        .timeZone("UTC")
-                        .build();
+    public AppointmentResponse changeAppointmentStatus(String appointmentUuid, String targetStatus) {
+        AppointmentStatusChangeRequest request = AppointmentStatusChangeRequest.builder()
+                .toStatus(targetStatus)
+                .onDate(OffsetDateTime.now(ZoneOffset.UTC).format(STATUS_DATE_FORMATTER))
+                .timeZone("UTC")
+                .build();
 
         return new ActionRequester(
                 requestSpecification,
@@ -138,6 +144,55 @@ public class AppointmentSteps {
                 .extract()
                 .jsonPath()
                 .getList("", AppointmentResponse.class);
+    }
+
+    public AppointmentResponse findByPatientServiceAndStartTime(
+            String patientUuid,
+            String serviceUuid,
+            LocalDateTime startDateTime
+    ) {
+        LocalDate date = startDateTime.toLocalDate();
+
+        AppointmentSearchRequest searchRequest =
+                AppointmentSearchRequest.builder()
+                        .patientUuid(patientUuid)
+                        .startDate(date.minusDays(1).toString())
+                        .endDate(date.plusDays(1).toString())
+                        .build();
+
+        long expectedStart = startDateTime
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli();
+
+        List<AppointmentResponse> matches = searchAppointments(searchRequest)
+                .stream()
+                .filter(appointment -> appointment.getPatient() != null)
+                .filter(appointment ->
+                        patientUuid.equals(appointment.getPatient().getUuid()))
+                .filter(appointment -> appointment.getService() != null)
+                .filter(appointment ->
+                        serviceUuid.equals(appointment.getService().getUuid()))
+                .filter(appointment ->
+                        Objects.equals(appointment.getStartDateTime(), expectedStart))
+                .toList();
+
+        if (matches.size() != 1) {
+            throw new IllegalStateException(
+                    "Ожидалась одна встреча для пациента, услуги и времени, найдено: "
+                            + matches.size()
+            );
+        }
+
+        String appointmentUuid = matches.getFirst().getUuid();
+
+        if (appointmentUuid == null || appointmentUuid.isBlank()) {
+            throw new IllegalStateException(
+                    "У найденной встречи отсутствует UUID"
+            );
+        }
+
+        return getAppointment(appointmentUuid);
     }
 
     // Получение информации о конфликтах при создании встречи
@@ -225,6 +280,8 @@ public class AppointmentSteps {
                 .extract()
                 .as(AppointmentResponse.class);
     }
+
+
 
 
 }

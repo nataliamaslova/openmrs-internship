@@ -9,4 +9,6 @@ import static com.codeborne.selenide.Selenide.$;
 public class HomePageLocators {
 
     private final SelenideElement locationTitle = $("span[class*='queue-location-header-title__location']");
+
+    private final SelenideElement appointmentsLink = $("[data-extension-id='clinical-appointments-dashboard-link'] a");
 }

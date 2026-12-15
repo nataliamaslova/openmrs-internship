@@ -1,0 +1,289 @@
+1). Выполнение без параллелизма: Total time:  01:36 min
+junit.jupiter.execution.parallel.enabled=false
+
+[INFO] Results:
+[INFO]
+[WARNING] Tests run: 87, Failures: 0, Errors: 0, Skipped: 6
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:36 min
+
+2). Выполнение с параллелизмом: Total time:  01:04 min
+junit.jupiter.execution.parallel.enabled=true
+junit.jupiter.execution.parallel.mode.default=concurrent
+junit.jupiter.execution.parallel.config.strategy=fixed
+junit.jupiter.execution.parallel.config.fixed.parallelism=5
+
+[INFO] Results:
+[INFO]
+[WARNING] Tests run: 87, Failures: 0, Errors: 0, Skipped: 6
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:04 min
+[INFO] Finished at: 2026-12-12T15:30:11+01:00
+[INFO] ------------------------------------------------------------------------
+
+
+
+ВРЕМЯ ВЫПОЛНЕНИЯ ТЕСТОВ ПО ВОРКЕРАМ
+================================================================================
+Источник: test-timings.csv (прогон 12.12.2026)
+Таблица времени тестов на воркер: test-timings-by-worker.csv.
+В ней одна строка на каждый воркер, а дальше идут пары test_method,
+duration_ms в порядке старта тестов. Строки разной длины,
+потому что воркеры выполнили разное число тестов.
+Далее информация в этом файле - на основании test-timings.csv / test-timings-by-worker.csv.
+
+Время старта указано по Варшаве (UTC+1).
+Первый старт теста: 15:29:22.892   Последнее завершение: 15:30:08.953
+Длительность прогона (по тестам): 46.1 с
+Всего тестов: 82   PASSED: 81   FAILED: 1
+Длительность измеряется только для тела теста, без @BeforeEach/@AfterEach и расширений.
+
+НАГРУЗКА ПО ВОРКЕРАМ
+--------------------------------------------------------------------------------
+Воркер     Тестов   Сумма, мс  Сумма, с  Макс, мс   Первый старт  Последний финиш
+worker-1        2      30 067      30.1    18 967   15:29:26.525  15:30:05.005
+worker-2       12      17 778      17.8     3 020   15:29:26.526  15:30:08.188
+worker-3       15      21 937      21.9     5 043   15:29:26.533  15:30:08.272
+worker-4       14      21 952      22.0     4 086   15:29:26.317  15:30:08.953
+worker-5       22      21 751      21.8     7 539   15:29:22.892  15:30:08.844
+worker-6       16      20 247      20.2     7 686   15:29:23.166  15:30:05.697
+worker-7        1         681       0.7       681   15:30:08.218  15:30:08.899
+ИТОГО          82     134 413     134.4
+
+
+WORKER-1   (тестов: 2, сумма: 30 067 мс)
+--------------------------------------------------------------------------------
+  #  Старт             мс  Статус  Класс                               Тест
+  1  15:29:26.525   18967  PASSED  PatientSearchUiTest                 Find patient by name
+  2  15:29:53.905   11100  PASSED  PatientSearchUiTest                 Find patient by OpenMRS ID
+
+WORKER-2   (тестов: 12, сумма: 17 778 мс)
+--------------------------------------------------------------------------------
+  #  Старт             мс  Статус  Класс                               Тест
+  1  15:29:26.526    3020  PASSED  AppointmentCreationTest             C-01 Creating an appointment for an existing patient
+  2  15:29:33.972    1037  PASSED  AppointmentCreationTest             C-02 Patient double booking warning
+  3  15:29:38.569    1247  PASSED  AppointmentCreationTest             C-03 Concurrent appointment booking
+  4  15:29:44.094    1008  PASSED  AppointmentCreationTest             C-04 Create appointment with past date
+  5  15:29:49.293    1070  PASSED  AppointmentCreationTest             C-05 Appointment service unavailable warning
+  6  15:29:51.610    2574  PASSED  PatientValidationTest               B-12 | Edit patient details after registration
+  7  15:29:55.446    1525  PASSED  PatientValidationTest               Non-standard POSTAL_CODE format: ###
+  8  15:29:58.121    1447  PASSED  PatientValidationTest               Non-standard EMAIL format: invalid-email
+  9  15:30:00.881    1075  PASSED  PatientValidationTest               Non-standard PHONE format: abc
+ 10  15:30:03.511    1235  PASSED  PatientValidationTest               Jörg Schäfer
+ 11  15:30:05.405       0  PASSED  VisitsCreationTest                  D-5. Отметка «пациент не явился» — встреча переходит в Missed
+ 12  15:30:05.648    2540  PASSED  VisitsCreationTest                  D-3. Закрытие визита НЕ меняет статус встречи
+
+WORKER-3   (тестов: 15, сумма: 21 937 мс)
+--------------------------------------------------------------------------------
+  #  Старт             мс  Статус  Класс                               Тест
+  1  15:29:26.533    5043  PASSED  AppointmentManagementTest           C-08 Create seven weekly recurring appointments on Mondays
+  2  15:29:35.850    1483  PASSED  AppointmentManagementTest           C-07 Cancel a scheduled appointment
+  3  15:29:39.250    1622  PASSED  AppointmentManagementTest           C-06 Reschedule an existing appointment
+  4  15:29:42.744     461  PASSED  PatientValidationTest               B-05 | Reject patient creation when birthdate is more than 140 years ago
+  5  15:29:43.212     958  PASSED  PatientValidationTest               Mary O'Brien
+  6  15:29:45.683    2485  PASSED  PatientValidationTest               Mary-Jane Smith
+  7  15:29:49.291    1242  PASSED  PatientValidationTest               François Gagnon
+  8  15:29:51.612     633  PASSED  PatientValidationTest               Anaïs Roy
+  9  15:29:53.023     846  PASSED  PatientValidationTest               Camille D’Amours
+ 10  15:29:54.774    2030  PASSED  PatientValidationTest               Benoît Pelletier
+ 11  15:29:57.809     694  PASSED  PatientValidationTest               GIVEN_NAME, length 49
+ 12  15:29:59.938    1377  PASSED  PatientValidationTest               GIVEN_NAME, length 50
+ 13  15:30:02.730    1080  PASSED  PatientValidationTest               Jürgen Groß
+ 14  15:30:04.813    1249  PASSED  PatientValidationTest               FAMILY_NAME, length 50
+ 15  15:30:07.538     734  PASSED  PatientValidationTest               POSTAL_CODE, length 49
+
+WORKER-4   (тестов: 14, сумма: 21 952 мс)
+--------------------------------------------------------------------------------
+  #  Старт             мс  Статус  Класс                               Тест
+  1  15:29:26.317    3392  PASSED  AppointmentsTest                    C-11. Назначение встречи архивному пациенту — отказ
+  2  15:29:30.005    2590  PASSED  AppointmentsTest                    C-09. Встреча без указания врача (только услуга)
+  3  15:29:34.466     417  PASSED  AppointmentsTest                    C-11. Назначение встречи несуществующему пациенту — отказ
+  4  15:29:35.102    4086  PASSED  AppointmentsTest                    C-10. Список встреч на день
+  5  15:29:45.812     908  PASSED  VisitHistoryTest                    D-06 | Закрытый визит и результаты доступны в истории
+  6  15:29:49.162    1927  PASSED  PatientValidationTest               B-10 | Reject an identifier already assigned to another patient
+  7  15:29:51.625     929  PASSED  PatientValidationTest               Find patient by name
+  8  15:29:53.768     882  PASSED  PatientValidationTest               Find patient by OpenMRS ID
+  9  15:29:56.850    1343  PASSED  PatientValidationTest               Émilie Tremblay
+ 10  15:29:59.150     922  PASSED  PatientValidationTest               Noël Bouchard
+ 11  15:30:01.228    1095  PASSED  PatientValidationTest               Hélène Lefebvre
+ 12  15:30:03.647    1147  PASSED  PatientValidationTest               FAMILY_NAME, length 49
+ 13  15:30:05.869    1496  PASSED  PatientValidationTest               ADDRESS_LINE_1, length 254
+ 14  15:30:08.135     818  PASSED  PatientValidationTest               PHONE, length 49
+
+WORKER-5   (тестов: 22, сумма: 21 751 мс)
+--------------------------------------------------------------------------------
+  #  Старт             мс  Статус  Класс                               Тест
+  1  15:29:22.892    7539  PASSED  AuthorizationTest                   A-04 Повторная аутентификация после завершения сессии
+  2  15:29:33.037    1071  PASSED  AuthorizationTest                   A-021 Блокировка после превышения допустимого числа неудачных попыток
+  3  15:29:34.876     131  PASSED  AuthorizationTest                   A-01 Логин валидного пользователя
+  4  15:29:36.008     599  PASSED  AuthorizationTest                   A-02 Неверный пароль: пароль из пробела
+  5  15:29:38.262     192  PASSED  AuthorizationTest                   A-02 Неверный пароль: верный пароль в другом регистре
+  6  15:29:40.300     318  PASSED  AuthorizationTest                   A-02 Неверный пароль: верный пароль с пробелом в конце
+  7  15:29:42.624     387  PASSED  AuthorizationTest                   A-02 Неверный пароль: верный пароль без последнего символа
+  8  15:29:44.090     290  PASSED  AuthorizationTest                   A-02 Неверный пароль: чужой пароль
+  9  15:29:47.594     258  PASSED  AuthorizationTest                   A-02 Неверный пароль: пустой пароль
+ 10  15:29:48.534       6  FAILED  AuthorizationTest                   A-042 Сессия истекает по таймауту
+ 11  15:29:48.560      87  PASSED  AuthorizationTest                   A-041 Неизвестный идентификатор сессии отклоняется
+ 12  15:29:48.653     369  PASSED  AuthorizationTest                   A-011 Логаут валидного пользователя
+ 13  15:29:49.067     684  PASSED  PatientValidationTest               ADDRESS_LINE_1, length 255
+ 14  15:29:50.718     918  PASSED  PatientValidationTest               CITY_VILLAGE, length 254
+ 15  15:29:52.062     786  PASSED  PatientValidationTest               CITY_VILLAGE, length 255
+ 16  15:29:54.139     953  PASSED  PatientValidationTest               COUNTRY, length 49
+ 17  15:29:56.850    1343  PASSED  PatientValidationTest               COUNTRY, length 50
+ 18  15:29:58.920    1112  PASSED  PatientValidationTest               POSTAL_CODE, length 50
+ 19  15:30:01.230    1216  PASSED  PatientValidationTest               PHONE, length 50
+ 20  15:30:03.655    1267  PASSED  PatientValidationTest               EMAIL, length 50
+ 21  15:30:05.896    1572  PASSED  PatientValidationTest               EMAIL, length 49
+ 22  15:30:08.191     653  PASSED  PatientValidationTest               PATIENT_IDENTIFIER, length 50
+
+WORKER-6   (тестов: 16, сумма: 20 247 мс)
+--------------------------------------------------------------------------------
+  #  Старт             мс  Статус  Класс                               Тест
+  1  15:29:23.166    7686  PASSED  PatientTest                         Данные пациента обновляются, карточка архивируется через DELETE
+  2  15:29:30.859    3024  PASSED  PatientTest                         Новый пациент сохраняется и находится по номеру и имени
+  3  15:29:35.684     421  PASSED  PatientTestPlanSuite_B01_B04_Test   B-04 | Дата рождения в будущем — отказ
+  4  15:29:36.111    1399  PASSED  PatientTestPlanSuite_B01_B04_Test   B-02 | Регистрация только с обязательными полями
+  5  15:29:39.034     510  PASSED  PatientTestPlanSuite_B01_B04_Test   B-03 | Пустое обязательное поле: пустое имя
+  6  15:29:39.551     442  PASSED  PatientTestPlanSuite_B01_B04_Test   B-03 | Пустое обязательное поле: нет пола
+  7  15:29:40.002     596  PASSED  PatientTestPlanSuite_B01_B04_Test   B-03 | Пустое обязательное поле: нет идентификаторов
+  8  15:29:40.605     648  PASSED  PatientTestPlanSuite_B01_B04_Test   B-03 | Пустое обязательное поле: пустой номер идентификатора
+  9  15:29:41.260     388  PASSED  PatientTestPlanSuite_B01_B04_Test   B-03 | Пустое обязательное поле: идентификатор без типа
+ 10  15:29:41.652     586  PASSED  PatientTestPlanSuite_B01_B04_Test   B-03 | Пустое обязательное поле: нет имён
+ 11  15:29:42.246    1468  PASSED  PatientTestPlanSuite_B01_B04_Test   B-01 | Регистрация пациента с полным набором валидных данных
+ 12  15:29:48.821    1455  PASSED  VisitsCreationTest                  D-2.3 Запись результатов приёма (назначения)
+ 13  15:29:53.021     560  PASSED  VisitsCreationTest                  D-2.1 Запись результатов приёма (наблюдения)
+ 14  15:29:58.005     204  PASSED  VisitsCreationTest                  D-1. Открытие визита по назначенной встрече: отметка о прибытии пациента переводит встречу в CheckedIn;
+ 15  15:30:01.691     329  PASSED  VisitsCreationTest                  D-2.2 Запись результатов приёма (диагноз)
+ 16  15:30:05.166     531  PASSED  VisitsCreationTest                  D-4. Пересечение визитов
+
+WORKER-7   (тестов: 1, сумма: 681 мс)
+--------------------------------------------------------------------------------
+  #  Старт             мс  Статус  Класс                               Тест
+  1  15:30:08.218     681  PASSED  PatientValidationTest               PATIENT_IDENTIFIER, length 49
+
+
+ТОП-10 САМЫХ ДОЛГИХ ТЕСТОВ
+--------------------------------------------------------------------------------
+  #      мс  Воркер     Класс                      Тест
+  1   18967  worker-1   PatientSearchUiTest        Find patient by name
+  2   11100  worker-1   PatientSearchUiTest        Find patient by OpenMRS ID
+  3    7686  worker-6   PatientTest                Данные пациента обновляются, карточка архивируется через DELETE
+  4    7539  worker-5   AuthorizationTest          A-04 Повторная аутентификация после завершения сессии
+  5    5043  worker-3   AppointmentManagementTest  C-08 Create seven weekly recurring appointments on Mondays
+  6    4086  worker-4   AppointmentsTest           C-10. Список встреч на день
+  7    3392  worker-4   AppointmentsTest           C-11. Назначение встречи архивному пациенту — отказ
+  8    3024  worker-6   PatientTest                Новый пациент сохраняется и находится по номеру и имени
+  9    3020  worker-2   AppointmentCreationTest    C-01 Creating an appointment for an existing patient
+ 10    2590  worker-4   AppointmentsTest           C-09. Встреча без указания врача (только услуга)
+
+
+ЗАМЕТКИ:
+================================================================================
+
+worker-1. Ему достались оба UI-теста PatientSearchUiTest (19 и 11 с),
+и всё время прогона он был занят только ими. Прогон длился около 46 с,
+и примерно 30 с из них приходятся на этот воркер. Остальные освободились
+раньше, а UI-тесты по одному на другие потоки не распределились.
+
+Потоки worker-6 и worker-7  создавались, когда какой-то поток блокировался.
+Например, в C-03 Concurrent appointment booking есть
+свой ExecutorService, а ещё есть ожидание @ResourceLock. При потолке в
+5 потоков заблокированный поток просто временно уменьшает фактическую
+параллельность. Прогон может стать немного дольше, зато число потоков
+будет предсказуемым, а это важно, например, для нагрузки на стенд OpenMRS.
+Номера в именах потоков. Простаивающий поток ForkJoinPool может завершиться,
+и новый получит следующий номер. Поэтому в CSV иногда может встретиться
+worker-6 при потолке 5. Проверять стоит число потоков, которые работают
+одновременно (по пересечению интервалов start_time + duration_ms),
+а не количество разных имён.
+
+worker-7 сделал всего один тест в самом конце. Это компенсирующий поток
+ForkJoinPool: пул создаёт его, когда какой-то из потоков блокируется.
+Обычно он появляется при parallelism по умолчанию.
+Сейчас задан только parallelism=5, а это «желаемое» число потоков,
+не жёсткий потолок. В документации JUnit прямо сказано, что одна только
+параллельность не означает максимального числа одновременных потоков.
+Для fixed-стратегии предел задаётся отдельно через fixed.max-pool-size.
+Значение должно быть не меньше parallelism, а по умолчанию оно равно
+256 + parallelism. Отсюда и взялся worker-7. Если нужно ровно N потоков:
+# жёсткий потолок числа потоков
+junit.jupiter.execution.parallel.config.fixed.max-pool-size=5
+
+По CSV видно, что последовательно, целиком на одном воркере,
+выполнились и другие классы:
+
+Класс	                                        Воркер
+---------------------------------------------------------
+AuthorizationTest (A-01…A-042)	                worker-5
+AppointmentsTest	                            worker-4
+AppointmentCreationTest	                        worker-2
+AppointmentManagementTest	                    worker-3
+PatientTest, PatientTestPlanSuite_B01_B04_Test	worker-6
+
+Параллельность сейчас в основном между классами, а внутри класса методы.
+
+Почему параметризованный тест PatientSearchUiTest не был распараллелен?
+Тест разрешено выполнять параллельно. Его вызовы просто не забрал ни один
+свободный поток, потому что свободных потоков в тот момент не было.
+
+Почему так вышло?
+JUnit по умолчанию раздаёт тесты через ForkJoinPool, а он работает по
+принципу work-stealing, без раздачи по кругу:
+
+Каждый воркер берёт себе класс. Методы класса и вызовы параметризованного
+теста он кладёт в свою собственную очередь.
+Затем воркер сам выполняет задачи из своей очереди. Другой поток заберёт
+(«украдёт») задачу, только если ему самому нечего делать.
+
+По CSV видно, что так всё и было:
+в 15:29:26 worker-1 взял PatientSearchUiTest и положил в свою очередь оба
+вызова, name и OpenMRS ID;
+worker-2–worker-6 в это время были заняты своими классами, и до самого конца
+прогона ни один из них не простаивал;
+поэтому второй вызов дождался, пока worker-1 освободится, и worker-1
+выполнил его сам.
+
+Тот же механизм объясняет, почему AuthorizationTest, AppointmentsTest
+и другие классы отработали каждый на одном воркере. Классов было примерно
+столько же, сколько потоков, поэтому каждый поток выполнял «свой» класс.
+А вот PatientValidationTest начал выполняться позже, когда потоки начали
+освобождаться, и его вызовы разошлись по worker-2…worker-7.
+
+worker-1 не был узким местом. Второй UI-вызов закончился около 15:30:05,
+а последние API-тесты на других воркерах около 15:30:09.
+Так что параллельный запуск двух UI-вызовов почти не сократил бы общее
+время прогона.
+
+Нужен ли @Execution(CONCURRENT) для параметризованного теста PatientSearchUiTest?
+Для конфигурации 2) - нет. При mode.default=concurrent и без PER_CLASS/MethodOrderer
+аннотация ничего не меняет.
+Сам тест к параллельному запуску готов. В Selenide WebDriver привязан к потоку,
+каждый вызов получает своего пациента через @PatientSession, а браузер закрывается
+в @AfterEach. Так что при наличии свободного потока вызовы пойдут одновременно.
+
+PS.
+Тест A-042 Сессия истекает по таймауту на самом деле не упал: его остановил
+Assumptions.assumeTrue, потому что не задан -Dsession.timeoutSeconds.
+Отсюда и 6 мс. Maven тоже показывает его как Skipped.
+Нужно заменить строку со status.
+
+ВЫВОДЫ:
+================================================================================
+Результаты (87 тестов, 0 failures, 6 skipped)
+| Режим                   | Время               |
+|-------------------------|---------------------|
+| Последовательно         | 1:36                |
+| Параллельно, 5 потоков  | 1:04 (~33% быстрее) |
+
+- Тесты потокобезопасны: `SessionStorage` хранит данные в `ThreadLocal`,
+  состояние расширений — в `ExtensionContext.Store`, системные настройки тесты
+  только читают, у Selenide отдельный WebDriver на каждый поток.
+- Параллелизм получается в основном между классами. Методы одного класса чаще
+  выполняются на «своём» воркере, потому что ForkJoinPool раздаёт работу через
+  work-stealing и свободных потоков почти не остаётся.

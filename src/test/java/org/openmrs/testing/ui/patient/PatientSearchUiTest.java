@@ -1,14 +1,9 @@
 package org.openmrs.testing.ui.patient;
 
-import com.codeborne.selenide.Selenide;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.openmrs.testing.api.models.patient_response.PatientResponse;
-import org.openmrs.testing.api.models.patient_response.PreferredName;
-import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.common.annotations.PatientSession;
 import org.openmrs.testing.storage.SessionStorage;
 import org.openmrs.testing.ui.BaseUiTest;

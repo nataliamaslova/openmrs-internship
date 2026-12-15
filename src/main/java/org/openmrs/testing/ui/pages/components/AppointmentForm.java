@@ -1,15 +1,20 @@
 package org.openmrs.testing.ui.pages.components;
 
 import com.codeborne.selenide.SelenideElement;
+import com.codeborne.selenide.WebDriverRunner;
 import lombok.Getter;
 import org.openmrs.testing.ui.locators.components.AppointmentFormLocators;
 import org.openmrs.testing.ui.pages.AppointmentsPage;
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.interactions.Actions;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.Condition.disappear;
 
 @Getter
 public class AppointmentForm {
@@ -69,8 +74,24 @@ public class AppointmentForm {
     }
 
     public AppointmentForm setDurationMinutes(int minutes) {
-        locators.getDurationInput().shouldBe(visible)
-                .setValue(String.valueOf(minutes));
+        var durationInput = locators.getDurationInput().shouldBe(visible);
+        String expectedValue = String.valueOf(minutes);
+
+        durationInput.click();
+        durationInput.sendKeys(Keys.chord(Keys.CONTROL, "a"));
+
+        for (int i = 0; i < expectedValue.length(); i++) {
+            String expectedPartialValue = expectedValue.substring(0, i + 1);
+
+            durationInput.sendKeys(
+                    String.valueOf(expectedValue.charAt(i))
+            );
+            durationInput.shouldHave(value(expectedPartialValue));
+        }
+
+        durationInput.sendKeys(Keys.TAB);
+        durationInput.shouldHave(value(expectedValue));
+
         return this;
     }
 
@@ -81,10 +102,38 @@ public class AppointmentForm {
 
     public AppointmentsPage save() {
         locators.getSaveButton().shouldBe(visible).click();
+        locators.getFormTitle().should(disappear);
         return new AppointmentsPage(patientUuid);
+    }
+
+    public AppointmentForm clickSave() {
+        locators.getSaveButton().shouldBe(visible).click();
+        return this;
+    }
+
+    public AppointmentForm shouldShowPatientDoubleBookingMessage() {
+        locators.getPatientDoubleBookingNotification().shouldBe(visible);
+        return this;
     }
 
     private void selectOption(SelenideElement select, String option) {
         select.shouldBe(visible).selectOption(option);
+    }
+
+    public AppointmentForm openEditAppointmentForm() {
+        locators.getEditFormTitle().shouldBe(visible);
+        return this;
+    }
+
+    // Exposes appointment status selection through the form while reusing the shared select helper.
+    public AppointmentForm selectAppointmentStatus(String status) {
+        selectOption(locators.getAppointmentStatusSelect(), status);
+        return this;
+    }
+
+    public AppointmentsPage saveEditedAppointment() {
+        locators.getSaveButton().shouldBe(visible).click();
+        locators.getEditFormTitle().should(disappear);
+        return new AppointmentsPage(patientUuid);
     }
 }

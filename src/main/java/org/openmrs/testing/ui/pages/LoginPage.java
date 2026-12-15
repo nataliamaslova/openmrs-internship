@@ -33,4 +33,9 @@ public class LoginPage extends BasePage<LoginPage> {
 
         return Selenide.page(LoginLocationPage.class);
     }
+
+    public LoginPage shouldBeOpened() {
+        locators.getUsernameInput().shouldBe(visible);
+        return this;
+    }
 }

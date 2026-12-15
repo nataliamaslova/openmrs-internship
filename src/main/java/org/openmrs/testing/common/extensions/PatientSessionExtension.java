@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.openmrs.testing.api.TestEntityManager;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.common.annotations.AppointmentSession;
 import org.openmrs.testing.common.annotations.PatientSession;
 import org.openmrs.testing.storage.SessionStorage;
 
@@ -76,21 +77,39 @@ public class PatientSessionExtension implements
 		return requestSpecification;
 	}
 
-	@Override
-	public void afterEach(ExtensionContext context) {
-		ExtensionContext.Store store = context.getStore(NAMESPACE);
+    @Override
+    public void afterEach(ExtensionContext context) {
+        ExtensionContext.Store store = context.getStore(NAMESPACE);
 
-		TestEntityManager entityManager = store.remove(
-				MANAGER_KEY,
-				TestEntityManager.class
-		);
+        TestEntityManager entityManager = store.remove(
+                MANAGER_KEY,
+                TestEntityManager.class
+        );
 
-		try {
-			if (entityManager != null) {
-				entityManager.cleanup();
-			}
-		} finally {
-			SessionStorage.clearPatients();
-		}
-	}
+        boolean appointmentSession = context.getRequiredTestMethod()
+                .isAnnotationPresent(AppointmentSession.class);
+
+        try {
+            if (entityManager != null) {
+                // Встречи из @AppointmentSession очищает её собственное расширение.
+                // Остальные встречи могли быть созданы тестом через UI.
+                if (!appointmentSession) {
+                    SessionStorage.getAppointments().stream()
+                            .map(appointment -> appointment.getUuid())
+                            .filter(uuid -> uuid != null && !uuid.isBlank())
+                            .forEach(entityManager::registerAppointmentForCleanup);
+                }
+
+                // Менеджер отменит встречи, затем очистит пациента.
+                entityManager.cleanup();
+            }
+        } finally {
+            SessionStorage.clearPatients();
+
+            // Если есть @AppointmentSession, список очищает её расширение.
+            if (!appointmentSession) {
+                SessionStorage.clearAppointments();
+            }
+        }
+    }
 }
