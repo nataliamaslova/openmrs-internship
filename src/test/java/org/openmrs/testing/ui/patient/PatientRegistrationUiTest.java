@@ -48,12 +48,16 @@ public class PatientRegistrationUiTest extends BaseUiTest {
 
         // API: найти зарегистрированного пациента по имени и получить его UUID.
         var patientUuids = patientSteps.findPatientUuids(patientName);
+
+        patientUuids.stream()
+                .findFirst()
+                .ifPresent(this::registerPatientForCleanup);
+
         assertThat(patientUuids)
                 .as("patient found by the submitted name")
                 .hasSize(1);
 
         String patientUuid = patientUuids.getFirst();
-        registerPatientForCleanup(patientUuid);
 
         // API: получить карточку по UUID и сверить сохранённые данные с отправленными.
         var savedPatient = patientSteps.getPatient(patientUuid);

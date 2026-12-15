@@ -27,6 +27,7 @@ public class BaseUiTest implements RequestSpecificationProvider {
         Configuration.baseUrl = Config.getProperty("host") + "/spa";
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = Config.getProperty("browserSize");
+        Configuration.timeout = Long.parseLong(Config.getProperty("ui.timeout"));
     }
 
     @Override
