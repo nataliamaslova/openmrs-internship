@@ -41,12 +41,6 @@ public enum EncounterEndpoint implements Endpoint {
             null
     ),
 
-    GET_DIAGNOSES(
-            "/patientdiagnoses",
-            null,
-            null
-    ),
-
     GET_DIAGNOSIS(
             "/patientdiagnoses/{uuid}",
             null,

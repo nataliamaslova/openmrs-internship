@@ -16,7 +16,9 @@ public class StartVisitPanelLocators {
                     .$$("*")
                     .findBy(exactText("Start a visit"));
 
-    private final ElementsCollection appointmentRows = $$("[role='row']:has(input[type='radio'])");    private final SelenideElement locationCombobox = $("#location");
+    private final ElementsCollection appointmentRows =
+            $$("[role='row']:has(input[type='radio'])");
+    private final SelenideElement locationCombobox = $("#location");
     private final ElementsCollection visitTypeLabels = $$("label");
     private final SelenideElement startVisitButton = $$("button").findBy(exactText("Start visit"));
 }
