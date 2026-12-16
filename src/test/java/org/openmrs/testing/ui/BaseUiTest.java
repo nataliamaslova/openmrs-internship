@@ -16,6 +16,11 @@ import org.openmrs.testing.common.extensions.TimingExtension;
 import org.openmrs.testing.config.Config;
 import org.openmrs.testing.ui.pages.HomePage;
 import org.openmrs.testing.ui.pages.LoginPage;
+import org.openqa.selenium.chrome.ChromeOptions;
+
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
 import org.openqa.selenium.Cookie;
 
 @ExtendWith(PatientSessionExtension.class)
@@ -26,10 +31,36 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
     @BeforeAll
     static void setupUi() {
-        Configuration.baseUrl = Config.getProperty("host") + "/spa";
+        boolean useSelenoid = Boolean.parseBoolean(
+                Config.getProperty("selenoid.enabled")
+        );
+
+        String uiHost = useSelenoid
+                ? Config.getProperty("ui.host")
+                : Config.getProperty("host");
+
+        Configuration.baseUrl = uiHost + "/spa";
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = Config.getProperty("browserSize");
         Configuration.timeout = Long.parseLong(Config.getProperty("ui.timeout"));
+
+        if (useSelenoid) {
+            Configuration.remote = Config.getProperty("selenoid.url");
+            Configuration.browserVersion = Config.getProperty("browserVersion");
+
+            String browserTimeZone = ZoneId.systemDefault().getId();
+
+            ChromeOptions options = new ChromeOptions();
+            options.setCapability("selenoid:options", Map.of(
+                    "enableVNC", true,
+                    "enableVideo", true,
+                    "enableLog", true,
+                    "env", List.of("TZ=" + browserTimeZone)
+            ));
+
+            Configuration.browserCapabilities = options;
+        }
+        
     }
 
     @Override
@@ -40,7 +71,10 @@ public class BaseUiTest implements RequestSpecificationProvider {
     protected HomePage loginAsAdminAtOutpatientClinic() {
         return new LoginPage()
                 .open()
-                .login(Config.getProperty("admin.username"), Config.getProperty("admin.password"))
+                .login(
+                        Config.getProperty("admin.username"),
+                        Config.getProperty("admin.password")
+                )
                 .selectOutpatientClinic();
     }
 
