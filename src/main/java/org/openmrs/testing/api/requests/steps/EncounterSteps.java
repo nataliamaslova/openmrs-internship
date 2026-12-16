@@ -4,6 +4,7 @@ import io.restassured.common.mapper.TypeRef;
 import io.restassured.specification.RequestSpecification;
 import org.openmrs.testing.api.models.ResultsResponse;
 import org.openmrs.testing.api.models.encounter_request.CreateEncounterRequest;
+import org.openmrs.testing.api.models.encounter_response.DiagnosesResponse;
 import org.openmrs.testing.api.models.encounter_response.EncounterReferenceResponse;
 import org.openmrs.testing.api.models.encounter_response.EncounterResponse;
 import org.openmrs.testing.api.models.reference_response.ProviderResponse;
@@ -11,6 +12,7 @@ import org.openmrs.testing.api.requests.skeleton.enums.EncounterEndpoint;
 import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
+import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 
 import java.util.List;
@@ -128,6 +130,35 @@ public class EncounterSteps {
                 .get(uuid, Map.of("v", "full"))
                 .extract()
                 .as(EncounterResponse.class);
+    }
+
+    public List<DiagnosesResponse> getPatientDiagnoses(
+            String patientUuid,
+            String encounterUuid
+    ) {
+        ResultsResponse<DiagnosesResponse> response = new SearchRequester(
+                requestSpecification,
+                EncounterEndpoint.GET_DIAGNOSES,
+                ResponseSpecs.ok()
+        )
+                .search(Map.of(
+                        "patient", patientUuid,
+                        "encounter", encounterUuid,
+                        "v", "full"
+                ))
+                .extract()
+                .as(new TypeRef<ResultsResponse<DiagnosesResponse>>() {});
+
+        return response.getResults();
+    }
+
+    public void deleteDiagnosis(String uuid, String reason) {
+        new CrudRequester(
+                requestSpecification,
+                EncounterEndpoint.DELETE_DIAGNOSIS,
+                ResponseSpecs.noContent()
+        )
+                .delete(uuid, Map.of("reason", reason));
     }
 
     public void deleteEncounter(String uuid, String reason) {
