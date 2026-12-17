@@ -1,7 +1,6 @@
 package org.openmrs.testing.api.requests.steps;
 
 import io.restassured.common.mapper.TypeRef;
-import io.restassured.path.json.JsonPath;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
@@ -25,14 +24,11 @@ import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.PersonAttributeTypeRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
-import org.openmrs.testing.api.constants.TestErrorMessages;
 import org.openmrs.testing.config.Config;
 
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
-
-import static io.restassured.RestAssured.given;
 
 public class PatientSteps {
     private final RequestSpecification requestSpecification;
@@ -259,14 +255,5 @@ public class PatientSteps {
             return name.getGivenName() + " " + name.getFamilyName();
         }
         return patient.getIdentifiers().getFirst().getIdentifier();
-    }
-
-
-    public JsonPath getVisits(String patientUuid) {
-        return given().spec(requestSpecification)
-                .queryParam("patient", patientUuid)
-                .when().get("/visit")
-                .then().statusCode(200)
-                .extract().jsonPath();
     }
 }

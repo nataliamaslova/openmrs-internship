@@ -21,11 +21,7 @@ import org.openqa.selenium.chrome.ChromeOptions;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import org.openqa.selenium.chrome.ChromeOptions;
 
-import java.time.ZoneId;
-import java.util.List;
-import java.util.Map;
 import org.openqa.selenium.Cookie;
 
 @ExtendWith(PatientSessionExtension.class)
