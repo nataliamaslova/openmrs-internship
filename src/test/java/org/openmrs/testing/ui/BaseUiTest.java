@@ -110,4 +110,12 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
         return sessionCookie.getValue();
     }
+
+	protected void registerAppointmentForCleanup(String appointmentUuid) {
+		if (entityManager == null) {
+			entityManager = new TestEntityManager(getRequestSpecification());
+		}
+
+		entityManager.registerAppointmentForCleanup(appointmentUuid);
+	}
 }

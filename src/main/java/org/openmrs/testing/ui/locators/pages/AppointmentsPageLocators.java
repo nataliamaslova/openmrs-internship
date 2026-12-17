@@ -1,5 +1,6 @@
 package org.openmrs.testing.ui.locators.pages;
 
+import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
 
@@ -18,5 +19,8 @@ public class AppointmentsPageLocators {
 
     private final SelenideElement noUpcomingAppointmentsMessage = $$("[data-extension-id='appointments-details-widget'] p")
             .findBy(exactText("There are no upcoming appointments to display for this patient"));
+
+	private final ElementsCollection appointmentRows =
+			$$("[data-extension-id='appointments-details-widget'] tr");
 
 }

@@ -2,6 +2,9 @@ package org.openmrs.testing.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
+import org.openmrs.testing.api.models.patient_request.Address;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
+import org.openmrs.testing.api.models.patient_request.PersonRequest;
 import org.openmrs.testing.ui.locators.pages.PatientRegistrationPageLocators;
 
 import java.time.LocalDate;
@@ -25,6 +28,22 @@ public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
         locators.getPageTitle().shouldBe(visible);
         return this;
     }
+
+	public PatientRegistrationPage fillPatientForm(PersonRequest person) {
+		NameRequest name = person.getNames().getFirst();
+		Address address = person.getAddresses().getFirst();
+
+		return enterName(name.getGivenName(), name.getMiddleName(), name.getFamilyName())
+				.selectGender(person.getGender())
+				.enterBirthDate(LocalDate.parse(person.getBirthdate()))
+				.enterAddress(
+						address.getAddress1(),
+						address.getCityVillage(),
+						address.getCountry(),
+						address.getPostalCode()
+				)
+				.enterPhone(person.getAttributes().getFirst().getValue());
+	}
 
     public PatientRegistrationPage enterName(
             String givenName,

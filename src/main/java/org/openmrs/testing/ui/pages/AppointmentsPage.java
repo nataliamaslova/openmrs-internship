@@ -5,6 +5,7 @@ import org.openmrs.testing.ui.locators.pages.AppointmentsPageLocators;
 import org.openmrs.testing.ui.pages.components.AppointmentForm;
 
 import static com.codeborne.selenide.Condition.exactText;
+import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 
 @Getter
@@ -48,4 +49,9 @@ public class AppointmentsPage extends BasePage<AppointmentsPage> {
         locators.getNoUpcomingAppointmentsMessage().shouldBe(visible);
         return this;
     }
+
+	public AppointmentsPage shouldDisplayAppointmentStatus(String status) {
+		locators.getAppointmentRows().findBy(text(status)).shouldBe(visible);
+		return this;
+	}
 }
