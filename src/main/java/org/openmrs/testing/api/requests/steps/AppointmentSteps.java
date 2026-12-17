@@ -129,6 +129,14 @@ public class AppointmentSteps {
                 .as(AppointmentResponse.class);
     }
 
+    public void undoLastStatusChange(String appointmentUuid) {
+        new ActionRequester(
+                requestSpecification,
+                AppointmentEndpoint.UNDO_STATUS_CHANGE,
+                ResponseSpecs.ok()
+        ).execute(appointmentUuid, null);
+    }
+
     // Поиск созданной встречи
     public List<AppointmentResponse> searchAppointments(
             AppointmentSearchRequest searchRequest

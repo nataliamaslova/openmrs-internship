@@ -4,8 +4,8 @@ import lombok.Getter;
 import org.openmrs.testing.ui.locators.components.StartVisitPanelLocators;
 
 import static com.codeborne.selenide.Condition.exactText;
-import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.Selenide.$$;
 
 @Getter
@@ -18,10 +18,11 @@ public class StartVisitPanel {
         return this;
     }
 
-    public StartVisitPanel selectAppointment(String appointmentDescription) {
+    public StartVisitPanel selectAppointment() {
         locators.getAppointmentRows()
-                .findBy(text(appointmentDescription))
-                .$("input[type='radio']")
+                .shouldHave(size(1))
+                .first()
+                .$("label")
                 .shouldBe(visible)
                 .click();
         return this;

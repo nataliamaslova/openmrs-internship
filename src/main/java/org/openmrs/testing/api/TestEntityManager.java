@@ -59,6 +59,9 @@ public class TestEntityManager {
 	private final List<String> createdPatientUuids = new ArrayList<>();
 	private final List<String> createdAppointmentUuids = new ArrayList<>();
 	private final List<String> createdVisitUuids = new ArrayList<>();
+	private final List<String> diagnosesToVoidUuids = new ArrayList<>();
+	private final List<String> encountersToVoidUuids = new ArrayList<>();
+	private final List<String> visitsToCloseUuids = new ArrayList<>();
 	private final List<TestUser> createdUsers = new ArrayList<>();
 
 	protected static final DateTimeFormatter OPENMRS_DATE_TIME =
@@ -291,6 +294,39 @@ public class TestEntityManager {
 		}
 	}
 
+	/** Registers an externally created visit to be closed during cleanup. */
+	public void registerVisitForClosure(String visitUuid) {
+		if (visitUuid == null || visitUuid.isBlank()) {
+			throw new IllegalArgumentException("Visit UUID must not be blank");
+		}
+
+		if (!visitsToCloseUuids.contains(visitUuid)) {
+			visitsToCloseUuids.add(visitUuid);
+		}
+	}
+
+	/** Registers an externally created encounter to be voided during cleanup. */
+	public void registerEncounterForCleanup(String encounterUuid) {
+		if (encounterUuid == null || encounterUuid.isBlank()) {
+			throw new IllegalArgumentException("Encounter UUID must not be blank");
+		}
+
+		if (!encountersToVoidUuids.contains(encounterUuid)) {
+			encountersToVoidUuids.add(encounterUuid);
+		}
+	}
+
+	/** Registers an externally created diagnosis to be voided during cleanup. */
+	public void registerDiagnosisForCleanup(String diagnosisUuid) {
+		if (diagnosisUuid == null || diagnosisUuid.isBlank()) {
+			throw new IllegalArgumentException("Diagnosis UUID must not be blank");
+		}
+
+		if (!diagnosesToVoidUuids.contains(diagnosisUuid)) {
+			diagnosesToVoidUuids.add(diagnosisUuid);
+		}
+	}
+
 
 	/**
 	 * Метод без аргументов для использования в AppointmentSessionExtension
@@ -503,12 +539,18 @@ public class TestEntityManager {
 	}
 
 	public void cleanup() {
+		diagnosesToVoidUuids.forEach(this::safeDeleteDiagnosis);
+		encountersToVoidUuids.forEach(this::safeDeleteEncounter);
+		visitsToCloseUuids.forEach(this::safeCloseVisit);
 		createdVisitUuids.forEach(this::safeDeleteVisit);
 		createdAppointmentUuids.forEach(this::safeCancelAppointment);
 		createdPatientUuids.forEach(this::safeDeletePatient);
 		createdUsers.forEach(this::safeDeleteUser);
 
 		createdVisitUuids.clear();
+		diagnosesToVoidUuids.clear();
+		encountersToVoidUuids.clear();
+		visitsToCloseUuids.clear();
 		createdAppointmentUuids.clear();
 		createdPatientUuids.clear();
 		createdUsers.clear();
@@ -516,6 +558,10 @@ public class TestEntityManager {
 
 	private void safeCancelAppointment(String uuid) {
 		try {
+			AppointmentResponse appointment = appointmentSteps.getAppointment(uuid);
+			if (AppointmentConstants.STATUS_COMPLETED.equals(appointment.getStatus())) {
+				appointmentSteps.undoLastStatusChange(uuid);
+			}
 			appointmentSteps.cancelAppointment(uuid);
 		} catch (Throwable e) {
 			System.err.println(
@@ -544,6 +590,26 @@ public class TestEntityManager {
 		}
 	}
 
+	private void safeDeleteEncounter(String uuid) {
+		try {
+			encounterSteps.deleteEncounter(uuid, "F-01 test cleanup");
+		} catch (Throwable e) {
+			System.err.println(
+					"Failed to void encounter " + uuid + ": " + e.getMessage()
+			);
+		}
+	}
+
+	private void safeDeleteDiagnosis(String uuid) {
+		try {
+			encounterSteps.deleteDiagnosis(uuid, "F-01 test cleanup");
+		} catch (Throwable e) {
+			System.err.println(
+					"Failed to void diagnosis " + uuid + ": " + e.getMessage()
+			);
+		}
+	}
+
 	private void safeDeleteUser(TestUser user) {
 		try {
 			userSteps.delete(user);
@@ -556,8 +622,14 @@ public class TestEntityManager {
 
 	private void safeCloseVisit(String uuid) {
 		try {
-			visitSteps.closeVisit(uuid, "Cleanup");
-		} catch (Exception e) {
+			VisitResponse visit = visitSteps.getVisit(uuid);
+			if (visit.getStopDatetime() == null || visit.getStopDatetime().isBlank()) {
+				visitSteps.closeVisit(
+						uuid,
+						OffsetDateTime.now(ZoneOffset.UTC).format(OPENMRS_DATE_TIME)
+				);
+			}
+		} catch (Throwable e) {
 			System.err.println(
 					"Failed to close visit " + uuid + ": " + e.getMessage()
 			);

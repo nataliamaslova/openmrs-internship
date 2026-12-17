@@ -7,8 +7,6 @@ import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.ui.BaseUiTest;
 
-import java.time.LocalDate;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
@@ -23,7 +21,6 @@ public class PatientRegistrationUiTest extends BaseUiTest {
                 new TestDataFactory(getRequestSpecification()).validPersonWithPhone();
 
         var name = expectedPerson.getNames().getFirst();
-        var address = expectedPerson.getAddresses().getFirst();
 
         // ШАГ 1. Войти через UI и открыть форму регистрации пациента.
         var homePage = loginAsAdminAtOutpatientClinic();
@@ -31,16 +28,7 @@ public class PatientRegistrationUiTest extends BaseUiTest {
         // ШАГ 2. Заполнить форму полными данными и зарегистрировать пациента.
         homePage.header()
                 .openPatientRegistration()
-                .enterName(name.getGivenName(), name.getMiddleName(), name.getFamilyName())
-                .selectGender(expectedPerson.getGender())
-                .enterBirthDate(LocalDate.parse(expectedPerson.getBirthdate()))
-                .enterAddress(
-                        address.getAddress1(),
-                        address.getCityVillage(),
-                        address.getCountry(),
-                        address.getPostalCode()
-                )
-                .enterPhone(expectedPerson.getAttributes().getFirst().getValue())
+                .fillPatientForm(expectedPerson)
                 .registerPatient();
 
         var patientSteps = new PatientSteps(getRequestSpecification());

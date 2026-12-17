@@ -4,8 +4,8 @@ import lombok.Getter;
 import org.openmrs.testing.ui.locators.components.VisitNotePanelLocators;
 
 import static com.codeborne.selenide.Condition.exactText;
+import static com.codeborne.selenide.Condition.disappear;
 import static com.codeborne.selenide.Condition.visible;
-import static com.codeborne.selenide.Selenide.$$;
 
 @Getter
 public class VisitNotePanel {
@@ -21,11 +21,16 @@ public class VisitNotePanel {
     public VisitNotePanel addDiagnosis(String diagnosis) {
         locators.getDiagnosisSearch().shouldBe(visible).setValue(diagnosis);
 
-        $$("[role='option']")
+        locators.getDiagnosisResults()
                 .findBy(exactText(diagnosis))
                 .shouldBe(visible)
                 .click();
 
+        return this;
+    }
+
+    public VisitNotePanel markDiagnosisAsPrimary(String diagnosis) {
+        locators.primaryCheckboxLabelForDiagnosis(diagnosis).shouldBe(visible).click();
         return this;
     }
 
@@ -36,5 +41,6 @@ public class VisitNotePanel {
 
     public void save() {
         locators.getSaveButton().shouldBe(visible).click();
+        locators.getPanelTitle().should(disappear);
     }
 }
