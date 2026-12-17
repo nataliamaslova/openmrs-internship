@@ -21,6 +21,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * сборка валидных  и намеренно невалидных OpenMRS-запросов
@@ -54,18 +55,20 @@ public final class TestDataFactory {
 		 */
 		IdentifierRequest identifier = patientSteps.preparePatientIdentifier();
 
-		PersonRequest person = PersonRequest.builder()
+		return PatientRequest.builder()
+				.identifiers(List.of(identifier))
+				.person(validPersonRequest())
+				.build();
+	}
+
+	private PersonRequest validPersonRequest() {
+		return PersonRequest.builder()
 				.gender(RandomData.randomElement(List.of("M", "F")))
 				.birthdate(RandomData.randomPastDate().toString())
 				.birthdateEstimated(false)
 				.dead(false)
 				.names(List.of(randomName()))
 				.addresses(List.of(randomAddress()))
-				.build();
-
-		return PatientRequest.builder()
-				.identifiers(List.of(identifier))
-				.person(person)
 				.build();
 	}
 
@@ -120,11 +123,29 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 	 */
 	public PatientRequest patientWithPhone(String phone) {
 		PatientRequest patient = validPatientRequest();
-		patient.getPerson().setAttributes(List.of(PersonAttributeRequest.builder()
+		patient.getPerson().setAttributes(List.of(telephoneNumberAttribute(phone)));
+		return patient;
+	}
+
+	/**
+	 * Генерирует данные персоны с телефоном без идентификатора пациента.
+	 * Подходит для UI-регистрации, где OpenMRS назначает идентификатор самостоятельно.
+	 */
+	public PersonRequest validPersonWithPhone() {
+		PersonRequest person = validPersonRequest();
+
+        NameRequest name = person.getNames().getFirst();
+        name.setFamilyName(uniqueFamilyName(name.getFamilyName()));
+
+		person.setAttributes(List.of(telephoneNumberAttribute(RandomData.randomDigits(10))));
+		return person;
+	}
+
+	private PersonAttributeRequest telephoneNumberAttribute(String phone) {
+		return PersonAttributeRequest.builder()
 				.attributeType(patientSteps.findPersonAttributeTypeUuid(PersonAttributeTypeNames.TELEPHONE_NUMBER))
 				.value(phone)
-				.build()));
-		return patient;
+				.build();
 	}
 
 
@@ -336,6 +357,16 @@ public PatientRequest patientWithSpecialCharactersInName(String givenName, Strin
 		 */
 		return RandomModelGenerator.generate(NameRequest.class);
 	}
+
+    private static String uniqueFamilyName(String familyName) {
+        String suffix = UUID.randomUUID()
+                .toString()
+                .replace("-", "")
+                .substring(0, 10);
+
+        String prefix = familyName.substring(0, Math.min(familyName.length(), 5));
+        return prefix + suffix;
+    }
 
 	private static Address randomAddress() {
 		return Address.builder()

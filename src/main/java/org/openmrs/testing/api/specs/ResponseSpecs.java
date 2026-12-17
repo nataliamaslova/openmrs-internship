@@ -40,6 +40,20 @@ public class ResponseSpecs {
                 .build();
     }
 
+    public static ResponseSpecification internalServerError() {
+        return defaultResponseBuilder()
+                .expectStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR)
+                .build();
+    }
+
+    public static ResponseSpecification forbidden() {
+        return defaultResponseBuilder()
+                .expectStatusCode(HttpStatus.SC_FORBIDDEN)
+                .build();
+    }
+
+
+
     public static ResponseSpecification anyStatus() {
         return defaultResponseBuilder().build();
     }

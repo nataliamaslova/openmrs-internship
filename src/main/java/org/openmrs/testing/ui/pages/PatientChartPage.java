@@ -6,6 +6,7 @@ import org.openmrs.testing.ui.pages.components.StartVisitPanel;
 import org.openmrs.testing.ui.pages.components.VisitNotePanel;
 
 import static com.codeborne.selenide.Condition.exactText;
+import static com.codeborne.selenide.Condition.disappear;
 import static com.codeborne.selenide.Condition.visible;
 
 @Getter
@@ -25,8 +26,7 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
     }
 
     public PatientChartPage shouldBeOpened() {
-        locators.getAppointmentsLink().shouldBe(visible);
-        locators.getVisitsLink().shouldBe(visible);
+        locators.getActionsButton().shouldBe(visible);
         return this;
     }
 
@@ -44,9 +44,17 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
     }
 
     public StartVisitPanel openStartVisit() {
-        locators.getPatientActionsButton().shouldBe(visible).click();
+        locators.getActionsButton().shouldBe(visible).click();
         locators.getAddVisitButton().shouldBe(visible).click();
         return new StartVisitPanel().shouldBeOpened();
+    }
+
+    public PatientChartPage endActiveVisit() {
+        locators.getActionsButton().shouldBe(visible).click();
+        locators.getEndActiveVisitMenuItem().shouldBe(visible).click();
+        locators.getConfirmEndVisitButton().shouldBe(visible).click();
+        locators.getActiveVisitBadge().should(disappear);
+        return this;
     }
 
     public VisitNotePanel openVisitNote() {

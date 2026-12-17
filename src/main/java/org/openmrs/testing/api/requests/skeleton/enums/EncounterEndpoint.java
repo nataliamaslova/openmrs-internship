@@ -45,6 +45,12 @@ public enum EncounterEndpoint implements Endpoint {
             "/patientdiagnoses/{uuid}",
             null,
             null
+    ),
+
+    DELETE_DIAGNOSIS(
+            "/patientdiagnoses/{uuid}",
+            null,
+            null
     );
 
     private final String url;

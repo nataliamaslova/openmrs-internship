@@ -2,11 +2,13 @@ package org.openmrs.testing.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
+import org.openmrs.testing.api.models.patient_request.PersonRequest;
 import org.openmrs.testing.ui.locators.pages.PatientRegistrationPageLocators;
 
 import java.time.LocalDate;
 import java.util.Locale;
 
+import static com.codeborne.selenide.Condition.disappear;
 import static com.codeborne.selenide.Condition.visible;
 
 @Getter
@@ -23,6 +25,22 @@ public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
     public PatientRegistrationPage shouldBeOpened() {
         locators.getPageTitle().shouldBe(visible);
         return this;
+    }
+
+    public PatientRegistrationPage fillPatientForm(PersonRequest person) {
+        var name = person.getNames().getFirst();
+        var address = person.getAddresses().getFirst();
+
+        return enterName(name.getGivenName(), name.getMiddleName(), name.getFamilyName())
+                .selectGender(person.getGender())
+                .enterBirthDate(LocalDate.parse(person.getBirthdate()))
+                .enterAddress(
+                        address.getAddress1(),
+                        address.getCityVillage(),
+                        address.getCountry(),
+                        address.getPostalCode()
+                )
+                .enterPhone(person.getAttributes().getFirst().getValue());
     }
 
     public PatientRegistrationPage enterName(
@@ -68,7 +86,26 @@ public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
         return this;
     }
 
+    public PatientRegistrationPage enterAddress(
+            String address1,
+            String cityVillage,
+            String country,
+            String postalCode
+    ) {
+        locators.getAddress1Input().shouldBe(visible).setValue(address1);
+        locators.getCityVillageInput().shouldBe(visible).setValue(cityVillage);
+        locators.getCountryInput().shouldBe(visible).setValue(country);
+        locators.getPostalCodeInput().shouldBe(visible).setValue(postalCode);
+        return this;
+    }
+
+    public PatientRegistrationPage enterPhone(String phone) {
+        locators.getPhoneInput().shouldBe(visible).setValue(phone);
+        return this;
+    }
+
     public void registerPatient() {
         locators.getRegisterPatientButton().shouldBe(visible).click();
+        locators.getPageTitle().should(disappear);
     }
 }
