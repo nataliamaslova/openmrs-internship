@@ -4,7 +4,6 @@ import lombok.Getter;
 import org.openmrs.testing.ui.locators.pages.AppointmentsPageLocators;
 import org.openmrs.testing.ui.pages.components.AppointmentForm;
 
-import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 
@@ -50,8 +49,8 @@ public class AppointmentsPage extends BasePage<AppointmentsPage> {
         return this;
     }
 
-	public AppointmentsPage shouldDisplayAppointmentStatus(String status) {
-		locators.getAppointmentRows().findBy(text(status)).shouldBe(visible);
-		return this;
-	}
+    public AppointmentsPage shouldDisplayAppointmentStatus(String status) {
+        locators.getAppointmentRows().findBy(text(status)).shouldBe(visible);
+        return this;
+    }
 }

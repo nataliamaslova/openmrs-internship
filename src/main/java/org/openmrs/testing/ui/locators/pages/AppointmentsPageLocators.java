@@ -5,8 +5,8 @@ import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
 
 import static com.codeborne.selenide.Condition.exactText;
-import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static com.codeborne.selenide.Selenide.$;
 
 @Getter
 public class AppointmentsPageLocators {
@@ -20,7 +20,7 @@ public class AppointmentsPageLocators {
     private final SelenideElement noUpcomingAppointmentsMessage = $$("[data-extension-id='appointments-details-widget'] p")
             .findBy(exactText("There are no upcoming appointments to display for this patient"));
 
-	private final ElementsCollection appointmentRows =
-			$$("[data-extension-id='appointments-details-widget'] tr");
+    private final ElementsCollection appointmentRows =
+            $$("[data-extension-id='appointments-details-widget'] tr");
 
 }

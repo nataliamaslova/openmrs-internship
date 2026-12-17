@@ -19,5 +19,6 @@ public class EncounterResponse extends BaseModel {
     private EncounterReferenceResponse location;
     private String encounterDatetime;
     private List<EncounterObservationResponse> obs;
+    private List<DiagnosesResponse> diagnoses;
     private boolean voided;
 }

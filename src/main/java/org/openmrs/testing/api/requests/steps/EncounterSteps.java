@@ -130,6 +130,15 @@ public class EncounterSteps {
                 .as(EncounterResponse.class);
     }
 
+    public void deleteDiagnosis(String uuid, String reason) {
+        new CrudRequester(
+                requestSpecification,
+                EncounterEndpoint.DELETE_DIAGNOSIS,
+                ResponseSpecs.noContent()
+        )
+                .delete(uuid, Map.of("reason", reason));
+    }
+
     public void deleteEncounter(String uuid, String reason) {
         new CrudRequester(
                 requestSpecification,

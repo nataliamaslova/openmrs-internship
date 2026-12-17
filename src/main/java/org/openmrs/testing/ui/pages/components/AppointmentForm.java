@@ -45,17 +45,17 @@ public class AppointmentForm {
         return this;
     }
 
-	public AppointmentForm fillAppointmentDetails(
-			String location,
-			String service,
-			LocalDateTime dateTime,
-			int durationMinutes
-	) {
-		return selectLocation(location)
-				.selectService(service)
-				.setDateTime(dateTime)
-				.setDurationMinutes(durationMinutes);
-	}
+    public AppointmentForm fillAppointmentDetails(
+            String location,
+            String service,
+            LocalDateTime dateTime,
+            int durationMinutes
+    ) {
+        return selectLocation(location)
+                .selectService(service)
+                .setDateTime(dateTime)
+                .setDurationMinutes(durationMinutes);
+    }
 
     public AppointmentForm selectAppointmentType(String appointmentType) {
         selectOption(locators.getAppointmentTypeSelect(), appointmentType);

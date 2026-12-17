@@ -27,7 +27,21 @@ public class VisitSteps {
     }
 
     public String getVisitTypeUuid(String typeName) {
-        ResultsResponse<ReferenceResponse> visitTypes =
+        return findVisitType(typeName).getUuid();
+    }
+
+    public ReferenceResponse getFirstAvailableVisitType() {
+        return getVisitTypes().stream()
+                .filter(type -> type.getUuid() != null && !type.getUuid().isBlank())
+                .filter(type -> type.getDisplay() != null && !type.getDisplay().isBlank())
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Server did not return an available visit type with UUID and display"
+                ));
+    }
+
+    private List<ReferenceResponse> getVisitTypes() {
+        ResultsResponse<ReferenceResponse> response =
                 new ReferenceRequester(
                         requestSpecification,
                         ReferenceEndpoint.VISIT_TYPES,
@@ -37,9 +51,12 @@ public class VisitSteps {
                         .extract()
                         .as(new TypeRef<ResultsResponse<ReferenceResponse>>() {});
 
-        return visitTypes.getResults().stream()
+        return response.getResults();
+    }
+
+    private ReferenceResponse findVisitType(String typeName) {
+        return getVisitTypes().stream()
                 .filter(type -> typeName.equals(type.getDisplay()))
-                .map(ReferenceResponse::getUuid)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException(
                         "Visit type not found: " + typeName

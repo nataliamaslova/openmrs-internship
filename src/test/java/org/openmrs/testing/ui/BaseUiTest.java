@@ -97,6 +97,38 @@ public class BaseUiTest implements RequestSpecificationProvider {
         entityManager.registerPatientForCleanup(patientUuid);
     }
 
+    protected void registerAppointmentForCleanup(String appointmentUuid) {
+        if (entityManager == null) {
+            entityManager = new TestEntityManager(getRequestSpecification());
+        }
+
+        entityManager.registerAppointmentForCleanup(appointmentUuid);
+    }
+
+    protected void registerVisitForClosure(String visitUuid) {
+        if (entityManager == null) {
+            entityManager = new TestEntityManager(getRequestSpecification());
+        }
+
+        entityManager.registerVisitForClosure(visitUuid);
+    }
+
+    protected void registerEncounterForCleanup(String encounterUuid) {
+        if (entityManager == null) {
+            entityManager = new TestEntityManager(getRequestSpecification());
+        }
+
+        entityManager.registerEncounterForCleanup(encounterUuid);
+    }
+
+    protected void registerDiagnosisForCleanup(String diagnosisUuid) {
+        if (entityManager == null) {
+            entityManager = new TestEntityManager(getRequestSpecification());
+        }
+
+        entityManager.registerDiagnosisForCleanup(diagnosisUuid);
+    }
+
     protected String browserSessionId() {
         Cookie sessionCookie = WebDriverRunner.getWebDriver()
                 .manage()
