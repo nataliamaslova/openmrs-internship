@@ -16,6 +16,8 @@ import io.restassured.response.Response;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -229,6 +231,64 @@ public class AppointmentSteps {
                 .jsonPath()
                 .getList("", RecurringAppointmentResponse.class);
     }
+
+    // Cмена статус созданной встречи на MISSED
+    public AppointmentResponse changeStatusOnMissed(String appointmentUUID, String date){
+            AppointmentStatusChangeRequest request =
+                    AppointmentStatusChangeRequest.builder()
+                            .toStatus(STATUS_MISSED)
+                            .onDate(date)
+                            .timeZone("UTC")
+                            .build();
+
+            return new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CHANGE_STATUS,
+                    ResponseSpecs.ok()
+            )
+                    .execute(appointmentUUID, request)
+                    .extract()
+                    .as(AppointmentResponse.class);
+        }
+
+    // Cмена статус созданной встречи на SCHEDULED
+    public AppointmentResponse changeStatusOnScheduled(String appointmentUUID, String date){
+        AppointmentStatusChangeRequest request =
+                AppointmentStatusChangeRequest.builder()
+                        .toStatus(STATUS_SCHEDULED)
+                        .onDate(date)
+                        .timeZone("UTC")
+                        .build();
+
+        return new ActionRequester(
+                requestSpecification,
+                AppointmentEndpoint.CHANGE_STATUS,
+                ResponseSpecs.ok()
+        )
+                .execute(appointmentUUID, request)
+                .extract()
+                .as(AppointmentResponse.class);
+    }
+
+    // Cмена статус созданной встречи на CheckIn
+    public AppointmentResponse changeStatusOnCheckIn (String appointmentUUID, String date){
+        AppointmentStatusChangeRequest request =
+                AppointmentStatusChangeRequest.builder()
+                        .toStatus(STATUS_CHECKED_IN)
+                        .onDate(date)
+                        .timeZone("UTC")
+                        .build();
+
+        return new ActionRequester(
+                requestSpecification,
+                AppointmentEndpoint.CHANGE_STATUS,
+                ResponseSpecs.ok()
+        )
+                .execute(appointmentUUID, request)
+                .extract()
+                .as(AppointmentResponse.class);
+    }
+
 
 
 

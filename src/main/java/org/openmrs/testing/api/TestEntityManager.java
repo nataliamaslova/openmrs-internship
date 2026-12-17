@@ -42,6 +42,7 @@ import java.util.Objects;
 import java.util.stream.IntStream;
 
 import static io.restassured.RestAssured.given;
+import static org.openmrs.testing.api.constants.PersonAttributeTypeNames.TELEPHONE_NUMBER;
 
 public class TestEntityManager {
 
@@ -66,6 +67,9 @@ public class TestEntityManager {
 
 	protected static final DateTimeFormatter OPENMRS_DATE_TIME =
 			DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
+	private ZonedDateTime dateNow = ZonedDateTime.now(ZoneOffset.UTC)
+			.minusMinutes(1);
+
 
 	public TestEntityManager(RequestSpecification requestSpecification) {
 		this.testDataFactory = new TestDataFactory(requestSpecification);
@@ -388,6 +392,22 @@ public class TestEntityManager {
 		return locationUuids.get(0);
 	}
 
+	//  Сменя статус созданной встречи на MISSED
+	public AppointmentResponse changeStatusMissed(String appointmentUUID){
+		return new AppointmentSteps(requestSpecification).changeStatusOnMissed(appointmentUUID, formatDateTime(dateNow));
+	}
+
+	//  Сменя статус созданной встречи на SCHEDULED
+	public AppointmentResponse changeStatusScheduled(String appointmentUUID){
+		return new AppointmentSteps(requestSpecification).changeStatusOnScheduled(appointmentUUID, formatDateTime(dateNow));
+	}
+
+	//  Сменя статус созданной встречи на CheckIn
+	public AppointmentResponse changeStatusCheckIn(String appointmentUUID){
+		return new AppointmentSteps(requestSpecification).changeStatusOnCheckIn(appointmentUUID, formatDateTime(dateNow));
+	}
+
+
 	// ===============================
 	// ВИЗИТ
 	// ===============================
@@ -573,7 +593,7 @@ public class TestEntityManager {
 	private void safeDeletePatient(String uuid) {
 		try {
 			patientSteps.deletePatient(uuid, "Cleanup");
-		} catch (Exception e) {
+		} catch (Throwable e) {
 			System.err.println(
 					"Failed to delete patient " + uuid + ": " + e.getMessage()
 			);
