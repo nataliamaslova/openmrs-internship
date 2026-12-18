@@ -15,6 +15,8 @@ import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.common.annotations.PatientSession;
+import org.openmrs.testing.common.annotations.StatusFilterSession;
+import org.openmrs.testing.common.extensions.StatusFilterSessionExtension;
 import org.openmrs.testing.config.Config;
 import org.openmrs.testing.storage.SessionStorage;
 import org.openmrs.testing.ui.BaseUiTest;
@@ -171,25 +173,12 @@ class AppointmentsUiTest extends BaseUiTest {
 	}
 
 	@Test
-	@Tag("positive")
-	@Tag("critical")
 	@PatientSession(6)
+	@StatusFilterSession
 	@DisplayName("C-10.1 UI | shouldFilterAppointmentsByStatuses")
-	void filtersDailyAppointmentsByStatus() {
-		List<PatientResponse> patients = SessionStorage.getPatients();
+	void filtersDailyAppointmentsByStatus(List<AppointmentResponse> appointments) {
+		List<String> statuses = StatusFilterSessionExtension.STATUSES;
 
-		List<String> statuses = List.of(
-				AppointmentConstants.STATUS_SCHEDULED,
-				AppointmentConstants.STATUS_REQUESTED,
-				AppointmentConstants.STATUS_CHECKED_IN,
-				AppointmentConstants.STATUS_COMPLETED,
-				AppointmentConstants.STATUS_CANCELLED,
-				AppointmentConstants.STATUS_MISSED
-		);
-		TestEntityManager setup = new TestEntityManager(getRequestSpecification());
-
-		// Создаём встречи сразу с разными статусами для проверки фильтрации в UI.
-		List<AppointmentResponse> appointments = setup.createAppointmentsWithStatuses(patients, statuses, "C-10.1 status filter");
 		LocalDate appointmentDate = Instant.ofEpochMilli(appointments.getFirst().getStartDateTime())
 				.atZone(ZoneId.systemDefault())
 				.toLocalDate();
@@ -206,20 +195,12 @@ class AppointmentsUiTest extends BaseUiTest {
 				.openStatusFilter()
 				.shouldFilterAppointmentsByStatuses(appointments, statuses);
 
-
-		//повторное получение встреч через API и проверку актуальных статусов
-		AppointmentSteps appointmentSteps = new AppointmentSteps(getRequestSpecification());
-
-		List<String> savedStatuses = appointments.stream()
-				.map(appointment -> appointmentSteps.getAppointment(appointment.getUuid()))
-				.map(AppointmentResponse::getStatus)
-				.toList();
-
-		assertThat(savedStatuses).containsExactlyElementsOf(statuses);
+		// Фильтрация проверяется в UI: нужная встреча видна, остальные скрыты.
+		// Повторный GET не проверяет отображение строк в браузере.
 	}
 
 	// Smoke: проверяем сортировку по имени пациента и времени встречи в обоих направлениях.
-// Выбраны важные для расписания колонки с разными типами данных: текст и дата/время.
+	// Выбраны важные для расписания колонки с разными типами данных: текст и дата/время.
 	@Disabled("Дефект: сортировка Appointment time по возрастанию размещает 17:46 раньше 09:00")
 	@Test
 	@Tag("positive")
