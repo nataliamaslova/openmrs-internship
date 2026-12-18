@@ -289,6 +289,19 @@ public class AppointmentSteps {
                 .as(AppointmentResponse.class);
     }
 
+    public List<AppointmentResponse> findAllByPatient(String patientUuid) {
+        AppointmentSearchRequest request = AppointmentSearchRequest.builder()
+                .patientUuid(patientUuid)
+                .startDate(LocalDate.now().minusYears(1).toString())
+                .endDate(LocalDate.now().plusYears(1).toString())
+                .build();
+
+        return searchAppointments(request).stream()
+                .filter(a -> a.getPatient() != null
+                        && patientUuid.equals(a.getPatient().getUuid()))
+                .toList();
+    }
+
 
 
 
