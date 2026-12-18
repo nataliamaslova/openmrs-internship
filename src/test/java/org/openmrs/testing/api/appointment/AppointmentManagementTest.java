@@ -29,6 +29,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import java.util.stream.IntStream;
 
+@Tag("api")
 public class AppointmentManagementTest extends BaseApiTest {
 
     private String c07AppointmentUuid;

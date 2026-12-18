@@ -22,6 +22,7 @@ import java.util.Set;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.*;
 
+@Tag("api")
 public class AppointmentsTest extends BaseApiTest {
 
 	private String serviceUuid;

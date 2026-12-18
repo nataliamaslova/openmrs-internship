@@ -33,6 +33,7 @@ import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.openmrs.testing.api.constants.AppointmentConstants.*;
 
+@Tag("api")
 public class AppointmentCreationTest extends BaseApiTest {
 
 	// Поля тестового класса для очистки C-03.
