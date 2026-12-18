@@ -5,6 +5,7 @@ import static org.openmrs.testing.api.constants.AppointmentConstants.*;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.generators.TestDataFactory;
@@ -62,8 +63,10 @@ public class AppointmentManagementTest extends BaseApiTest {
     }
 
     @Test
+	@Tag("P1")
+	@Tag("positive")
     @PatientSession
-    @DisplayName("C-06 Reschedule an existing appointment")
+    @DisplayName("C-06 API | Reschedule an existing appointment")
     void rescheduleAppointmentTest() {
         PatientResponse patient = SessionStorage.getPatient();
 
@@ -150,8 +153,10 @@ public class AppointmentManagementTest extends BaseApiTest {
 
 
     @Test
+	@Tag("P1")
+	@Tag("positive")
     @PatientSession
-    @DisplayName("C-07 Cancel a scheduled appointment")
+    @DisplayName("C-07 API | Cancel a scheduled appointment")
     void cancelScheduledAppointmentTest() {
         PatientResponse patient = SessionStorage.getPatient();
 
@@ -221,8 +226,10 @@ public class AppointmentManagementTest extends BaseApiTest {
     }
 
     @Test
+	@Tag("P1")
+	@Tag("positive")
     @PatientSession
-    @DisplayName("C-08 Create seven weekly recurring appointments on Mondays")
+    @DisplayName("C-08 API | Create seven weekly recurring appointments on Mondays")
     void createWeeklyRecurringAppointmentsTest() {
         PatientResponse patient = SessionStorage.getPatient();
 
@@ -358,5 +365,4 @@ public class AppointmentManagementTest extends BaseApiTest {
         // cleanupC08Appointments() отменит созданные встречи;
         // PatientSessionExtension очистит пациента.
     }
-
 }

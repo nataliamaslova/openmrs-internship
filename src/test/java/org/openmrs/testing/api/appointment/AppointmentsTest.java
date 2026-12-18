@@ -13,6 +13,7 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
@@ -35,9 +36,9 @@ public class AppointmentsTest extends BaseApiTest {
 	}
 
 	@Test
-	@DisplayName("C-09. Встреча без указания врача (только услуга)")
+	@Tag("P2")
 	@Tag("positive")
-	@Tag("middle")
+	@DisplayName("C-09 API | Creating an appointment without a doctor(service only)")
 	public void createAppointmentWithoutDoctor() {
 		// 1. Создание пациента
 		PatientResponse patientResponse = entities.createPatient();
@@ -123,9 +124,9 @@ public class AppointmentsTest extends BaseApiTest {
 	}
 
 	@Test
-	@DisplayName("C-10. Список встреч на день")
+	@Tag("P0")
 	@Tag("positive")
-	@Tag("critical")
+	@DisplayName("C-10 API | Retrieving appointments for a specific day")
 	public void getAllAppointmentOfDay() {
 		// Одна фиксированная дата на весь тест — случайная, далеко в будущем
 		PatientResponse p1 = entities.createPatient();
@@ -134,18 +135,18 @@ public class AppointmentsTest extends BaseApiTest {
 
 
 		AppointmentResponse a1 = entities.createAppointment(entities.buildAppointmentRequest(
-				p1.getUuid(),serviceUuid, locationUuid, dateTime, "C-10. Список встреч на день"));
-		AppointmentResponse a2 =entities.createAppointment(entities.buildAppointmentRequest(
-				p2.getUuid(),serviceUuid, locationUuid, dateTime.plusHours(1), "C-10. Список встреч на день"));
+				p1.getUuid(), serviceUuid, locationUuid, dateTime, "C-10. Список встреч на день"));
+		AppointmentResponse a2 = entities.createAppointment(entities.buildAppointmentRequest(
+				p2.getUuid(), serviceUuid, locationUuid, dateTime.plusHours(1), "C-10. Список встреч на день"));
 		AppointmentResponse a3 = entities.createAppointment(entities.buildAppointmentRequest(
-				p3.getUuid(),serviceUuid, locationUuid, dateTime.plusHours(2), "C-10. Список встреч на день"));
+				p3.getUuid(), serviceUuid, locationUuid, dateTime.plusHours(2), "C-10. Список встреч на день"));
 
 		// Контрольная встреча на завтра: она не должна попасть в список за выбранный день
 		AppointmentResponse nextDayAppointment = entities.createAppointment(entities.buildAppointmentRequest(
-				p1.getUuid(),serviceUuid, locationUuid, dateTime.plusDays(1), "C-10. Список встреч на день"
+				p1.getUuid(), serviceUuid, locationUuid, dateTime.plusDays(1), "C-10. Список встреч на день"
 		));
 
-		String forDate =  entities.formatDateTime(dateTime);
+		String forDate = entities.formatDateTime(dateTime);
 		List<AppointmentResponse> list = getAllAppointments(forDate);
 
 		assertAll(
@@ -157,13 +158,14 @@ public class AppointmentsTest extends BaseApiTest {
 						"Встреча на завтра не должна присутствовать в списке за выбранный день"
 				)
 		);
-		ModelAssertions.assertThatModels(a1,a2);
-		ModelAssertions.assertThatModels(a2,a3);
+		ModelAssertions.assertThatModels(a1, a2);
+		ModelAssertions.assertThatModels(a2, a3);
 	}
 
 	@Test
-	@DisplayName("C-11. Назначение встречи архивному пациенту — отказ")
+	@Tag("P1")
 	@Tag("negative")
+	@DisplayName("C-11.1 API | Scheduling an appointment for an archived patient — reject")
 	@Tag("high")
 	public void createAppointmentForArchivePatient() {
 		// создаем пользователя
@@ -212,9 +214,9 @@ public class AppointmentsTest extends BaseApiTest {
 	}
 
 	@Test
-	@DisplayName("C-11. Назначение встречи несуществующему пациенту — отказ")
+	@Tag("P1")
 	@Tag("negative")
-	@Tag("hight")
+	@DisplayName("C-11.2 API | Scheduling an appointment for a non-existent patient — reject")
 	public void createAppointmentForNotBePatient() {
 		// создаем пользователя
 		String patientUUID = RandomData.randomUUID();
