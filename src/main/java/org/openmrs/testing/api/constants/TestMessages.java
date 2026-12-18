@@ -17,4 +17,10 @@ public class TestMessages {
 
     public static final String IDENTIFIER_SHOULD_BELONG_ONLY_TO_FIRST_PATIENT =
             "The identifier should still belong only to the first patient";
+
+	public static final String VISIT_IS_NOT_VOIDED = "Visit is not voided";
+	public static final String VISIT_HISTORY_ENCOUNTERS = "Visit encounters in patient history";
+	public static final String CREATED_ENCOUNTER_IS_IN_HISTORY = "Created encounter is present in patient history";
+	public static final String ENCOUNTER_IS_NOT_VOIDED = "Encounter is not voided";
+	public static final String OBSERVATIONS_ARE_NOT_VOIDED = "Observations are not voided";
 }

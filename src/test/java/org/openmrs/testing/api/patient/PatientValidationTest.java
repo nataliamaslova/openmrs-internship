@@ -112,20 +112,19 @@ public class PatientValidationTest extends BaseApiTest {
 
 	private static Stream<Arguments> patientNamesWithSpecialCharacters() {
 		return Stream.of(
-				Arguments.of("Mary", "O'Brien"),        // обычный апостроф
-				Arguments.of("Mary-Jane", "Smith"),     // дефис
-				Arguments.of("Émilie", "Tremblay"),     // É
-				Arguments.of("François", "Gagnon"),     // ç
-				Arguments.of("Noël", "Bouchard"),       // ë
-				Arguments.of("Anaïs", "Roy"),           // ï
-				Arguments.of("Hélène", "Lefebvre"),      // é и è
-				Arguments.of("Camille", "D’Amours"),  // типографский апостроф ’
-				Arguments.of("Benoît", "Pelletier"),    // î — accent circonflexe
-				Arguments.of("Jörg", "Schäfer"),      // ö и ä
-				Arguments.of("Jürgen", "Groß")      // ü , ß
+				Arguments.of("Mary", "O'Brien"),
+				Arguments.of("Mary-Jane", "Smith"),
+				Arguments.of("Émilie", "Tremblay"),
+				Arguments.of("François", "Gagnon"),
+				Arguments.of("Noël", "Bouchard"),
+				Arguments.of("Anaïs", "Roy"),
+				Arguments.of("Hélène", "Lefebvre"),
+				Arguments.of("Camille", "D’Amours"),
+				Arguments.of("Benoît", "Pelletier"),
+				Arguments.of("Jörg", "Schäfer"),
+				Arguments.of("Jürgen", "Groß")
 		);
 	}
-
 
 	@DisplayName("B-08.1 API | Preserve patient field values within the length limit")
 	@Tag("P1")
@@ -133,7 +132,6 @@ public class PatientValidationTest extends BaseApiTest {
 	@ParameterizedTest(name = "{0}, length {1}")
 	@MethodSource("patientFieldLengthsWithinLimit")
 	void preservesPatientFieldValueWithinLengthLimit(PatientLengthField field, int length) {
-		// Здесь проверим, что значение сохранилось целиком.
 		PatientRequest request = testDataFactory.patientWithFieldLength(field, length);
 		String expectedValue = field.readFromRequest(request);
 
@@ -211,7 +209,6 @@ public class PatientValidationTest extends BaseApiTest {
 				.isEmpty();
 	}
 
-
 	@Test
 	@Tag("P1")
 	@Tag("negative")
@@ -230,7 +227,6 @@ public class PatientValidationTest extends BaseApiTest {
 				.as(TestMessages.IDENTIFIER_SHOULD_BELONG_ONLY_TO_FIRST_PATIENT)
 				.containsExactly(firstPatientUuid);
 	}
-
 
 	@DisplayName("B-11 API | Find a patient immediately after registration")
 	@Tag("P0")
