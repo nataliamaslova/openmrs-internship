@@ -1,0 +1,676 @@
+### ==================================================================
+### OpenMRS — API-коллекция (IDEA HTTP Client), справочный вариант
+### Портировано из Postman-коллекции «OpenMRS Original» (61 запрос)
+###
+### {{patientUuid}}, {{appointmentUuid}} и т.п. — значения из ответов
+### предыдущих запросов прогона (подставлять вручную при разборе).
+### ==================================================================
+
+
+
+## ===== БЛОК C. НАЗНАЧЕНИЕ ВСТРЕЧИ (C-09 · C-10 · C-11) =====
+
+### 1. Авторизация
+### Basic-аутентификация admin, открытие сессии
+GET http://localhost/openmrs/ws/rest/v1/session
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 2. Тип идентификатора
+### uuid типа идентификатора «OpenMRS ID» для создания пациента
+GET http://localhost/openmrs/ws/rest/v1/patientidentifiertype
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 3. Локация
+### uuid локации для встречи/визита
+GET http://localhost/openmrs/ws/rest/v1/location
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 4. Создание пациента
+### создание тестового пациента (identifier генерируется с контрольной цифрой mod-30)
+POST http://localhost/openmrs/ws/rest/v1/patient/
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "person": {
+    "names": [
+      {
+        "givenName": "Svetlana",
+        "familyName": "Svetlanovich"
+      }
+    ],
+    "gender": "F",
+    "birthdate": "1990-05-15",
+    "addresses": [
+      {
+        "address1": "Test street 1",
+        "cityVillage": "Test City"
+      }
+    ]
+  },
+  "identifiers": [
+    {
+      "identifier": "{{identifier}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ]
+}
+###
+
+### 5. Get user by UUID
+### контроль созданного пациента (full-rep: видно voided вложенных объектов)
+GET http://localhost/openmrs/ws/rest/v1/patient/{{patientUuid}}?v=full
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 6. serviceUuid
+### uuid услуги для встречи (берётся первая из списка)
+GET http://localhost/openmrs/ws/rest/v1/appointmentService/all/default
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 7. C-09. Встреча без указания врача (только услуга)
+### создание встречи без providers — только услуга
+POST http://localhost/openmrs/ws/rest/v1/appointment
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patientUuid": "{{patientUuid}}",
+  "serviceUuid": "{{serviceUuid}}",
+  "locationUuid": "{{locationUuid}}",
+  "startDateTime": "{{startDateTime}}",
+  "endDateTime": "{{endDateTime}}",
+  "appointmentKind": "Scheduled",
+  "comments": "",
+  "dateAppointmentScheduled": "{{dateAppointmentScheduled}}"
+}
+###
+
+### 8. C-10. Список встреч на день
+### список встреч на дату; forDate строго yyyy-MM-dd'T'HH:mm:ss.SSSZ
+GET http://localhost/openmrs/ws/rest/v1/appointment/all?forDate={{appointmentForDate}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 9. Пациент есть в списке встреч на дату
+### контроль C-10: наш пациент присутствует в списке
+GET http://localhost/openmrs/ws/rest/v1/appointment/all?forDate={{appointmentForDate}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 10. C-11. Назначение встречи архивному/несуществующему пациенту — отказ
+### встреча voided-пациенту; известный дефект: NPE в AppointmentMapper после сохранения. Требует архивного пациента — сначала шаг 59
+POST http://localhost/openmrs/ws/rest/v1/appointment
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patientUuid": "{{patientUuid}}",
+  "serviceUuid": "{{serviceUuid}}",
+  "locationUuid": "{{locationUuid}}",
+  "startDateTime": "{{c11StartDateTime}}",
+  "endDateTime": "{{c11EndDateTime}}",
+  "appointmentKind": "Scheduled",
+  "comments": "C-11: архивный пациент, встреча НЕ должна быть создана [{{c11Marker}}]",
+  "dateAppointmentScheduled": "{{dateAppointmentScheduled}}"
+}
+###
+
+### 11. C-11. Проверка: фантомной встречи нет в списке
+### поиск фантома по patientUuid + маркеру C11-* в comments на дату послезавтра
+GET http://localhost/openmrs/ws/rest/v1/appointment/all?forDate={{c11ForDate}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 12. C-11. Подкейс: несуществующий пациент — отказ
+### patientUuid, которого нет в системе — ожидаем 4xx
+POST http://localhost/openmrs/ws/rest/v1/appointment
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patientUuid": "00000000-0000-0000-0000-000000000000",
+  "serviceUuid": "{{serviceUuid}}",
+  "locationUuid": "{{locationUuid}}",
+  "startDateTime": "{{c11StartDateTime}}",
+  "endDateTime": "{{c11EndDateTime}}",
+  "appointmentKind": "Scheduled",
+  "comments": "C-11: несуществующий пациент",
+  "dateAppointmentScheduled": "{{dateAppointmentScheduled}}"
+}
+###
+
+### 13. C-11. Очистка: отмена фантома (вручную)
+### отмена фантомной встречи, только если она найдена (phantomUuid)
+POST http://localhost/openmrs/ws/rest/v1/appointments/{{phantomUuid}}/status-change
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "toStatus": "Cancelled",
+  "onDate": "{{c11StartDateTime}}",
+  "timeZone": "Europe/Moscow"
+}
+###
+
+
+## ===== БЛОК D. ПРОВЕДЕНИЕ ПРИЁМА (D-01 · D-02 · D-03 · D-04) =====
+
+### 14. Тип заказа (Drug order)
+### uuid типа заказа Drug order
+GET http://localhost/openmrs/ws/rest/v1/ordertype
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 15. Препарат
+### uuid препарата (поиск Paracetamol)
+GET http://localhost/openmrs/ws/rest/v1/drug?q=Paracetamol
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 16. Единицы дозы
+### uuid концепта единиц дозы (Tablet)
+GET http://localhost/openmrs/ws/rest/v1/concept?q=Tablet
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 17. Путь введения
+### uuid концепта пути введения (Oral)
+GET http://localhost/openmrs/ws/rest/v1/concept?q=Oral
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 18. Частота приёма
+### uuid частоты приёма (предпочтительно once)
+GET http://localhost/openmrs/ws/rest/v1/orderfrequency
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 19. Исполнитель (provider)
+### uuid исполнителя — обязательное поле заказа (orderer)
+GET http://localhost/openmrs/ws/rest/v1/provider
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 20. Контекст помощи (care setting)
+### uuid контекста помощи — обязательное поле заказа
+GET http://localhost/openmrs/ws/rest/v1/caresetting
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 21. Типы энкаунтеров
+### uuid типов энкаунтеров Vitals и Visit Note
+GET http://localhost/openmrs/ws/rest/v1/encountertype
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 22. Концепт: Pulse
+### uuid концепта пульса для витальных
+GET http://localhost/openmrs/ws/rest/v1/concept?q=Pulse
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 23. Концепт: Temperature
+### uuid концепта температуры для витальных
+GET http://localhost/openmrs/ws/rest/v1/concept?q=Temperature
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 24. Тип визита
+### uuid типа визита (предпочтительно Facility Visit)
+GET http://localhost/openmrs/ws/rest/v1/visittype
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 25. D-01. Check-in: открытие визита, встреча → CheckedIn
+### открытие визита (check-in): 201, stopDatetime пуст
+POST http://localhost/openmrs/ws/rest/v1/visit
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visitType": "{{visitTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "startDatetime": "{{visitStartDateTime}}"
+}
+###
+
+### 26. D-01 (продолжение). Встреча → CheckedIn
+### перевод встречи C-09 в CheckedIn — второй вызов фронтенда при check-in
+POST http://localhost/openmrs/ws/rest/v1/appointments/{{appointmentUuid}}/status-change
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "toStatus": "CheckedIn",
+  "onDate": "{{visitStartDateTime}}",
+  "timeZone": "Europe/Moscow"
+}
+###
+
+### 27. D-02. Наблюдения (витальные)
+### энкаунтер типа Vitals с obs: пульс 72, температура 36.6
+POST http://localhost/openmrs/ws/rest/v1/encounter
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visit": "{{visitUuid}}",
+  "encounterType": "{{vitalsEncounterTypeUuid}}",
+  "encounterDatetime": "{{$isoTimestamp}}",
+  "location": "{{locationUuid}}",
+  "obs": [
+    { "concept": "{{pulseConceptUuid}}", "value": 72 },
+    { "concept": "{{temperatureConceptUuid}}", "value": 36.6 }
+  ]
+}
+###
+
+### 28. D-02. Visit note
+### энкаунтер типа Visit Note (его uuid нужен диагнозу и назначению)
+POST http://localhost/openmrs/ws/rest/v1/encounter
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visit": "{{visitUuid}}",
+  "encounterType": "{{visitNoteEncounterTypeUuid}}",
+  "encounterDatetime": "{{$isoTimestamp}}",
+  "location": "{{locationUuid}}",
+  "obs": []
+}
+###
+
+### 29. D-02. Диагноз
+### диагноз через emrapi; certainty только PROVISIONAL/CONFIRMED, condition обязателен в payload
+POST http://localhost/openmrs/ws/rest/v1/patientdiagnoses
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "encounter": "{{visitNoteEncounterUuid}}",
+  "condition": null,
+  "diagnosis": { "nonCoded": "Test diagnosis D-02" },
+  "certainty": "PROVISIONAL",
+  "rank": 1
+}
+###
+
+### 30. D-02. Назначение (drug order)
+### лекарственное назначение; обязательны orderer и careSetting, иначе 400
+POST http://localhost/openmrs/ws/rest/v1/order
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "encounter": "{{visitNoteEncounterUuid}}",
+  "orderer": "{{providerUuid}}",
+  "orderType": "{{drugOrderTypeUuid}}",
+  "careSetting": "{{careSettingUuid}}",
+  "type": "drugorder",
+  "drug": "{{drugUuid}}",
+  "dosingType": "org.openmrs.SimpleDosingInstructions",
+  "dose": 1,
+  "doseUnits": "{{doseUnitsConceptUuid}}",
+  "route": "{{routeConceptUuid}}",
+  "frequency": "{{orderFrequencyUuid}}",
+  "quantity": 10,
+  "quantityUnits": "{{doseUnitsConceptUuid}}",
+  "numRefills": 0,
+  "action": "NEW",
+  "urgency": "ROUTINE",
+  "dateActivated": "{{$isoTimestamp}}"
+}
+###
+
+### 31. D-02. Контроль: визит и энкаунтеры
+### визит содержит оба энкаунтера, наблюдения сохранились
+GET http://localhost/openmrs/ws/rest/v1/visit/{{visitUuid}}?v=full
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 32. D-02. Контроль: диагноз
+### диагноз читается обратно, не voided
+GET http://localhost/openmrs/ws/rest/v1/patientdiagnoses/{{diagnosisUuid}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 33. D-02. Контроль: назначение
+### поля voided у order нет; активность = dateStopped null + action NEW
+GET http://localhost/openmrs/ws/rest/v1/order/{{orderUuid}}?v=full
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 34. D-03. Статус встречи ДО закрытия визита
+### снимок статуса встречи (CheckedIn) до закрытия визита
+GET http://localhost/openmrs/ws/rest/v1/appointments/{{appointmentUuid}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 35. D-03. Закрытие визита
+### закрытие визита: передаём stopDatetime
+POST http://localhost/openmrs/ws/rest/v1/visit/{{visitUuid}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "stopDatetime": "{{$isoTimestamp}}"
+}
+###
+
+### 36. D-03. Контроль: визит закрыт
+### stopDatetime сохранён
+GET http://localhost/openmrs/ws/rest/v1/visit/{{visitUuid}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 37. D-03. Статус встречи ПОСЛЕ закрытия визита
+### статус встречи прежний — автосинхронизации визит↔встреча нет
+GET http://localhost/openmrs/ws/rest/v1/appointments/{{appointmentUuid}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 38. D-04. Пациент для D-04
+### отдельный свежий пациент без визитов — чистое предусловие
+POST http://localhost/openmrs/ws/rest/v1/patient/
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "person": {
+    "names": [
+      {
+        "givenName": "Svetlana",
+        "familyName": "Svetlanovich"
+      }
+    ],
+    "gender": "F",
+    "birthdate": "1990-05-15",
+    "addresses": [
+      {
+        "address1": "Test street 1",
+        "cityVillage": "Test City"
+      }
+    ]
+  },
+  "identifiers": [
+    {
+      "identifier": "{{identifier}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ]
+}
+###
+
+### 39. D-04. Настройка: пересечения разрешены?
+### чтение GP visits.allowOverlappingVisits (404 = дефолт ядра true)
+GET http://localhost/openmrs/ws/rest/v1/systemsetting/visits.allowOverlappingVisits?v=custom:(value)
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 40. D-04. Визит V1 (открытый, с 10:00)
+### первый визит, 201
+POST http://localhost/openmrs/ws/rest/v1/visit
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visitType": "{{visitTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "startDatetime": "{{d04V1Start}}"
+}
+###
+
+### 41. D-04. Визит V2 (пересекается с V1)
+### при GP=false ожидаем 400 (Visit...CannotOverlap), при true — создаётся
+POST http://localhost/openmrs/ws/rest/v1/visit
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visitType": "{{visitTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "startDatetime": "{{d04V2Start}}"
+}
+###
+
+### 42. D-04. Очистка: удалить V2
+### страховочное удаление V2, только если он создался
+DELETE http://localhost/openmrs/ws/rest/v1/visit/{{v2Uuid}}?purge=true
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 43. D-04. Конец раньше начала — всегда отказ
+### stopDatetime < startDatetime → 400 (endDateBeforeStartDate)
+POST http://localhost/openmrs/ws/rest/v1/visit
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visitType": "{{visitTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "startDatetime": "{{d04BadStart}}",
+  "stopDatetime": "{{d04BadStop}}"
+}
+###
+
+### 44. D-04. Контроль: у пациента ровно один визит
+### список визитов пациента, includeInactive + full
+GET http://localhost/openmrs/ws/rest/v1/visit?patient={{patientUuid}}&includeInactive=true&v=full
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+
+## ===== D-05. НЕЯВКА: MISSED, ВИЗИТ НЕ СОЗДАЁТСЯ, ПЕРЕХОДЫ ТОЛЬКО ВПЕРЁД =====
+
+### 45. D-05. Пациент для D-05
+### свежий пациент без визитов и встреч
+POST http://localhost/openmrs/ws/rest/v1/patient/
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "person": {
+    "names": [
+      {
+        "givenName": "Svetlana",
+        "familyName": "Svetlanovich"
+      }
+    ],
+    "gender": "F",
+    "birthdate": "1990-05-15",
+    "addresses": [
+      {
+        "address1": "Test street 1",
+        "cityVillage": "Test City"
+      }
+    ]
+  },
+  "identifiers": [
+    {
+      "identifier": "{{identifier}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ]
+}
+###
+
+### 46. D-05. Встреча на сегодня (Scheduled)
+### встреча на сегодня БЕЗ providers — иначе шаг отказа попадёт на manage-гейт
+POST http://localhost/openmrs/ws/rest/v1/appointment
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patientUuid": "{{patientUuid}}",
+  "serviceUuid": "{{serviceUuid}}",
+  "locationUuid": "{{locationUuid}}",
+  "startDateTime": "{{d05Start}}",
+  "endDateTime": "{{d05End}}",
+  "appointmentKind": "Scheduled",
+  "comments": "D-05: неявка",
+  "dateAppointmentScheduled": "{{$isoTimestamp}}"
+}
+###
+
+### 47. D-05. Отметка Missed
+### Scheduled → Missed: переход вперёд, привилегий не требует
+POST http://localhost/openmrs/ws/rest/v1/appointments/{{appointmentUuid}}/status-change
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "toStatus": "Missed",
+  "onDate": "{{$isoTimestamp}}",
+  "timeZone": "Europe/Moscow"
+}
+###
+
+### 48. D-05. Контроль: статус Missed (свежим чтением)
+### повторное чтение: статус Missed
+GET http://localhost/openmrs/ws/rest/v1/appointments/{{appointmentUuid}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 49. D-05. Контроль: визитов нет
+### сердце кейса: Missed не создаёт визит, список пуст
+GET http://localhost/openmrs/ws/rest/v1/visit?patient={{patientUuid}}&includeInactive=true
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 50. D-05. Пользователь без привилегий
+### учётка qa_nopriv_* без ролей — проверяем запрет сброса статуса, а не аутентификацию
+POST http://localhost/openmrs/ws/rest/v1/user
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "username": "{{d05User}}",
+  "password": "{{d05Pass}}",
+  "person": {
+    "names": [
+      {
+        "givenName": "QA",
+        "familyName": "NoPrivileges"
+      }
+    ],
+    "gender": "F"
+  }
+}
+###
+
+### 51. D-05. Выход из сессии
+### логаут (в .http с Basic-авторизацией фактически необязателен)
+DELETE http://localhost/openmrs/ws/rest/v1/session
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 52. D-05. Диагностика: под кем выполняется запрос
+### контроль: запрос идёт под qa_nopriv, а не admin (ловушка JSESSIONID)
+GET http://localhost/openmrs/ws/rest/v1/session
+Authorization: Basic <base64(d05User:d05Pass)>   ### учётка из шага «Пользователь без привилегий»
+###
+
+### 53. D-05. Переход назад без привилегии — отказ
+### Missed → Scheduled без привилегий: ожидаем 403
+POST http://localhost/openmrs/ws/rest/v1/appointments/{{appointmentUuid}}/status-change
+Authorization: Basic <base64(d05User:d05Pass)>   ### учётка из шага «Пользователь без привилегий»
+Content-Type: application/json
+
+{
+  "toStatus": "Scheduled",
+  "onDate": "{{$isoTimestamp}}",
+  "timeZone": "Europe/Moscow"
+}
+###
+
+### 54. D-05. Выход из сессии
+### логаут (в .http с Basic-авторизацией фактически необязателен)
+DELETE http://localhost/openmrs/ws/rest/v1/session
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 55. D-05. Undo: вернуть Scheduled
+### undoStatusChange — singular /appointment, другой контроллер; тела нет
+POST http://localhost/openmrs/ws/rest/v1/appointment/undoStatusChange/{{appointmentUuid}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 56. D-05 (сторожок). Сброс в Scheduled под admin
+### baseline: под admin сброс разрешён (200)
+POST http://localhost/openmrs/ws/rest/v1/appointments/{{appointmentUuid}}/status-change
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "toStatus": "Scheduled",
+  "onDate": "{{$isoTimestamp}}",
+  "timeZone": "Europe/Moscow"
+}
+###
+
+
+## ===== ПРОВЕРКИ ДЛЯ АРХИВНОГО ПАЦИЕНТА (предусловие C-11, см. B-13) =====
+
+### 57. D-01. Check-in: открытие визита, встреча → CheckedIn (Архивный пациент)
+### check-in для архивного пациента — фиксация фактического поведения
+POST http://localhost/openmrs/ws/rest/v1/visit
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "patient": "{{patientUuid}}",
+  "visitType": "{{visitTypeUuid}}",
+  "location": "{{locationUuid}}",
+  "startDatetime": "{{visitStartDateTime}}"
+}
+###
+
+### 58. D-01 (продолжение). Встреча → CheckedIn (Архивный пациент)
+### перевод встречи архивного пациента в CheckedIn
+POST http://localhost/openmrs/ws/rest/v1/appointments/{{appointmentUuid}}/status-change
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+Content-Type: application/json
+
+{
+  "toStatus": "CheckedIn",
+  "onDate": "{{visitStartDateTime}}",
+  "timeZone": "Europe/Moscow"
+}
+###
+
+### 59. Удаление пациента(Архивация)
+### архивация (soft delete, voided=true) — предусловие C-11
+DELETE http://localhost/openmrs/ws/rest/v1/patient/{{patientUuid}}?reason=test cleanup
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 60. Get user by UUID после удаления
+### пациент читается (не 404), помечен voided=true
+GET http://localhost/openmrs/ws/rest/v1/patient/{{patientUuid}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
+
+### 61. Пациент не отображается в поиске после удаления
+### архивный пациент выпадает из поиска
+GET http://localhost/openmrs/ws/rest/v1/patient?q={{patientName}}
+Authorization: Basic YWRtaW46QWRtaW4xMjM=
+###
