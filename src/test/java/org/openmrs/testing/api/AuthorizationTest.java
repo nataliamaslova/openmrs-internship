@@ -61,8 +61,6 @@ public class AuthorizationTest extends BaseApiTest {
     private SystemSettingsSteps settings;
     private AuthAssertions authCheck;
 
-    /** Выполняется после @BeforeEach базового класса,
-     * поэтому softly и requestSpecification уже созданы */
     @BeforeEach
     void initSteps() {
         auth = new AuthSteps();
@@ -71,8 +69,6 @@ public class AuthorizationTest extends BaseApiTest {
         authCheck = new AuthAssertions(softly, auth);
     }
 
-    /** @AfterEach подкласса выполняется раньше базового,
-     * поэтому softly.assertAll() вызывается после очистки */
     @AfterEach
     void cleanUp() {
         while (!cleanup.isEmpty()) {
@@ -84,13 +80,10 @@ public class AuthorizationTest extends BaseApiTest {
         }
     }
 
-    /**
-     * Тест проверяет, что реальный пользователь может войти,
-     * а полученная сессия действительно работает
-     */
     @Test
     @Tag("P0")
-    @DisplayName("A-01 Логин валидного пользователя")
+	@Tag("positive")
+	@DisplayName("A-01 API | Logging in as a valid user")
     void validUserCanLogin() {
         AuthSession session = loginAsAdmin();
 
@@ -125,7 +118,8 @@ public class AuthorizationTest extends BaseApiTest {
 
     @Test
     @Tag("P0")
-    @DisplayName("A-011 Логаут валидного пользователя")
+	@Tag("positive")
+	@DisplayName("A-01.1 API | Logging out as a valid user")
     void validUserCanLogout() {
         AuthSession session = loginAsAdmin();
 
@@ -136,14 +130,12 @@ public class AuthorizationTest extends BaseApiTest {
         authCheck.sessionRejected(session.sessionId());
     }
 
-    /**
-     * Неверный пароль строится из верного:
-     * (регистр, лишний пробел, недостающий символ), также совсем чужой пароль
-     */
-    @ParameterizedTest(name = "A-02 Неверный пароль: {0}")
-    @UserSession
-    @MethodSource("wrongPasswords")
-    @Tag("P1")
+	@ParameterizedTest(name = "Incorrect password: {0}")
+	@MethodSource("wrongPasswords")
+	@Tag("P1")
+	@Tag("negative")
+	@UserSession
+	@DisplayName("A-02 API | Logging in with an incorrect password")
     void wrongPasswordIsRejectedAndValidLoginStillWorks(UnaryOperator<String> toWrongPassword) {
         TestUser user = SessionStorage.getUser();
 
@@ -153,7 +145,6 @@ public class AuthorizationTest extends BaseApiTest {
         String issuedSession = AuthSteps.sessionId(attempt);
         authCheck.sessionRejected(issuedSession);
 
-        /** одна ошибка не блокирует пользователя: верный пароль после неё работает */
         AuthSession valid = loginAs(user.username(), user.password());
         softly.assertThat(valid.body().isAuthenticated())
                 .as("correct password after a single failed attempt").isTrue();
@@ -170,23 +161,21 @@ public class AuthorizationTest extends BaseApiTest {
                         password -> password.substring(0, password.length() - 1))
         );
     }
-
-    /** Named даёт понятное имя случая в отчёте вместо адреса лямбды */
     private static Named<UnaryOperator<String>> wrong(String name, UnaryOperator<String> toWrongPassword) {
         return Named.of(name, toWrongPassword);
     }
 
-    @Test
-    @Tag("P1")
-    @DisplayName("A-021 Блокировка после превышения допустимого числа неудачных попыток")
-    @UserSession
+	@Test
+	@Tag("P1")
+	@Tag("negative")
+	@UserSession
+	@DisplayName("A-02.1 API | Locking the account after exceeding the allowed number of failed login attempts")
     void userIsLockedAfterTooManyFailedAttempts() {
         int allowed = settings.failedLoginsBeforeLockout();
         Assumptions.assumeTrue(allowed < MAX_LOCKOUT_ATTEMPTS_TO_TEST,
                 LOCKOUT_SETTING + " = " + allowed + " is too large for an automated check");
         TestUser user = SessionStorage.getUser();
 
-        // ровно на пороге: попытки считаются, но блокировки ещё нет
         auth.failLogin(user.username(), WRONG_PASSWORD, allowed)
                 .forEach(failed -> authCheck.notAuthenticated(failed, "failed attempt"));
         UserProperties atLimit = users.getUser(user.uuid()).getUserProperties();
@@ -196,49 +185,43 @@ public class AuthorizationTest extends BaseApiTest {
         softly.assertThat(atLimit.getLockoutTimestamp())
                 .as("no lockout at exactly " + allowed + " failed attempts").isNullOrEmpty();
 
-        // ещё одна ошибка сверх порога включает блокировку
         authCheck.notAuthenticated(auth.attemptLogin(user.username(), WRONG_PASSWORD),
                 "failed attempt " + (allowed + 1));
         softly.assertThat(users.getUser(user.uuid()).getUserProperties().getLockoutTimestamp())
                 .as("lockoutTimestamp is set after " + (allowed + 1) + " failed attempts").isNotBlank();
 
-        // заблокированный пользователь не может войти даже с верным паролем
         authCheck.notAuthenticated(auth.attemptLogin(user.username(), user.password()),
                 "correct password while locked");
 
-        // блокировка касается только этого пользователя
         softly.assertThat(loginAsAdmin().body().isAuthenticated())
                 .as("admin is not affected by the lockout of another user").isTrue();
     }
 
-    @Test
-    @Tag("P0")
-    @DisplayName("A-04 Повторная аутентификация после завершения сессии")
+	@Test
+	@Tag("P0")
+	@Tag("positive")
+	@DisplayName("A-04 API | Reauthenticating after session termination")
     void reauthenticationAfterSessionEndGivesNewWorkingSession() {
-        /** предусловие: сессия завершена; сам отказ после выхода проверяет A-011 */
         AuthSession oldSession = loginAsAdmin();
         auth.logout(oldSession.sessionId());
 
         authCheck.reauthenticated(oldSession.sessionId(), loginAsAdmin().sessionId());
     }
 
-    @Test
-    @Tag("P0")
-    @DisplayName("A-041 Неизвестный идентификатор сессии отклоняется")
+	@Test
+	@Tag("P0")
+	@Tag("negative")
+	@DisplayName("A-04.1 API | Rejecting an unknown session ID")
     void unknownSessionIdIsRejected() {
         authCheck.sessionRejected(UUID.randomUUID()
                 .toString().replace("-", "").toUpperCase());
     }
 
-    /**
-     * Настоящее истечение сессии по таймауту. Запускается, только если стенд поднят с коротким
-     * таймаутом сессии (Tomcat задаёт его в минутах), а тест получил то же значение:
-     * mvn test -Dsession.timeoutSeconds=60 -Dgroups=slow
-     */
-    @Test
-    @Tag("P0")
-    @Tag("slow")
-    @DisplayName("A-042 Сессия истекает по таймауту")
+	@Test
+	@Tag("P0")
+	@Tag("negative")
+	@Tag("slow")
+	@DisplayName("A-04.2 API | Expiring the session after a timeout")
     void sessionExpiresAfterTimeout() throws InterruptedException {
         String configured = System.getProperty("session.timeoutSeconds");
         Assumptions.assumeTrue(configured != null,
@@ -272,5 +255,4 @@ public class AuthorizationTest extends BaseApiTest {
         cleanup.push(() -> auth.logoutQuietly(session.sessionId()));
         return session;
     }
-
 }
