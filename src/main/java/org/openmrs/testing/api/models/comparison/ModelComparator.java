@@ -33,7 +33,9 @@ public final class ModelComparator {
     private static final DateTimeFormatter OFFSET_WITHOUT_COLON = new DateTimeFormatterBuilder()
             .append(DateTimeFormatter.ISO_LOCAL_DATE_TIME).appendOffset("+HHMM", "Z").toFormatter();
 
-    /** Элемент списка в пути: names[0] */
+    /**
+     * Элемент списка в пути: names[0]
+     */
     private static final Pattern INDEXED_FIELD = Pattern.compile("(\\w+)\\[(\\d+)]");
 
     private final ModelComparisonConfigLoader configLoader;
@@ -264,11 +266,16 @@ public final class ModelComparator {
         }
     }
 
-    private record FieldValue(Object value, Type type) {}
+    private record FieldValue(Object value, Type type) {
+    }
 
     public record ComparisonResult(String failureMessage) {
-        public boolean isSuccess() { return failureMessage == null; }
-        @Override public String toString() {
+        public boolean isSuccess() {
+            return failureMessage == null;
+        }
+
+        @Override
+        public String toString() {
             return isSuccess() ? "All configured model fields match." : failureMessage;
         }
     }
