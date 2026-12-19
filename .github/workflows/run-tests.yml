@@ -10,7 +10,6 @@ jobs: # Этапы работы пайплайна
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout repository # Копируем файлы репо внутрь CI агента
       - uses: actions/checkout@v4
 
       - name: Set up JDK 21
