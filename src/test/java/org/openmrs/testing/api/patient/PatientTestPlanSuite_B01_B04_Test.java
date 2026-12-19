@@ -25,7 +25,6 @@ import org.openmrs.testing.api.models.patient_response.PersonAttributeResponse;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -52,10 +51,6 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 	private TestDataFactory factory;
 	private PatientSteps patients;
 
-	/**
-	 * Выполняется после @BeforeEach базового класса:
-	 * requestSpecification и entities уже созданы
-	 */
 	@BeforeEach
 	void initSteps() {
 		factory = new TestDataFactory(requestSpecification);
@@ -91,7 +86,6 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 		PatientResponse saved = patients.getPatient(entities.createPatient(request).getUuid());
 
 		softly.assertThat(saved.isVoided()).as("patient is active").isFalse();
-		// дата рождения и адрес не отправлялись: правило сравнения требует, чтобы их не было и в ответе
 		assertThatModels(request, saved).match(softly);
 	}
 
@@ -123,13 +117,7 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 		);
 	}
 
-	/**
-	 * B-031: в форме регистрации фамилия обязательна ("Family name is required"),
-	 * но REST API принимает пациента с пустой фамилией.
-	 * Ожидается: 400 и ошибка по полю familyName.
-	 * Фактически: 201 Created, пациент создаётся без фамилии.
-	 * Тест отключён до исправления дефекта; если пациент создан, он удаляется в cleanup
-	 */
+
 	@Disabled("Known bug: API accepts a patient with an empty family name (201 instead of 400)")
 	@Tag("known-bug")
 	@Test
@@ -164,12 +152,6 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 				.allSatisfy(message -> assertThat(message).isNotBlank());
 	}
 
-	// вспомогательные методы
-
-	/**
-	 * Отказ с кодом 400 и разобранным телом ошибки;
-	 * без них дальше проверять нечего
-	 */
 	private static ErrorDetails rejectedWithBadRequest(Response response) {
 		assertThat(response.statusCode()).as("HTTP status").isEqualTo(HttpStatus.SC_BAD_REQUEST);
 		ErrorDetails error = response.as(ApiErrorResponse.class).getError();

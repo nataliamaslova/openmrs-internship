@@ -131,7 +131,6 @@ public class VisitsCreationTest extends BaseApiTest {
 		softly.assertThat(vitalsRequest.getEncounterType()).isEqualTo(vitalsResponse.getEncounterType().getUuid());
 		softly.assertThat(vitalsRequest.getLocation()).isEqualTo(vitalsResponse.getLocation().getUuid());
 		softly.assertThat(vitalsRequest.getObs().size()).isEqualTo(vitalsResponse.getObs().size());
-
 	}
 
 	@Test
@@ -192,9 +191,7 @@ public class VisitsCreationTest extends BaseApiTest {
 				() -> assertEquals(actualAppointment.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
 						"UUIDы пациентов не совпадают")
 		);
-
 	}
-
 
 	@Test
 	@Tag("P0")
@@ -240,7 +237,6 @@ public class VisitsCreationTest extends BaseApiTest {
 				.extract().as(DiagnosesResponse.class);
 
 		ModelAssertions.assertThatModels(createDiagnosisRequest, diagnosesResponse).match(softly);
-
 	}
 
 	@Test
@@ -349,7 +345,6 @@ public class VisitsCreationTest extends BaseApiTest {
 				.getUuid();
 
 		EncounterResponse encounter = getVisitNoteResponse(getVisitNoteRequest());
-
 
 		CreateOrderRequest orderRequest = CreateOrderRequest.builder()
 				.patient(patientResponse.getUuid())
@@ -648,13 +643,6 @@ public class VisitsCreationTest extends BaseApiTest {
 				.location(appointmentMissed.getLocation().getUuid())
 				.build();
 
-		/*
-		 * Ожидаемое поведение по требованию:
-		 * сервер должен отклонить создание визита и вернуть ошибку.
-		 *
-		 * Текущее фактическое поведение:
-		 * сервер возвращает 201 и создаёт активный визит.
-		 */
 		ApiErrorResponse visitErrorResponse = new CrudRequester(
 				requestSpecification,
 				VisitEndpoint.CREATE,

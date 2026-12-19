@@ -22,10 +22,6 @@ final class VisitHistoryTestData {
     static final DateTimeFormatter DATE_TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
 
-    /**
-     * Подготавливает два измерения для клинической записи: вес в килограммах
-     * и рост в сантиметрах.
-     */
     static List<EncounterObservationRequest> weightAndHeightObservations() {
         double weightKg = RandomData.randomInt(60, 91);
         double heightCm = RandomData.randomInt(160, 191);

@@ -18,11 +18,6 @@ import java.time.LocalDate;
 
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
-/**
- * Создание, поиск, обновление и архивация пациента.
- * Данные — из TestDataFactory; пациенты создаются через TestEntityManager (entities)
- * и удаляются после теста
- */
 
 @Tag("api")
 public class PatientTest extends BaseApiTest {
@@ -30,9 +25,7 @@ public class PatientTest extends BaseApiTest {
 	private TestDataFactory factory;
 	private PatientSteps patientSteps;
 
-	/**
-	 * Выполняется после @BeforeEach базового класса: requestSpecification, softly и entities уже созданы
-	 */
+
 	@BeforeEach
 	void initSteps() {
 		factory = new TestDataFactory(requestSpecification);
@@ -69,8 +62,6 @@ public class PatientTest extends BaseApiTest {
 		String patientUuid = entities.createPatient(patientRequest).getUuid();
 		String patientIdentifier = patientRequest.getIdentifiers().getFirst().getIdentifier();
 
-		// новые значения заведомо отличаются от исходных,
-		// иначе успешное обновление не отличить от «ничего не изменилось»
 		PersonRequest original = patientRequest.getPerson();
 		PersonUpdateRequest personUpdate = PersonUpdateRequest.builder()
 				.gender("M".equals(original.getGender()) ? "F" : "M")
@@ -90,7 +81,6 @@ public class PatientTest extends BaseApiTest {
 				.extracting(IdentifierResponse::getIdentifier)
 				.contains(patientIdentifier);
 		patientSteps.deletePatient(patientUuid, "API CRUD test: archive");
-		// пациент уже архивирован самим тестом: повторная очистка не нужна
 		entities.removePatientFromCleanup(patientUuid);
 
 		PatientResponse archivedPatient = patientSteps.getPatient(patientUuid);

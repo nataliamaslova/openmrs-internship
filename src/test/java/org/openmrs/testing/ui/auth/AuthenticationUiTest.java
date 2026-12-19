@@ -10,17 +10,17 @@ import org.openmrs.testing.ui.BaseUiTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("ui")
 class AuthenticationUiTest extends BaseUiTest {
 
     @Test
     @Tag("P0")
-    @DisplayName("A-01 UI | Валидный пользователь может войти и выйти")
+	@Tag("positive")
+	@DisplayName("A-01 UI | Logging in and out as a valid user")
     void validUserCanLoginAndLogout() {
-        // ШАГ 1. Войти через UI и открыть главную O3.
         var homePage = loginAsAdminAtOutpatientClinic();
 
-        // API: проверить сессию, полученную браузером после UI-входа.
-        String sessionId = browserSessionId();
+		String sessionId = browserSessionId();
         AuthSteps auth = new AuthSteps();
 
         SessionResponse activeSession = auth.sessionInfo(sessionId);
@@ -29,10 +29,8 @@ class AuthenticationUiTest extends BaseUiTest {
         assertThat(activeSession.getUser().getDisplay())
                 .isEqualTo(Config.getProperty("admin.username"));
 
-        // ШАГ 2. Выйти через UI.
         homePage.header().logout();
 
-        // API: убедиться, что браузерная сессия завершена.
         SessionResponse endedSession =
                 auth.sessionResponse(sessionId).as(SessionResponse.class);
 

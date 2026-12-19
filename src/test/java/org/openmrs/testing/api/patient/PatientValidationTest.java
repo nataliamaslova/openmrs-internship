@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.openmrs.testing.api.constants.TestMessages.PATIENT_FIELD_LENGTH_VALIDATION_ERROR;
 
 
 @Tag("api")
@@ -40,7 +41,7 @@ public class PatientValidationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
-	@DisplayName("B-05 API | Reject patient creation when birthdate is more than 140 years ago")
+	@DisplayName("B-05 API | Rejecting patient creation when birthdate is more than 140 years ago")
 	void rejectsPatientCreationWhenBirthdateIsMoreThan140YearsAgo() {
 		PatientRequest patient = testDataFactory.patientWithBirthdateMoreThan140YearsAgo();
 
@@ -55,7 +56,7 @@ public class PatientValidationTest extends BaseApiTest {
 	}
 
 	/**
-	 * Verifies the current behavior of OpenMRS when format
+	 * 🔴Verifies the current behavior of OpenMRS when format
 	 * validation for optional fields is not configured.
 	 * Non-standard phone, email, and postal code values
 	 * are accepted and persisted without modification.
@@ -64,7 +65,7 @@ public class PatientValidationTest extends BaseApiTest {
 	@Tag("positive")
 	@ParameterizedTest(name = "Non-standard {0} format: {1}")
 	@MethodSource("invalidPatientFormats")
-	@DisplayName("B-06 API | Accept patient data with non-standard phone, email, or postal code formats")
+	@DisplayName("B-06 API | Accepting patient data with non-standard phone, email, or postal code formats")
 	void createsPatientWithNonStandardContactAndPostalFormats(
 			PatientFormatField field, String value
 	) {
@@ -76,7 +77,7 @@ public class PatientValidationTest extends BaseApiTest {
 		PatientResponse savedPatient = patientSteps.getPatient(createdPatient.getUuid());
 
 		assertThat(field.readSavedValue(savedPatient))
-				.as("Saved value for %s", field)
+				.as(TestMessages.SAVED_PATIENT_FIELD_VALUE, field)
 				.isEqualTo(value);
 
 	}
@@ -93,7 +94,7 @@ public class PatientValidationTest extends BaseApiTest {
 	@Tag("positive")
 	@ParameterizedTest(name = "{0} {1}")
 	@MethodSource("patientNamesWithSpecialCharacters")
-	@DisplayName("B-07 API | Preserve apostrophes, hyphens, and accented letters in patient names")
+	@DisplayName("B-07 API | Preserving apostrophes, hyphens, and accented letters in patient names")
 	void preservesSpecialCharactersInPatientNames(String givenName, String familyName) {
 		// Фабрика получает OpenMRS ID и собирает запрос с именем и фамилией из параметров теста.
 		PatientRequest patient = testDataFactory.patientWithSpecialCharactersInName(givenName, familyName);
@@ -126,7 +127,7 @@ public class PatientValidationTest extends BaseApiTest {
 		);
 	}
 
-	@DisplayName("B-08.1 API | Preserve patient field values within the length limit")
+	@DisplayName("B-08.1 API | Preserving patient field values within the length limit")
 	@Tag("P1")
 	@Tag("positive")
 	@ParameterizedTest(name = "{0}, length {1}")
@@ -152,7 +153,7 @@ public class PatientValidationTest extends BaseApiTest {
 	}
 
 	/**
-	 * B-08-01 expects HTTP 400 for values exceeding the field length limit.
+	 *🔴 B-08-01 expects HTTP 400 for values exceeding the field length limit.
 	 * // On the local QA distribution, COUNTRY, PHONE, and EMAIL return HTTP 500
 	 * // at 51 characters. For COUNTRY, the response reports a database length error("Data too long for column 'country'").
 	 */
@@ -162,7 +163,7 @@ public class PatientValidationTest extends BaseApiTest {
 	@Tag("negative")
 	@ParameterizedTest(name = "{0}, length {1}")
 	@MethodSource("patientFieldLengthsOverLimit")
-	@DisplayName("B-08.2 API | Reject patient field values over the length limit")
+	@DisplayName("B-08.2 API | Rejecting patient field values over the length limit")
 	void rejectsPatientFieldValueOverLengthLimit(PatientLengthField field, int length) {
 		PatientRequest request = testDataFactory.patientWithFieldLength(field, length);
 		ApiErrorResponse response = entities.attemptCreatePatient(request)
@@ -171,14 +172,16 @@ public class PatientValidationTest extends BaseApiTest {
 				.extract()
 				.as(ApiErrorResponse.class);
 		Map<String, List<FieldError>> fieldErrors = response.getError().getFieldErrors();
-		assertThat(fieldErrors).as("Validation errors for %s", field).isNotEmpty();
+
+		assertThat(fieldErrors).as(TestMessages.PATIENT_FIELD_VALIDATION_ERRORS, field).isNotEmpty();
 
 		List<FieldError> errors = fieldErrors.values().stream().flatMap(List::stream).toList();
 		assertThat(errors)
-				.as("Length validation error for %s at length %s", field, length)
+				.as(PATIENT_FIELD_LENGTH_VALIDATION_ERROR, field, length)
 				.anySatisfy(error -> {
 					assertThat(error.getCode()).isEqualTo(ApiErrorMessage.EXCEEDED_MAX_LENGTH_CODE);
-					assertThat(error.getMessage()).contains("maximum length of " + field.getMaxLength());
+					assertThat(error.getMessage()).contains(
+							ApiErrorMessage.MAXIMUM_LENGTH_MESSAGE_TEMPLATE.formatted(field.getMaxLength()));
 				});
 	}
 
@@ -192,7 +195,7 @@ public class PatientValidationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
-	@DisplayName("B-09 API | Repeat registration must not silently create a duplicate patient")
+	@DisplayName("B-09 API | Repeating registration must not silently create a duplicate patient")
 	void doesNotSilentlyCreateDuplicatePatient() {
 
 		PatientRequest patient = testDataFactory.validPatientRequest();
@@ -212,7 +215,7 @@ public class PatientValidationTest extends BaseApiTest {
 	@Test
 	@Tag("P1")
 	@Tag("negative")
-	@DisplayName("B-10 API | Reject an identifier already assigned to another patient")
+	@DisplayName("B-10 API | Rejecting an identifier already assigned to another patient")
 	void rejectsIdentifierAlreadyAssignedToAnotherPatient() {
 		PatientRequest firstRequest = testDataFactory.validPatientRequest();
 		IdentifierRequest occupiedIdentifier = firstRequest.getIdentifiers().getFirst();
@@ -228,7 +231,7 @@ public class PatientValidationTest extends BaseApiTest {
 				.containsExactly(firstPatientUuid);
 	}
 
-	@DisplayName("B-11 API | Find a patient immediately after registration")
+	@DisplayName("B-11 API | Finding a patient immediately after registration")
 	@Tag("P0")
 	@Tag("positive")
 	@ParameterizedTest(name = "Find patient by {0}")
@@ -251,7 +254,7 @@ public class PatientValidationTest extends BaseApiTest {
 	@Test
 	@Tag("P1")
 	@Tag("positive")
-	@DisplayName("B-12 API | Edit patient details after registration")
+	@DisplayName("B-12 API | Editing patient details after registration")
 	void editsPatientDetailsAfterRegistration() {
 		PatientRequest request = testDataFactory.patientWithEmailAndMiddleName();
 

@@ -23,4 +23,8 @@ public class TestMessages {
 	public static final String CREATED_ENCOUNTER_IS_IN_HISTORY = "Created encounter is present in patient history";
 	public static final String ENCOUNTER_IS_NOT_VOIDED = "Encounter is not voided";
 	public static final String OBSERVATIONS_ARE_NOT_VOIDED = "Observations are not voided";
+	public static final String SEARCH_QUERY_MESSAGE = "Search query for %s";
+	public static final String SAVED_PATIENT_FIELD_VALUE = "Saved value for %s";
+	public static final String PATIENT_FIELD_VALIDATION_ERRORS = "Validation errors for %s";
+	public static final String PATIENT_FIELD_LENGTH_VALIDATION_ERROR = "Length validation error for %s at length %s";
 }
