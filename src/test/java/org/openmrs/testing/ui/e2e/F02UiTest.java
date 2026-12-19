@@ -25,17 +25,19 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
+@Tag("ui")
 class F02UiTest extends BaseUiTest {
+	private static final String APPOINTMENT_LOCATION =
+			Config.getProperty("patient.locationName");
 
 	@Test
+	@Tag("P1")
 	@Tag("positive")
-	@Tag("high")
-	@DisplayName("F-02 UI E2E | Cancel an appointment and keep the patient available for rebooking")
+	@DisplayName("F-02 UI E2E | Cancelling an appointment and keeping the patient available for rebooking")
 	void cancelsAppointmentAndKeepsPatientAvailableForRebooking() {
 		PersonRequest expectedPerson = new TestDataFactory(getRequestSpecification())
 				.validPersonWithPhone();
 
-		// ШАГ 1. Войти и зарегистрировать пациента через UI.
 		HomePage homePage = loginAsAdminAtOutpatientClinic();
 
 		homePage.header()
@@ -43,7 +45,7 @@ class F02UiTest extends BaseUiTest {
 				.fillPatientForm(expectedPerson)
 				.registerPatient();
 
-		// API: найти пациента и зарегистрировать его для очистки.
+
 		PatientSteps patientSteps = new PatientSteps(getRequestSpecification());
 		String patientLookupName = expectedPerson.getNames().getFirst().getGivenName()
 				+ " " + expectedPerson.getNames().getFirst().getFamilyName();
@@ -59,7 +61,6 @@ class F02UiTest extends BaseUiTest {
 		registerPatientForCleanup(patientUuid);
 		assertThat(savedPatient.isVoided()).isFalse();
 
-		// ШАГ 2. Найти зарегистрированного пациента через UI.
 		String patientDisplayName = savedPatient.getPerson().getPreferredName().getDisplay();
 		String openMrsId = savedPatient.getIdentifiers().getFirst().getIdentifier();
 
@@ -72,7 +73,6 @@ class F02UiTest extends BaseUiTest {
 				.openPatient(patientDisplayName, patientUuid)
 				.shouldDisplayOpenMrsId(openMrsId);
 
-		// ШАГ 3. Создать встречу через UI.
 		AppointmentServiceResponse service = new AppointmentServiceSteps(getRequestSpecification())
 				.getFirstExistingService();
 
@@ -84,7 +84,7 @@ class F02UiTest extends BaseUiTest {
 				.openAppointments()
 				.addAppointment()
 				.fillAppointmentDetails(
-						Config.getProperty("patient.locationName"),
+						APPOINTMENT_LOCATION,
 						service.getName(),
 						appointmentStart,
 						AppointmentConstants.DEFAULT_DURATION_MINUTES
@@ -93,7 +93,6 @@ class F02UiTest extends BaseUiTest {
 				.shouldBeOpened()
 				.shouldHaveAppointment();
 
-		// API: получить созданную встречу и зарегистрировать её для очистки.
 		AppointmentSteps appointmentSteps = new AppointmentSteps(getRequestSpecification());
 		AppointmentResponse firstAppointment = appointmentSteps.findByPatientServiceAndStartTime(
 				patientUuid, service.getUuid(), appointmentStart
@@ -103,7 +102,6 @@ class F02UiTest extends BaseUiTest {
 
 		assertThat(firstAppointment.getStatus()).isEqualTo(AppointmentConstants.STATUS_SCHEDULED);
 
-		// ШАГ 4. Отменить встречу через UI.
 		patientChartPage
 				.openAppointments()
 				.editAppointment()
@@ -113,10 +111,8 @@ class F02UiTest extends BaseUiTest {
 				.shouldBeOpened()
 				.shouldHaveNoUpcomingAppointments();
 
-		// ШАГ 5. Проверить статус отменённой встречи на Dashboard за выбранную дату.
 		LocalDate appointmentDate = appointmentStart.toLocalDate();
 
-		//возвращает AppointmentsDashboardPage
 		homePage
 				.open()
 				.shouldBeOpened()
@@ -130,7 +126,6 @@ class F02UiTest extends BaseUiTest {
 				);
 
 
-		// ШАГ 6. Проверить, что пациент доступен для новой записи.
 		homePage
 				.open()
 				.shouldBeOpened()
@@ -142,7 +137,6 @@ class F02UiTest extends BaseUiTest {
 				.addAppointment()
 				.shouldBeOpened();
 
-		// API: подтвердить отмену и доступность карточки пациента.
 		AppointmentResponse cancelledAppointment = appointmentSteps.getAppointment(firstAppointment.getUuid());
 
 		assertThat(cancelledAppointment.getStatus()).isEqualTo(AppointmentConstants.STATUS_CANCELLED);
