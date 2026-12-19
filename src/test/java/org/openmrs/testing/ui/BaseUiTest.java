@@ -3,6 +3,8 @@ package org.openmrs.testing.ui;
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.WebDriverRunner;
+import com.codeborne.selenide.logevents.SelenideLogger;
+import io.qameta.allure.selenide.AllureSelenide;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -79,6 +81,14 @@ public class BaseUiTest implements RequestSpecificationProvider {
             Configuration.browserCapabilities = options;
         }
 
+    }
+
+    @BeforeAll
+    static void setupAllure() {
+        SelenideLogger.addListener("AllureSelenide", new AllureSelenide()
+                .screenshots(true)
+                .savePageSource(false)
+                .includeSelenideSteps(true));
     }
 
     @Override
