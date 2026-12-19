@@ -1,4 +1,4 @@
-package org.openmrs.testing.ui;
+package org.openmrs.testing.ui.e2e;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -14,6 +14,7 @@ import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.config.Config;
+import org.openmrs.testing.ui.BaseUiTest;
 import org.openmrs.testing.ui.pages.AppointmentsPage;
 import org.openmrs.testing.ui.pages.PatientRegistrationPage;
 
@@ -28,6 +29,7 @@ import static com.codeborne.selenide.Selenide.$;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("ui")
 public class F03UiTest extends BaseUiTest {
 
 	private static final String APPOINTMENT_LOCATION =
@@ -47,10 +49,10 @@ public class F03UiTest extends BaseUiTest {
 	private String createdPatientUuid;
 
 	@Test
-	@DisplayName("F-3. Путь «пациент не явился»: регистрация → встреча → " +
-			"Missed → визит не создаётся, пациент доступен для повторной записи")
+	@Tag("P1")
 	@Tag("positive")
-	@Tag("hight")
+	@DisplayName("F-03 UI E2E | Registering a patient, creating an appointment and marking it as Missed: no visit is created and rebooking remains available")
+
 	public void patientDidNotShow() {
 		loginAsAdminAtOutpatientClinic();
 
@@ -63,7 +65,6 @@ public class F03UiTest extends BaseUiTest {
 				request.getPerson().getBirthdate().substring(0, 10)
 		);
 
-		// Регистрация пациента через UI.
 		new PatientRegistrationPage()
 				.open()
 				.shouldBeOpened()
@@ -76,7 +77,6 @@ public class F03UiTest extends BaseUiTest {
 				.click();
 		$(byText("New Patient Created")).shouldBe(visible);
 
-		// API: пациент создан, и он один — имя генерируется уникальным.
 		List<String> patientUuids = patientSteps.findPatientUuids(givenName);
 		assertEquals(
 				1,
@@ -87,7 +87,6 @@ public class F03UiTest extends BaseUiTest {
 		createdPatientUuid = patientUuids.getFirst();
 		registerPatientForCleanup(createdPatientUuid);
 
-		// Проверяем, что UI сохранил на бэкенде те же данные.
 		PatientResponse patient = patientSteps.getPatient(createdPatientUuid);
 
 		assertEquals(
@@ -104,8 +103,6 @@ public class F03UiTest extends BaseUiTest {
 				"Дата рождения в БД не совпадает с введённой в UI"
 		);
 
-		// Название существующей услуги получаем через API,
-		// а не хардкодим в тесте.
 		String serviceName = appointmentServiceSteps
 				.getFirstExistingService()
 				.getName();
@@ -126,7 +123,6 @@ public class F03UiTest extends BaseUiTest {
 				"F-3 auto test"
 		);
 
-		// UUID встречи, созданной через UI, получаем через API.
 		List<AppointmentResponse> createdAppointments =
 				appointmentSteps.findAllByPatient(createdPatientUuid);
 
@@ -136,13 +132,10 @@ public class F03UiTest extends BaseUiTest {
 				"После создания первой встречи у пациента должна быть одна встреча"
 		);
 
-		// Регистрируем встречу до смены статуса: при падении следующего
-		// шага общий cleanup всё равно отменит созданную встречу.
 		registerAppointmentForCleanup(
 				createdAppointments.getFirst().getUuid()
 		);
 
-		// Переводим встречу в Missed через форму редактирования.
 		appointmentsPage
 				.editAppointment()
 				.selectAppointmentStatus(AppointmentConstants.STATUS_MISSED)
@@ -157,15 +150,11 @@ public class F03UiTest extends BaseUiTest {
 				missedAppointments.getFirst().getStatus()
 		);
 
-		// Проверяем всю историю визитов, включая неактивные.
 		assertTrue(
 				visitSteps.getPatientVisits(createdPatientUuid).isEmpty(),
 				"У пациента со статусом Missed не должно быть визитов"
 		);
 
-		// Missed не должен блокировать повторную запись.
-		// Вторую встречу ставим на следующие сутки, чтобы исключить
-		// пересечение с первой по времени.
 		createAppointment(
 				appointmentsPage,
 				appointmentStart.plusDays(1),
@@ -176,8 +165,6 @@ public class F03UiTest extends BaseUiTest {
 		List<AppointmentResponse> appointmentsAfterRebooking =
 				appointmentSteps.findAllByPatient(createdPatientUuid);
 
-		// Регистрируем обе встречи. Повторная регистрация первой
-		// безопасна благодаря дедупликации в TestEntityManager.
 		appointmentsAfterRebooking.stream()
 				.map(AppointmentResponse::getUuid)
 				.forEach(this::registerAppointmentForCleanup);
