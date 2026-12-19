@@ -1,0 +1,30 @@
+name: Run tests
+
+# Триггер
+on: [ push, workflow_dispatch ]
+
+jobs: # Этапы работы пайплайна
+
+  # Проверка кода до тестов: при ошибке прогон падает, стенд не поднимается
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository # Копируем файлы репо внутрь CI агента
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: '21'
+          cache: maven
+
+      # Сборка: компилируется код фреймворка и тестов
+      - name: Compile
+        run: mvn -B test-compile
+
+      # Статический анализ: правила в checkstyle.xml. Выполняется и после ошибки сборки — видны обе проблемы
+      - name: Checkstyle
+        if: ${{ !cancelled() }}
+        run: mvn -B checkstyle:check
