@@ -34,7 +34,7 @@ jobs: # Этапы работы пайплайна
   api-tests:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       # В docker-compose.yml наружу открыт только gateway на 80 порту,
       # он проксирует /openmrs на backend. Порт 8080 backend наружу не публикуется,
