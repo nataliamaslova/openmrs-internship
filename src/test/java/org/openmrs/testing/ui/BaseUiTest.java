@@ -42,46 +42,29 @@ public class BaseUiTest implements RequestSpecificationProvider {
                 ? Config.getProperty("ui.host")
                 : Config.getProperty("host");
 
-        Configuration.baseUrl = uiHost + "/spa";
-        Configuration.browser = Config.getProperty("browser");
-        Configuration.browserSize = Config.getProperty("browserSize");
+		Configuration.baseUrl = uiHost + "/spa";
+		Configuration.browser = Config.getProperty("browser");
+		Configuration.browserSize = Config.getProperty("browserSize");
+		Configuration.timeout = Long.parseLong(Config.getProperty("ui.timeout"));
 
-        if (useSelenoid) {
-            Configuration.remote = Config.getProperty("selenoid.url");
-            Configuration.browserVersion = Config.getProperty("browserVersion");
+		if (useSelenoid) {
+			Configuration.remote = Config.getProperty("selenoid.url");
+			Configuration.browserVersion = Config.getProperty("browserVersion");
 
-            String browserTimeZone = ZoneId.systemDefault().getId();
+			String browserTimeZone = ZoneId.systemDefault().getId();
 
-            ChromeOptions options = new ChromeOptions();
-            options.setCapability("selenoid:options", Map.of(
-                    "enableVNC", true,
-                    "enableVideo", true,
-                    "enableLog", true,
-                    "env", List.of("TZ=" + browserTimeZone)
-            ));
+			ChromeOptions options = new ChromeOptions();
+			options.setCapability("selenoid:options", Map.of(
+					"enableVNC", true,
+					"enableVideo", true,
+					"enableLog", true,
+					"env", List.of("TZ=" + browserTimeZone)
+			));
 
-            Configuration.browserCapabilities = options;
-        }
-        Configuration.timeout = Long.parseLong(Config.getProperty("ui.timeout"));
+			Configuration.browserCapabilities = options;
+		}
 
-        if (useSelenoid) {
-            Configuration.remote = Config.getProperty("selenoid.url");
-            Configuration.browserVersion = Config.getProperty("browserVersion");
-
-            String browserTimeZone = ZoneId.systemDefault().getId();
-
-            ChromeOptions options = new ChromeOptions();
-            options.setCapability("selenoid:options", Map.of(
-                    "enableVNC", true,
-                    "enableVideo", true,
-                    "enableLog", true,
-                    "env", List.of("TZ=" + browserTimeZone)
-            ));
-
-            Configuration.browserCapabilities = options;
-        }
-
-    }
+	}
 
     @BeforeAll
     static void setupAllure() {
@@ -96,78 +79,79 @@ public class BaseUiTest implements RequestSpecificationProvider {
         return RequestsSpecs.authAdminSpec();
     }
 
-    protected HomePage loginAsAdminAtOutpatientClinic() {
-        return new LoginPage()
-                .open()
-                .login(
-                        Config.getProperty("admin.username"),
-                        Config.getProperty("admin.password")
-                )
-                .selectOutpatientClinic();
-    }
 
-    @AfterEach
-    protected void closeBrowserAfterEach() {
-        try {
-            if (entityManager != null) {
-                entityManager.cleanup();
-            }
-        } finally {
-            Selenide.closeWebDriver();
-        }
-    }
+	protected HomePage loginAsAdminAtOutpatientClinic() {
+		return new LoginPage()
+				.open()
+				.login(
+						Config.getProperty("admin.username"),
+						Config.getProperty("admin.password")
+				)
+				.selectOutpatientClinic();
+	}
 
-    protected void registerPatientForCleanup(String patientUuid) {
-        if (entityManager == null) {
-            entityManager = new TestEntityManager(getRequestSpecification());
-        }
+	@AfterEach
+	protected void closeBrowserAfterEach() {
+		try {
+			if (entityManager != null) {
+				entityManager.cleanup();
+			}
+		} finally {
+			Selenide.closeWebDriver();
+		}
+	}
 
-        entityManager.registerPatientForCleanup(patientUuid);
-    }
+	protected void registerPatientForCleanup(String patientUuid) {
+		if (entityManager == null) {
+			entityManager = new TestEntityManager(getRequestSpecification());
+		}
 
-    protected void registerAppointmentForCleanup(String appointmentUuid) {
-        if (entityManager == null) {
-            entityManager = new TestEntityManager(getRequestSpecification());
-        }
+		entityManager.registerPatientForCleanup(patientUuid);
+	}
 
-        entityManager.registerAppointmentForCleanup(appointmentUuid);
-    }
+	protected void registerAppointmentForCleanup(String appointmentUuid) {
+		if (entityManager == null) {
+			entityManager = new TestEntityManager(getRequestSpecification());
+		}
 
-    protected void registerVisitForClosure(String visitUuid) {
-        if (entityManager == null) {
-            entityManager = new TestEntityManager(getRequestSpecification());
-        }
+		entityManager.registerAppointmentForCleanup(appointmentUuid);
+	}
 
-        entityManager.registerVisitForClosure(visitUuid);
-    }
+	protected void registerVisitForClosure(String visitUuid) {
+		if (entityManager == null) {
+			entityManager = new TestEntityManager(getRequestSpecification());
+		}
 
-    protected void registerEncounterForCleanup(String encounterUuid) {
-        if (entityManager == null) {
-            entityManager = new TestEntityManager(getRequestSpecification());
-        }
+		entityManager.registerVisitForClosure(visitUuid);
+	}
 
-        entityManager.registerEncounterForCleanup(encounterUuid);
-    }
+	protected void registerEncounterForCleanup(String encounterUuid) {
+		if (entityManager == null) {
+			entityManager = new TestEntityManager(getRequestSpecification());
+		}
 
-    protected void registerDiagnosisForCleanup(String diagnosisUuid) {
-        if (entityManager == null) {
-            entityManager = new TestEntityManager(getRequestSpecification());
-        }
+		entityManager.registerEncounterForCleanup(encounterUuid);
+	}
 
-        entityManager.registerDiagnosisForCleanup(diagnosisUuid);
-    }
+	protected void registerDiagnosisForCleanup(String diagnosisUuid) {
+		if (entityManager == null) {
+			entityManager = new TestEntityManager(getRequestSpecification());
+		}
 
-    protected String browserSessionId() {
-        Cookie sessionCookie = WebDriverRunner.getWebDriver()
-                .manage()
-                .getCookieNamed(AuthorizationConstants.SESSION_COOKIE);
+		entityManager.registerDiagnosisForCleanup(diagnosisUuid);
+	}
 
-        if (sessionCookie == null || sessionCookie.getValue().isBlank()) {
-            throw new IllegalStateException(
-                    "Browser session cookie was not created after UI login"
-            );
-        }
+	protected String browserSessionId() {
+		Cookie sessionCookie = WebDriverRunner.getWebDriver()
+				.manage()
+				.getCookieNamed(AuthorizationConstants.SESSION_COOKIE);
 
-        return sessionCookie.getValue();
-    }
+		if (sessionCookie == null || sessionCookie.getValue().isBlank()) {
+			throw new IllegalStateException(
+					"Browser session cookie was not created after UI login"
+			);
+		}
+
+		return sessionCookie.getValue();
+	}
 }
