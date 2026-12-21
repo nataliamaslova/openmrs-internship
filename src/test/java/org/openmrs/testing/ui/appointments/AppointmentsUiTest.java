@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.TestEntityManager;
 import org.openmrs.testing.api.constants.AppointmentConstants;
+import org.openmrs.testing.api.constants.TestMessages;
 import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
@@ -14,11 +15,14 @@ import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.common.annotations.PatientSession;
+import org.openmrs.testing.common.annotations.StatusFilterSession;
+import org.openmrs.testing.common.extensions.StatusFilterSessionExtension;
 import org.openmrs.testing.config.Config;
 import org.openmrs.testing.storage.SessionStorage;
 import org.openmrs.testing.ui.BaseUiTest;
 import org.openmrs.testing.ui.pages.HomePage;
 import org.openmrs.testing.ui.pages.PatientChartPage;
+import org.openmrs.testing.ui.pages.components.AppointmentForm;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -161,25 +165,15 @@ class AppointmentsUiTest extends BaseUiTest {
                 .isEqualTo(AppointmentConstants.STATUS_CANCELLED);
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
-	@PatientSession(6)
-	@DisplayName("C-10.1 UI | Filtering appointments by status")
-    void filtersDailyAppointmentsByStatus() {
-        List<PatientResponse> patients = SessionStorage.getPatients();
+	    @Test
+    @Tag("P0")
+    @Tag("positive")
+    @PatientSession(6)
+    @StatusFilterSession
+    @DisplayName("C-10.1 UI | Filtering appointments by status")
+    void filtersDailyAppointmentsByStatus(List<AppointmentResponse> appointments) {
+        List<String> statuses = StatusFilterSessionExtension.STATUSES;
 
-        List<String> statuses = List.of(
-                AppointmentConstants.STATUS_SCHEDULED,
-                AppointmentConstants.STATUS_REQUESTED,
-                AppointmentConstants.STATUS_CHECKED_IN,
-                AppointmentConstants.STATUS_COMPLETED,
-                AppointmentConstants.STATUS_CANCELLED,
-                AppointmentConstants.STATUS_MISSED
-        );
-        TestEntityManager setup = new TestEntityManager(getRequestSpecification());
-
-        List<AppointmentResponse> appointments = setup.createAppointmentsWithStatuses(patients, statuses, "C-10.1 status filter");
         LocalDate appointmentDate = Instant.ofEpochMilli(appointments.getFirst().getStartDateTime())
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate();
@@ -195,15 +189,6 @@ class AppointmentsUiTest extends BaseUiTest {
                 .shouldHaveAppointments()
                 .openStatusFilter()
                 .shouldFilterAppointmentsByStatuses(appointments, statuses);
-
-		AppointmentSteps appointmentSteps = new AppointmentSteps(getRequestSpecification());
-
-        List<String> savedStatuses = appointments.stream()
-                .map(appointment -> appointmentSteps.getAppointment(appointment.getUuid()))
-                .map(AppointmentResponse::getStatus)
-                .toList();
-
-        assertThat(savedStatuses).containsExactlyElementsOf(statuses);
     }
 
 	@Disabled("Known bug: ascending Appointment time sorting places 17:46 before 09:00")
@@ -284,5 +269,48 @@ class AppointmentsUiTest extends BaseUiTest {
                 .shouldHaveAppointmentsInOrder(ascendingPatientIdentifiers)
                 .sortByPatientName()
                 .shouldHaveAppointmentsInOrder(descendingPatientIdentifiers);
+    }
+  
+    @Test
+    @Tag("P0")
+    @Tag("positive")
+    @PatientSession
+    @DisplayName("C-12 UI | Preserve entered form data after a double booking attempt")
+    void preservesEnteredFormDataAfterDoubleBookingAttempt() {
+        PatientResponse patient = SessionStorage.getPatient();
+        TestEntityManager setup = new TestEntityManager(getRequestSpecification());
+
+        AppointmentResponse firstAppointment = setup.createAppointment();
+        SessionStorage.add(firstAppointment);
+
+        String serviceName = new AppointmentServiceSteps(getRequestSpecification())
+                .getFirstExistingService()
+                .getName();
+        String locationName = Config.getProperty("patient.locationName");
+
+        LocalDateTime start = LocalDateTime.ofInstant(
+                Instant.ofEpochMilli(firstAppointment.getStartDateTime()),
+                ZoneId.systemDefault()
+        );
+
+        loginAsAdminAtOutpatientClinic();
+
+        new PatientChartPage(patient.getUuid())
+                .open()
+                .openAppointments()
+                .addAppointment()
+                .selectLocation(locationName)
+                .selectService(serviceName)
+                .setDateTime(start)
+                .setDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)
+                .enterNotes(TestMessages.APPOINTMENT_FORM_PRESERVATION_NOTE)
+                .clickSave()
+                .shouldShowPatientDoubleBookingMessage()
+                .shouldBeOpened()
+                .shouldHaveLocation(locationName)
+                .shouldHaveService(serviceName)
+                .shouldHaveDateTime(start)
+                .shouldHaveDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)
+                .shouldHaveNotes(TestMessages.APPOINTMENT_FORM_PRESERVATION_NOTE);
     }
 }

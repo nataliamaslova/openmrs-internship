@@ -7,7 +7,9 @@ import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.ui.locators.pages.AppointmentsDashboardPageLocators;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -15,9 +17,11 @@ import java.util.stream.Collectors;
 
 import static com.codeborne.selenide.CollectionCondition.*;
 import static com.codeborne.selenide.Condition.*;
+import static org.openmrs.testing.ui.locators.pages.AppointmentsDashboardPageLocators.ARIA_LABEL_ATTRIBUTE;
 
 public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPage> {
 	private final AppointmentsDashboardPageLocators locators = new AppointmentsDashboardPageLocators();
+	private static final DateTimeFormatter CALENDAR_MONTH_FORMAT = DateTimeFormatter.ofPattern("MMMM uuuu", Locale.ENGLISH);
 
 	@Override
 	public String url() {
@@ -30,10 +34,39 @@ public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPag
 	}
 
 	public AppointmentsDashboardPage selectAppointmentDate(LocalDate appointmentDate) {
-		String label = appointmentDate.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH));
-
 		locators.getDatePickerButton().shouldBe(visible).click();
-		locators.getCalendarDays().findBy(attribute("aria-label", label)).shouldBe(visible).click();
+
+		String displayedMonth = locators.getCalendarGrid()
+				.shouldBe(visible)
+				.getAttribute(ARIA_LABEL_ATTRIBUTE);
+
+		YearMonth currentMonth = YearMonth.parse(displayedMonth, CALENDAR_MONTH_FORMAT);
+		YearMonth targetMonth = YearMonth.from(appointmentDate);
+
+		long monthDifference = ChronoUnit.MONTHS.between(currentMonth, targetMonth);
+
+		SelenideElement navigationButton = monthDifference >= 0
+				? locators.getNextMonthButton()
+				: locators.getPreviousMonthButton();
+
+		int direction = monthDifference >= 0 ? 1 : -1;
+
+		for (long i = 0; i < Math.abs(monthDifference); i++) {
+			navigationButton.shouldBe(visible, enabled).click();
+
+			currentMonth = currentMonth.plusMonths(direction);
+
+			locators.getCalendarGrid().shouldHave(
+					attribute(ARIA_LABEL_ATTRIBUTE, currentMonth.format(CALENDAR_MONTH_FORMAT))
+			);
+		}
+
+		locators.getCalendarDays()
+				.findBy(exactText(String.valueOf(appointmentDate.getDayOfMonth())))
+				.shouldBe(visible, enabled)
+				.click();
+
+		locators.getCalendarGrid().should(disappear);
 		return this;
 	}
 
