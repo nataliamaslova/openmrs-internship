@@ -45,3 +45,7 @@ config.local.properties
 
 selenoid/logs/
 selenoid/video/
+target/allure-results/
+target/allure-results/
+target/allure-reports/
+.allure/

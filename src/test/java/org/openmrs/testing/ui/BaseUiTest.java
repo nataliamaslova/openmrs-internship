@@ -3,6 +3,8 @@ package org.openmrs.testing.ui;
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.WebDriverRunner;
+import com.codeborne.selenide.logevents.SelenideLogger;
+import io.qameta.allure.selenide.AllureSelenide;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -28,17 +30,17 @@ import org.openqa.selenium.Cookie;
 @ExtendWith(TimingExtension.class)
 public class BaseUiTest implements RequestSpecificationProvider {
 
-	private TestEntityManager entityManager;
+    private TestEntityManager entityManager;
 
-	@BeforeAll
-	static void setupUi() {
-		boolean useSelenoid = Boolean.parseBoolean(
-				Config.getProperty("selenoid.enabled")
-		);
+    @BeforeAll
+    static void setupUi() {
+        boolean useSelenoid = Boolean.parseBoolean(
+                Config.getProperty("selenoid.enabled")
+        );
 
-		String uiHost = useSelenoid
-				? Config.getProperty("ui.host")
-				: Config.getProperty("host");
+        String uiHost = useSelenoid
+                ? Config.getProperty("ui.host")
+                : Config.getProperty("host");
 
 		Configuration.baseUrl = uiHost + "/spa";
 		Configuration.browser = Config.getProperty("browser");
@@ -64,10 +66,19 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
 	}
 
-	@Override
-	public RequestSpecification getRequestSpecification() {
-		return RequestsSpecs.authAdminSpec();
-	}
+    @BeforeAll
+    static void setupAllure() {
+        SelenideLogger.addListener("AllureSelenide", new AllureSelenide()
+                .screenshots(true)
+                .savePageSource(false)
+                .includeSelenideSteps(true));
+    }
+
+    @Override
+    public RequestSpecification getRequestSpecification() {
+        return RequestsSpecs.authAdminSpec();
+    }
+
 
 	protected HomePage loginAsAdminAtOutpatientClinic() {
 		return new LoginPage()
