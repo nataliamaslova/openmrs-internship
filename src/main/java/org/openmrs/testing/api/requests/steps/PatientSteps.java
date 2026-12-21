@@ -24,7 +24,6 @@ import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.PersonAttributeTypeRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
-import org.openmrs.testing.api.constants.TestErrorMessages;
 import org.openmrs.testing.config.Config;
 
 import java.util.List;
