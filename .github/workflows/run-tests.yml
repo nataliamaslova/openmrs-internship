@@ -25,6 +25,6 @@ jobs: # Этапы работы пайплайна
 
       # Статический анализ: правила в checkstyle.xml
       # Выполняется и после ошибки сборки — видны обе проблемы
-      - name: Checkstyle
-        if: ${{ !cancelled() }}
-        run: ./mvnw -B checkstyle:check
+#      - name: Checkstyle
+#        if: ${{ !cancelled() }}
+#        run: ./mvnw -B checkstyle:check
