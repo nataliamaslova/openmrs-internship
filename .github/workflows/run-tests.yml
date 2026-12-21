@@ -39,7 +39,7 @@ jobs: # Этапы работы пайплайна
       # В docker-compose.yml наружу открыт только gateway на 80 порту,
       # он проксирует /openmrs на backend. Порт 8080 backend наружу не публикуется,
       # поэтому host из config.properties (localhost:8080) в CI переопределяется.
-      OPENMRS_HOST: http://localhost/openmrs
+      OPENMRS_HOST: http://localhost:80/openmrs
     steps:
       - uses: actions/checkout@v6
 
