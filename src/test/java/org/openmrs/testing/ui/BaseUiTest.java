@@ -34,9 +34,9 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
     @BeforeAll
     static void setupUi() {
-        boolean useSelenoid = Boolean.parseBoolean(
-                Config.getProperty("selenoid.enabled")
-        );
+        boolean useSelenoid = Boolean.parseBoolean(Config.getProperty("selenoid.enabled"));
+        boolean enableVideo = Boolean.parseBoolean(Config.getProperty("selenoid.enableVideo"));
+        boolean enableVnc = Boolean.parseBoolean(Config.getProperty("selenoid.enableVNC"));
 
         String uiHost = useSelenoid
                 ? Config.getProperty("ui.host")
@@ -55,8 +55,8 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
 			ChromeOptions options = new ChromeOptions();
 			options.setCapability("selenoid:options", Map.of(
-					"enableVNC", true,
-					"enableVideo", true,
+					"enableVNC", enableVnc,
+					"enableVideo", enableVideo,
 					"enableLog", true,
 					"env", List.of("TZ=" + browserTimeZone)
 			));

@@ -76,7 +76,7 @@ services:
       - "4444:4444"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./config/:/etc/selenoid/:ro
+      - ./selenoid/:/etc/selenoid/:ro
     command: ["-container-network", "openmrs_default"]
 
   # Веб-интерфейс Selenoid: http://localhost:6567 — список сессий, VNC и логи браузеров
