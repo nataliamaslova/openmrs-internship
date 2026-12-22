@@ -12,6 +12,7 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import io.restassured.response.Response;
+import org.openmrs.testing.common.helpers.StepLogger;
 
 import java.time.*;
 import java.time.format.DateTimeFormatter;
@@ -74,11 +75,13 @@ public class AppointmentSteps {
     // Проверка отсутствия конфликтов: POST /appointments/conflicts
     // Ожидаемый статус: 204 No Content
     public void checkNoConflicts(CreateAppointmentRequest request) {
-        new ActionRequester(
-                requestSpecification,
-                AppointmentEndpoint.CHECK_CONFLICTS,
-                ResponseSpecs.noContent()
-        ).execute(Map.of(), request);
+        StepLogger.log("Verify that the appointment has no conflicts", () -> {
+            new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CHECK_CONFLICTS,
+                    ResponseSpecs.noContent()
+            ).execute(Map.of(), request);
+        });
     }
 
     // Создание записи: POST /appointment
@@ -86,27 +89,31 @@ public class AppointmentSteps {
     public AppointmentResponse createAppointment(
             CreateAppointmentRequest request
     ) {
-        return new CrudRequester(
-                requestSpecification,
-                AppointmentEndpoint.CREATE_OR_UPDATE,
-                ResponseSpecs.ok()
-        )
-                .create(request)
-                .extract()
-                .as(AppointmentResponse.class);
+        return StepLogger.log("Create an appointment", () -> {
+            return new CrudRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CREATE_OR_UPDATE,
+                    ResponseSpecs.ok()
+            )
+                    .create(request)
+                    .extract()
+                    .as(AppointmentResponse.class);
+        });
     }
 
     // Получение записи по UUID: GET /appointments/{uuid}
     // Ожидаемый статус: 200 OK
     public AppointmentResponse getAppointment(String appointmentUuid) {
-        return new CrudRequester(
-                requestSpecification,
-                AppointmentEndpoint.GET_BY_UUID,
-                ResponseSpecs.ok()
-        )
-                .get(appointmentUuid)
-                .extract()
-                .as(AppointmentResponse.class);
+        return StepLogger.log("Get appointment: " + appointmentUuid, () -> {
+            return new CrudRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.GET_BY_UUID,
+                    ResponseSpecs.ok()
+            )
+                    .get(appointmentUuid)
+                    .extract()
+                    .as(AppointmentResponse.class);
+        });
     }
 
     // Очистка созданной встречи
@@ -115,43 +122,48 @@ public class AppointmentSteps {
     }
 
     public AppointmentResponse changeAppointmentStatus(String appointmentUuid, String targetStatus) {
-        AppointmentStatusChangeRequest request = AppointmentStatusChangeRequest.builder()
-                .toStatus(targetStatus)
-                .onDate(OffsetDateTime.now(ZoneOffset.UTC).format(STATUS_DATE_FORMATTER))
-                .timeZone("UTC")
-                .build();
+        return StepLogger.log("Change appointment " + appointmentUuid + " status to: " + targetStatus, () -> {
+            AppointmentStatusChangeRequest request = AppointmentStatusChangeRequest.builder()
+                    .toStatus(targetStatus)
+                    .onDate(OffsetDateTime.now(ZoneOffset.UTC).format(STATUS_DATE_FORMATTER))
+                    .timeZone("UTC")
+                    .build();
 
-        return new ActionRequester(
-                requestSpecification,
-                AppointmentEndpoint.CHANGE_STATUS,
-                ResponseSpecs.ok()
-        )
-                .execute(appointmentUuid, request)
-                .extract()
-                .as(AppointmentResponse.class);
+            return new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CHANGE_STATUS,
+                    ResponseSpecs.ok()
+            )
+                    .execute(appointmentUuid, request)
+                    .extract()
+                    .as(AppointmentResponse.class);
+        });
     }
 
     public void undoLastStatusChange(String appointmentUuid) {
-        new ActionRequester(
-                requestSpecification,
-                AppointmentEndpoint.UNDO_STATUS_CHANGE,
-                ResponseSpecs.ok()
-        ).execute(appointmentUuid, null);
+        StepLogger.log("Undo the last status change for appointment: " + appointmentUuid, () -> {
+            new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.UNDO_STATUS_CHANGE,
+                    ResponseSpecs.ok()
+            ).execute(appointmentUuid, null);
+        });
     }
-
     // Поиск созданной встречи
     public List<AppointmentResponse> searchAppointments(
             AppointmentSearchRequest searchRequest
     ) {
-        return new SearchRequester(
-                requestSpecification,
-                AppointmentEndpoint.SEARCH,
-                ResponseSpecs.ok()
-        )
-                .search(searchRequest)
-                .extract()
-                .jsonPath()
-                .getList("", AppointmentResponse.class);
+        return StepLogger.log("Search appointments", () -> {
+            return new SearchRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.SEARCH,
+                    ResponseSpecs.ok()
+            )
+                    .search(searchRequest)
+                    .extract()
+                    .jsonPath()
+                    .getList("", AppointmentResponse.class);
+        });
     }
 
     public AppointmentResponse findByPatientServiceAndStartTime(
@@ -205,14 +217,16 @@ public class AppointmentSteps {
 
     // Получение информации о конфликтах при создании встречи
     public Response getAppointmentConflicts(CreateAppointmentRequest request) {
-        return new ActionRequester(
-                requestSpecification,
-                AppointmentEndpoint.CHECK_CONFLICTS,
-                ResponseSpecs.ok()
-        )
-                .execute(Map.of(), request)
-                .extract()
-                .response();
+        return StepLogger.log("Get appointment conflicts", () -> {
+            return new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CHECK_CONFLICTS,
+                    ResponseSpecs.ok()
+            )
+                    .execute(Map.of(), request)
+                    .extract()
+                    .response();
+        });
     }
 
     /**
@@ -221,19 +235,22 @@ public class AppointmentSteps {
     public List<RecurringAppointmentResponse> createRecurringAppointments(
             CreateRecurringAppointmentsRequest request) {
 
-        return new ActionRequester(
-                requestSpecification,
-                AppointmentEndpoint.CREATE_RECURRING,
-                ResponseSpecs.ok()
-        )
-                .execute(Map.of(), request)
-                .extract()
-                .jsonPath()
-                .getList("", RecurringAppointmentResponse.class);
+        return StepLogger.log("Create recurring appointments", () -> {
+            return new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CREATE_RECURRING,
+                    ResponseSpecs.ok()
+            )
+                    .execute(Map.of(), request)
+                    .extract()
+                    .jsonPath()
+                    .getList("", RecurringAppointmentResponse.class);
+        });
     }
 
     // Cмена статус созданной встречи на MISSED
     public AppointmentResponse changeStatusOnMissed(String appointmentUUID, String date){
+        return StepLogger.log("Change appointment " + appointmentUUID + " status to Missed on: " + date, () -> {
             AppointmentStatusChangeRequest request =
                     AppointmentStatusChangeRequest.builder()
                             .toStatus(STATUS_MISSED)
@@ -249,44 +266,49 @@ public class AppointmentSteps {
                     .execute(appointmentUUID, request)
                     .extract()
                     .as(AppointmentResponse.class);
-        }
+        });
+    }
 
     // Cмена статус созданной встречи на SCHEDULED
     public AppointmentResponse changeStatusOnScheduled(String appointmentUUID, String date){
-        AppointmentStatusChangeRequest request =
-                AppointmentStatusChangeRequest.builder()
-                        .toStatus(STATUS_SCHEDULED)
-                        .onDate(date)
-                        .timeZone("UTC")
-                        .build();
+        return StepLogger.log("Change appointment " + appointmentUUID + " status to Scheduled on: " + date, () -> {
+            AppointmentStatusChangeRequest request =
+                    AppointmentStatusChangeRequest.builder()
+                            .toStatus(STATUS_SCHEDULED)
+                            .onDate(date)
+                            .timeZone("UTC")
+                            .build();
 
-        return new ActionRequester(
-                requestSpecification,
-                AppointmentEndpoint.CHANGE_STATUS,
-                ResponseSpecs.ok()
-        )
-                .execute(appointmentUUID, request)
-                .extract()
-                .as(AppointmentResponse.class);
+            return new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CHANGE_STATUS,
+                    ResponseSpecs.ok()
+            )
+                    .execute(appointmentUUID, request)
+                    .extract()
+                    .as(AppointmentResponse.class);
+        });
     }
 
     // Cмена статус созданной встречи на CheckIn
     public AppointmentResponse changeStatusOnCheckIn (String appointmentUUID, String date){
-        AppointmentStatusChangeRequest request =
-                AppointmentStatusChangeRequest.builder()
-                        .toStatus(STATUS_CHECKED_IN)
-                        .onDate(date)
-                        .timeZone("UTC")
-                        .build();
+        return StepLogger.log("Change appointment " + appointmentUUID + " status to Checked in on: " + date, () -> {
+            AppointmentStatusChangeRequest request =
+                    AppointmentStatusChangeRequest.builder()
+                            .toStatus(STATUS_CHECKED_IN)
+                            .onDate(date)
+                            .timeZone("UTC")
+                            .build();
 
-        return new ActionRequester(
-                requestSpecification,
-                AppointmentEndpoint.CHANGE_STATUS,
-                ResponseSpecs.ok()
-        )
-                .execute(appointmentUUID, request)
-                .extract()
-                .as(AppointmentResponse.class);
+            return new ActionRequester(
+                    requestSpecification,
+                    AppointmentEndpoint.CHANGE_STATUS,
+                    ResponseSpecs.ok()
+            )
+                    .execute(appointmentUUID, request)
+                    .extract()
+                    .as(AppointmentResponse.class);
+        });
     }
 
     public List<AppointmentResponse> findAllByPatient(String patientUuid) {

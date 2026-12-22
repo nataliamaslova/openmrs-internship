@@ -24,6 +24,7 @@ import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.PersonAttributeTypeRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.config.Config;
 
 import java.util.List;
@@ -81,20 +82,23 @@ public class PatientSteps {
     }
 
     public PatientResponse createPatient(PatientRequest patient) {
-        return new CrudRequester(requestSpecification, PatientEndpoint.CREATE, ResponseSpecs.created())
-                .create(patient).extract().as(PatientResponse.class);
+        return StepLogger.log("Create a patient", () -> {
+            return new CrudRequester(requestSpecification, PatientEndpoint.CREATE, ResponseSpecs.created())
+                    .create(patient).extract().as(PatientResponse.class);
+        });
     }
-
     // Used by patient validation tests that expect an error response
     public ValidatableResponse createPatient(
             PatientRequest patient,
             ResponseSpecification expectedResponse
     ) {
-        return new CrudRequester(
-                requestSpecification,
-                PatientEndpoint.CREATE,
-                expectedResponse
-        ).create(patient);
+        return StepLogger.log("Attempt to create a patient", () -> {
+            return new CrudRequester(
+                    requestSpecification,
+                    PatientEndpoint.CREATE,
+                    expectedResponse
+            ).create(patient);
+        });
     }
 
     public ApiErrorResponse createPatientExpectingBadRequest(PatientRequest patient) {
@@ -104,33 +108,43 @@ public class PatientSteps {
     }
 
     public PatientResponse getPatient(String patientUuid) {
-        return new CrudRequester(requestSpecification, PatientEndpoint.GET_BY_UUID, ResponseSpecs.ok())
-                .get(patientUuid, Map.of("v", "full")).extract().as(PatientResponse.class);
+        return StepLogger.log("Get patient: " + patientUuid, () -> {
+            return new CrudRequester(requestSpecification, PatientEndpoint.GET_BY_UUID, ResponseSpecs.ok())
+                    .get(patientUuid, Map.of("v", "full")).extract().as(PatientResponse.class);
+        });
     }
 
     public PatientResponse updatePatient(String patientUuid, PersonUpdateRequest update) {
-        PatientResponse patient = getPatient(patientUuid);
-        if (patient.getPerson() == null || !hasText(patient.getPerson().getUuid())) {
-            throw new IllegalStateException("Patient response does not contain a person UUID");
-        }
-        new CrudRequester(requestSpecification, PersonEndpoint.UPDATE, ResponseSpecs.ok())
-                .update(patient.getPerson().getUuid(), update);
-        return getPatient(patientUuid);
+        return StepLogger.log("Update patient: " + patientUuid, () -> {
+            PatientResponse patient = getPatient(patientUuid);
+            if (patient.getPerson() == null || !hasText(patient.getPerson().getUuid())) {
+                throw new IllegalStateException("Patient response does not contain a person UUID");
+            }
+            new CrudRequester(requestSpecification, PersonEndpoint.UPDATE, ResponseSpecs.ok())
+                    .update(patient.getPerson().getUuid(), update);
+            return getPatient(patientUuid);
+        });
     }
 
     public void updatePatientName(String personUuid, String nameUuid, NameRequest update) {
-        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_NAME, ResponseSpecs.ok())
-                .execute(Map.of("uuid", personUuid, "nameUuid", nameUuid), update);
+        StepLogger.log("Update patient name: " + nameUuid, () -> {
+            new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_NAME, ResponseSpecs.ok())
+                    .execute(Map.of("uuid", personUuid, "nameUuid", nameUuid), update);
+        });
     }
 
     public void updatePatientAddress(String personUuid, String addressUuid, Address update) {
-        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ADDRESS, ResponseSpecs.ok())
-                .execute(Map.of("uuid", personUuid, "addressUuid", addressUuid), update);
+        StepLogger.log("Update patient address: " + addressUuid, () -> {
+            new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ADDRESS, ResponseSpecs.ok())
+                    .execute(Map.of("uuid", personUuid, "addressUuid", addressUuid), update);
+        });
     }
 
     public void updatePatientAttribute(String personUuid, String attributeUuid, PersonAttributeRequest update) {
-        new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ATTRIBUTE, ResponseSpecs.ok())
-                .execute(Map.of("uuid", personUuid, "attributeUuid", attributeUuid), update);
+        StepLogger.log("Update patient attribute: " + attributeUuid, () -> {
+            new ActionRequester(requestSpecification, PersonEndpoint.UPDATE_ATTRIBUTE, ResponseSpecs.ok())
+                    .execute(Map.of("uuid", personUuid, "attributeUuid", attributeUuid), update);
+        });
     }
 
     /**
@@ -165,17 +179,21 @@ public class PatientSteps {
      * Archives a synthetic patient; it does not permanently purge the record.
      */
     public void deletePatient(String patientUuid, String reason) {
-        new CrudRequester(requestSpecification, PatientEndpoint.DELETE, ResponseSpecs.noContent())
-                .delete(patientUuid, Map.of("reason", reason));
+        StepLogger.log("Archive patient " + patientUuid + ": " + reason, () -> {
+            new CrudRequester(requestSpecification, PatientEndpoint.DELETE, ResponseSpecs.noContent())
+                    .delete(patientUuid, Map.of("reason", reason));
+        });
     }
 
     public List<String> findPatientUuids(String query) {
-        ResultsResponse<PatientResponse> response = new SearchRequester(
-                requestSpecification, PatientEndpoint.SEARCH, ResponseSpecs.ok())
-                .search(Map.of("q", query))
-                .extract().as(new TypeRef<ResultsResponse<PatientResponse>>() {
-                });
-        return results(response, "patient search").stream().map(PatientResponse::getUuid).toList();
+        return StepLogger.log("Search for patients: " + query, () -> {
+            ResultsResponse<PatientResponse> response = new SearchRequester(
+                    requestSpecification, PatientEndpoint.SEARCH, ResponseSpecs.ok())
+                    .search(Map.of("q", query))
+                    .extract().as(new TypeRef<ResultsResponse<PatientResponse>>() {
+                    });
+            return results(response, "patient search").stream().map(PatientResponse::getUuid).toList();
+        });
     }
 
     /**
