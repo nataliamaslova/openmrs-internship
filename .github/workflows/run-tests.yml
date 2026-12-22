@@ -78,16 +78,14 @@ jobs: # Этапы работы пайплайна
       - name: Pull browser images
         run: |
           selenoid/pull-browsers.sh
-          BROWSER=chrome scripts/pull-browsers.sh    
+          BROWSER=chrome selenoid/pull-browsers.sh    
 
-      # Только API-тесты: UI-тестам нужен Selenoid, в CI он пока не поднимается.
-      # Config.getProperty() сначала читает System properties, поэтому -Dhost переопределяет config.properties.
-      # Тесты с тегом known-bug — заведомо падающие, в CI исключены.
-      - name: Run API tests
+      # Config.getProperty() сначала читает System properties, поэтому -Dhost переопределяет config.properties
+      # Тесты с тегом known-bug — заведомо падающие, в CI исключены
+      - name: Run all tests
         run: >
           ./mvnw -B test -q
           "-Dhost=$OPENMRS_HOST"
-#          "-Dtest=org/openmrs/testing/api/**/*"
           "-DexcludedGroups=known-bug"
           "-Dsurefire.failIfNoSpecifiedTests=false"
 
