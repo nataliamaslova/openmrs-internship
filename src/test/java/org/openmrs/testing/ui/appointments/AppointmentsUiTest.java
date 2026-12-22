@@ -38,6 +38,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("ui")
 class AppointmentsUiTest extends BaseUiTest {
 
+    private static final String LOCATION_NAME =
+            Config.getProperty("patient.locationName");
+
 	@Test
 	@Tag("P0")
 	@Tag("positive")
@@ -57,7 +60,7 @@ class AppointmentsUiTest extends BaseUiTest {
                 .open()
                 .openAppointments()
                 .addAppointment()
-                .selectLocation(Config.getProperty("patient.locationName"))
+                .selectLocation(LOCATION_NAME)
                 .selectService(service.getName())
                 .setDateTime(start)
                 .setDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)
@@ -100,7 +103,7 @@ class AppointmentsUiTest extends BaseUiTest {
                 .open()
                 .openAppointments()
                 .addAppointment()
-                .selectLocation(Config.getProperty("patient.locationName"))
+                .selectLocation(LOCATION_NAME)
                 .selectService(service.getName())
                 .setDateTime(start)
                 .setDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES);
@@ -286,7 +289,6 @@ class AppointmentsUiTest extends BaseUiTest {
         String serviceName = new AppointmentServiceSteps(getRequestSpecification())
                 .getFirstExistingService()
                 .getName();
-        String locationName = Config.getProperty("patient.locationName");
 
         LocalDateTime start = LocalDateTime.ofInstant(
                 Instant.ofEpochMilli(firstAppointment.getStartDateTime()),
@@ -299,7 +301,7 @@ class AppointmentsUiTest extends BaseUiTest {
                 .open()
                 .openAppointments()
                 .addAppointment()
-                .selectLocation(locationName)
+                .selectLocation(LOCATION_NAME)
                 .selectService(serviceName)
                 .setDateTime(start)
                 .setDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)
@@ -307,7 +309,7 @@ class AppointmentsUiTest extends BaseUiTest {
                 .clickSave()
                 .shouldShowPatientDoubleBookingMessage()
                 .shouldBeOpened()
-                .shouldHaveLocation(locationName)
+                .shouldHaveLocation(LOCATION_NAME)
                 .shouldHaveService(serviceName)
                 .shouldHaveDateTime(start)
                 .shouldHaveDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)

@@ -28,6 +28,9 @@ import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertTh
 @Tag("ui")
 class F01UiTest extends BaseUiTest {
 
+    private static final String APPOINTMENT_LOCATION =
+            Config.getProperty("patient.locationName");
+
 	@Test
 	@Tag("P0")
 	@Tag("positive")
@@ -45,7 +48,7 @@ class F01UiTest extends BaseUiTest {
 
 		assertThat(session.isAuthenticated()).isTrue();
 		assertThat(session.getUser().getDisplay())
-				.isEqualTo(Config.getProperty("admin.username"));
+				.isEqualTo(ADMIN_USERNAME);
 
 		homePage.header()
 				.openPatientRegistration()
@@ -111,7 +114,7 @@ class F01UiTest extends BaseUiTest {
 				.openAppointments()
 				.addAppointment()
 				.fillAppointmentDetails(
-						Config.getProperty("patient.locationName"),
+						APPOINTMENT_LOCATION,
 						service.getName(),
 						appointmentStart,
 						AppointmentConstants.DEFAULT_DURATION_MINUTES
