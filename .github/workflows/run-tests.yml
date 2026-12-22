@@ -76,9 +76,7 @@ jobs: # Этапы работы пайплайна
 
       # Selenoid запускает уже скачанные образы браузеров: скачиваем
       - name: Pull browser images
-        run: |
-#          selenoid/pull-browsers.sh
-          BROWSER=chrome selenoid/pull-browsers.sh
+        run: BROWSER=chrome selenoid/pull-browsers.sh
 
       # Config.getProperty() сначала читает System properties, поэтому -Dhost переопределяет config.properties
       # Тесты с тегом known-bug — заведомо падающие, в CI исключены
