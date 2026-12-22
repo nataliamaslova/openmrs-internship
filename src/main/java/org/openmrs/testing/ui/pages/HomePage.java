@@ -2,6 +2,7 @@ package org.openmrs.testing.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.pages.HomePageLocators;
 
 @Getter
@@ -20,7 +21,9 @@ public class HomePage extends BasePage<HomePage> {
     }
 
     public AppointmentsDashboardPage openAppointments() {
-        locators.getAppointmentsLink().shouldBe(Condition.visible).click();
-        return new AppointmentsDashboardPage();
+        return StepLogger.log("Open the appointments dashboard", () -> {
+            locators.getAppointmentsLink().shouldBe(Condition.visible).click();
+            return new AppointmentsDashboardPage();
+        });
     }
 }

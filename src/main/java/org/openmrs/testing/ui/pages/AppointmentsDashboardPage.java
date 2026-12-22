@@ -4,6 +4,7 @@ import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 import org.openmrs.testing.api.constants.AppointmentConstants;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.pages.AppointmentsDashboardPageLocators;
 
 import java.time.LocalDate;
@@ -33,41 +34,43 @@ public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPag
 		return this;
 	}
 
-	public AppointmentsDashboardPage selectAppointmentDate(LocalDate appointmentDate) {
-		locators.getDatePickerButton().shouldBe(visible).click();
+    public AppointmentsDashboardPage selectAppointmentDate(LocalDate appointmentDate) {
+        return StepLogger.log("Select appointment date: " + appointmentDate, () -> {
+            locators.getDatePickerButton().shouldBe(visible).click();
 
-		String displayedMonth = locators.getCalendarGrid()
-				.shouldBe(visible)
-				.getAttribute(ARIA_LABEL_ATTRIBUTE);
+            String displayedMonth = locators.getCalendarGrid()
+                    .shouldBe(visible)
+                    .getAttribute(ARIA_LABEL_ATTRIBUTE);
 
-		YearMonth currentMonth = YearMonth.parse(displayedMonth, CALENDAR_MONTH_FORMAT);
-		YearMonth targetMonth = YearMonth.from(appointmentDate);
+            YearMonth currentMonth = YearMonth.parse(displayedMonth, CALENDAR_MONTH_FORMAT);
+            YearMonth targetMonth = YearMonth.from(appointmentDate);
 
-		long monthDifference = ChronoUnit.MONTHS.between(currentMonth, targetMonth);
+            long monthDifference = ChronoUnit.MONTHS.between(currentMonth, targetMonth);
 
-		SelenideElement navigationButton = monthDifference >= 0
-				? locators.getNextMonthButton()
-				: locators.getPreviousMonthButton();
+            SelenideElement navigationButton = monthDifference >= 0
+                    ? locators.getNextMonthButton()
+                    : locators.getPreviousMonthButton();
 
-		int direction = monthDifference >= 0 ? 1 : -1;
+            int direction = monthDifference >= 0 ? 1 : -1;
 
-		for (long i = 0; i < Math.abs(monthDifference); i++) {
-			navigationButton.shouldBe(visible, enabled).click();
+            for (long i = 0; i < Math.abs(monthDifference); i++) {
+                navigationButton.shouldBe(visible, enabled).click();
 
-			currentMonth = currentMonth.plusMonths(direction);
+                currentMonth = currentMonth.plusMonths(direction);
 
-			locators.getCalendarGrid().shouldHave(
-					attribute(ARIA_LABEL_ATTRIBUTE, currentMonth.format(CALENDAR_MONTH_FORMAT))
-			);
-		}
+                locators.getCalendarGrid().shouldHave(
+                        attribute(ARIA_LABEL_ATTRIBUTE, currentMonth.format(CALENDAR_MONTH_FORMAT))
+                );
+            }
 
-		locators.getCalendarDays()
-				.findBy(exactText(String.valueOf(appointmentDate.getDayOfMonth())))
-				.shouldBe(visible, enabled)
-				.click();
+            locators.getCalendarDays()
+                    .findBy(exactText(String.valueOf(appointmentDate.getDayOfMonth())))
+                    .shouldBe(visible, enabled)
+                    .click();
 
-		locators.getCalendarGrid().should(disappear);
-		return this;
+            locators.getCalendarGrid().should(disappear);
+            return this;
+        });
 	}
 
 	public AppointmentsDashboardPage openStatusFilter() {
@@ -107,29 +110,33 @@ public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPag
 
 	//перебирает все статусы и вызывает первые два метода. Дополнительно проверяет, что остальные тестовые встречи скрылись.
 	public AppointmentsDashboardPage shouldFilterAppointmentsByStatuses(List<AppointmentResponse> appointments, List<String> statuses) {
-		for (int i = 0; i < statuses.size(); i++) {
-			String status = statuses.get(i);
-			String patientIdentifier = appointments.get(i).getPatient().getOpenMRSID();
+            return StepLogger.log("Verify appointment filtering by statuses: " + statuses, () -> {
+                for (int i = 0; i < statuses.size(); i++) {
+                    String status = statuses.get(i);
+                    String patientIdentifier = appointments.get(i).getPatient().getOpenMRSID();
 
-			selectStatus(status);
-			shouldShowCorrectAppointmentStatus(patientIdentifier, status);
+                    selectStatus(status);
+                    shouldShowCorrectAppointmentStatus(patientIdentifier, status);
 
-			for (int j = 0; j < appointments.size(); j++) {
-				if (j != i) {
-					String otherPatientIdentifier = appointments.get(j).getPatient().getOpenMRSID();
-					locators.getAppointmentRows().filterBy(text(otherPatientIdentifier)).shouldHave(size(0));
-				}
-			}
+                    for (int j = 0; j < appointments.size(); j++) {
+                        if (j != i) {
+                            String otherPatientIdentifier = appointments.get(j).getPatient().getOpenMRSID();
+                            locators.getAppointmentRows().filterBy(text(otherPatientIdentifier)).shouldHave(size(0));
+                        }
+                    }
 
-			selectStatus(status);
-		}
-		return this;
-	}
+                    selectStatus(status);
+                }
+                return this;
+            });
+        }
 
-	public AppointmentsDashboardPage sortByAppointmentTime() {
-		locators.getAppointmentTimeSortButton().shouldBe(visible).click();
-		return this;
-	}
+    public AppointmentsDashboardPage sortByAppointmentTime() {
+        return StepLogger.log("Sort appointments by appointment time", () -> {
+            locators.getAppointmentTimeSortButton().shouldBe(visible).click();
+            return this;
+        });
+    }
 
 	public AppointmentsDashboardPage shouldHaveAppointmentTimeSortDirection(String direction) {
 		locators.getAppointmentTimeHeader().shouldHave(attribute("aria-sort", direction));
@@ -152,8 +159,10 @@ public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPag
 		return this;
 	}
 
-	public AppointmentsDashboardPage sortByPatientName() {
-		locators.getPatientNameSortButton().shouldBe(visible).click();
-		return this;
-	}
+    public AppointmentsDashboardPage sortByPatientName() {
+        return StepLogger.log("Sort appointments by patient name", () -> {
+            locators.getPatientNameSortButton().shouldBe(visible).click();
+            return this;
+        });
+    }
 }

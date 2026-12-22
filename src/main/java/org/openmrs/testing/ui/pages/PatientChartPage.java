@@ -1,6 +1,7 @@
 package org.openmrs.testing.ui.pages;
 
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.pages.PatientChartPageLocators;
 import org.openmrs.testing.ui.pages.components.StartVisitPanel;
 import org.openmrs.testing.ui.pages.components.VisitNotePanel;
@@ -36,30 +37,41 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
     }
 
     public AppointmentsPage openAppointments() {
-        locators.getAppointmentsLink().shouldBe(visible).click();
-        return new AppointmentsPage(patientUuid).shouldBeOpened();    }
+        return StepLogger.log("Open appointments for patient: " + patientUuid, () -> {
+            locators.getAppointmentsLink().shouldBe(visible).click();
+            return new AppointmentsPage(patientUuid).shouldBeOpened();
+        });
+    }
 
     public PatientChartPage openVisits() {
-        locators.getVisitsLink().shouldBe(visible).click();
-        return this;
+        return StepLogger.log("Open visits for patient: " + patientUuid, () -> {
+            locators.getVisitsLink().shouldBe(visible).click();
+            return this;
+        });
     }
 
     public StartVisitPanel openStartVisit() {
-        locators.getActionsButton().shouldBe(visible).click();
-        locators.getAddVisitButton().shouldBe(visible).click();
-        return new StartVisitPanel().shouldBeOpened();
+        return StepLogger.log("Open the start visit panel", () -> {
+            locators.getActionsButton().shouldBe(visible).click();
+            locators.getAddVisitButton().shouldBe(visible).click();
+            return new StartVisitPanel().shouldBeOpened();
+        });
     }
 
     public PatientChartPage endActiveVisit() {
-        locators.getActionsButton().shouldBe(visible).click();
-        locators.getEndActiveVisitMenuItem().shouldBe(visible).click();
-        locators.getConfirmEndVisitButton().shouldBe(visible).click();
-        locators.getActiveVisitBadge().should(disappear);
-        return this;
+        return StepLogger.log("End the active visit for patient: " + patientUuid, () -> {
+            locators.getActionsButton().shouldBe(visible).click();
+            locators.getEndActiveVisitMenuItem().shouldBe(visible).click();
+            locators.getConfirmEndVisitButton().shouldBe(visible).click();
+            locators.getActiveVisitBadge().should(disappear);
+            return this;
+        });
     }
 
     public VisitNotePanel openVisitNote() {
-        locators.getVisitNoteButton().shouldBe(visible).click();
-        return new VisitNotePanel().shouldBeOpened();
+        return StepLogger.log("Open the visit note panel", () -> {
+            locators.getVisitNoteButton().shouldBe(visible).click();
+            return new VisitNotePanel().shouldBeOpened();
+        });
     }
 }
