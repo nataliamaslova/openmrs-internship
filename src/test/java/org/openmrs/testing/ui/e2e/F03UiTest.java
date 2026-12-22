@@ -1,4 +1,4 @@
-package org.openmrs.testing.ui;
+package org.openmrs.testing.ui.e2e;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -14,6 +14,7 @@ import org.openmrs.testing.api.requests.steps.AppointmentSteps;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.requests.steps.VisitSteps;
 import org.openmrs.testing.config.Config;
+import org.openmrs.testing.ui.BaseUiTest;
 import org.openmrs.testing.ui.pages.AppointmentsPage;
 import org.openmrs.testing.ui.pages.PatientRegistrationPage;
 
