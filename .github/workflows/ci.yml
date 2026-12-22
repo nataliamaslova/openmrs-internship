@@ -25,11 +25,11 @@ jobs:
       - name: Забрать код
         uses: actions/checkout@v4
 
-      - name: Java 17 + кэш Maven
+      - name: Java 21 + кэш Maven
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: maven
 
       # Проверка, что код вообще компилируется (main + test-классы).
@@ -74,11 +74,11 @@ jobs:
       - name: Забрать код
         uses: actions/checkout@v4
 
-      - name: Java 17 + кэш Maven
+      - name: Java 21 + кэш Maven
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: maven
 
       - name: Поднять OpenMRS-бэкенд (база + бэкенд)
@@ -122,11 +122,11 @@ jobs:
       - name: Забрать код
         uses: actions/checkout@v4
 
-      - name: Java 17 + кэш Maven
+      - name: Java 21 + кэш Maven
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: maven
 
       - name: Поднять OpenMRS (база + бэкенд + фронтенд + gateway) и Selenoid
