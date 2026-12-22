@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.auth;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -10,12 +14,17 @@ import org.openmrs.testing.ui.BaseUiTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Epic("Authentication")
 @Tag("ui")
+@Tag("auth")
 class AuthenticationUiTest extends BaseUiTest {
 
     @Test
     @Tag("P0")
 	@Tag("positive")
+    @Feature("Login")
+    @Feature("Logout")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("A-01 UI | Logging in and out as a valid user")
     void validUserCanLoginAndLogout() {
         var homePage = loginAsAdminAtOutpatientClinic();

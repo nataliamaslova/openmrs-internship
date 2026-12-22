@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.patient;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,6 +21,8 @@ import static com.codeborne.selenide.WebDriverConditions.urlContaining;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.openmrs.testing.api.constants.TestMessages.SEARCH_QUERY_MESSAGE;
 
+@Epic("Patients")
+@Feature("Patient search")
 @Tag("ui")
 public class PatientSearchUiTest extends BaseUiTest {
 	private static final String SEARCH_BY_NAME = "name";
@@ -27,6 +33,7 @@ public class PatientSearchUiTest extends BaseUiTest {
 	@ValueSource(strings = {SEARCH_BY_NAME, SEARCH_BY_ID})
 	@Tag("P1")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@DisplayName("B-11 UI | Find a patient immediately after registration")
 	void findsNewlyRegisteredPatient(String searchBy) {

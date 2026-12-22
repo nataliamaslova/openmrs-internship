@@ -1,5 +1,9 @@
 package org.openmrs.testing.api.visits;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,6 +26,8 @@ import static org.openmrs.testing.api.constants.TestMessages.VISIT_IS_NOT_VOIDED
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 import static org.openmrs.testing.api.visits.VisitHistoryTestData.DATE_TIME_FORMAT;
 
+@Epic("Visits")
+@Feature("Visit history")
 @Tag("api")
 public class VisitHistoryTest extends BaseApiTest {
 
@@ -41,6 +47,7 @@ public class VisitHistoryTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("D-06 API | Closed visit and results are available in history")
 	public void closedVisitAndResultsAreAvailableInHistory() {
 		String visitUuid = scenario.getVisitUuid();

@@ -1,5 +1,9 @@
 package org.openmrs.testing.api;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
@@ -35,7 +39,7 @@ import static org.openmrs.testing.api.constants.AuthorizationConstants.LOCKOUT_S
 import static org.openmrs.testing.api.constants.AuthorizationConstants.MAX_LOCKOUT_ATTEMPTS_TO_TEST;
 import static org.openmrs.testing.api.constants.AuthorizationConstants.WRONG_PASSWORD;
 
-
+@Epic("Authentication")
 @Tag("api")
 @Tag("auth")
 public class AuthorizationTest extends BaseApiTest {
@@ -68,6 +72,8 @@ public class AuthorizationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Login")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("A-01 API | Logging in as a valid user")
 	void validUserCanLogin() {
 		AuthSession session = loginAsAdmin();
@@ -90,6 +96,8 @@ public class AuthorizationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Logout")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("A-01.1 API | Logging out as a valid user")
 	void validUserCanLogout() {
 		AuthSession session = loginAsAdmin();
@@ -105,6 +113,8 @@ public class AuthorizationTest extends BaseApiTest {
 	@MethodSource("wrongPasswords")
 	@Tag("P1")
 	@Tag("negative")
+    @Feature("Login")
+    @Severity(SeverityLevel.CRITICAL)
 	@UserSession
 	@DisplayName("A-02 API | Logging in with an incorrect password")
 	void wrongPasswordIsRejectedAndValidLoginStillWorks(UnaryOperator<String> toWrongPassword) {
@@ -140,6 +150,8 @@ public class AuthorizationTest extends BaseApiTest {
 	@Test
 	@Tag("P1")
 	@Tag("negative")
+    @Feature("Account lockout")
+    @Severity(SeverityLevel.CRITICAL)
 	@UserSession
 	@DisplayName("A-02.1 API | Locking the account after exceeding the allowed number of failed login attempts")
 	void userIsLockedAfterTooManyFailedAttempts() {
@@ -172,6 +184,8 @@ public class AuthorizationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Session management")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("A-04 API | Reauthenticating after session termination")
 	void reauthenticationAfterSessionEndGivesNewWorkingSession() {
 		AuthSession oldSession = loginAsAdmin();
@@ -183,6 +197,8 @@ public class AuthorizationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
+    @Feature("Session management")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("A-04.1 API | Rejecting an unknown session ID")
 	void unknownSessionIdIsRejected() {
 		authCheck.sessionRejected(UUID.randomUUID()
@@ -192,6 +208,8 @@ public class AuthorizationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
+    @Feature("Session management")
+    @Severity(SeverityLevel.CRITICAL)
 	@Tag("slow")
 	@DisplayName("A-04.2 API | Expiring the session after a timeout")
 	void sessionExpiresAfterTimeout() throws InterruptedException {

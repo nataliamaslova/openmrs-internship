@@ -1,5 +1,9 @@
 package org.openmrs.testing.api.appointment;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.common.mapper.TypeRef;
 import org.junit.jupiter.api.*;
 import org.openmrs.testing.api.BaseApiTest;
@@ -22,6 +26,7 @@ import java.util.Set;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.*;
 
+@Epic("Appointments")
 @Tag("api")
 public class AppointmentsTest extends BaseApiTest {
 
@@ -39,6 +44,8 @@ public class AppointmentsTest extends BaseApiTest {
 	@Test
 	@Tag("P2")
 	@Tag("positive")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.MINOR)
 	@DisplayName("C-09 API | Creating an appointment without a doctor(service only)")
 	public void createAppointmentWithoutDoctor() {
 		PatientResponse patientResponse = entities.createPatient();
@@ -121,6 +128,8 @@ public class AppointmentsTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("C-10 API | Retrieving appointments for a specific day")
 	public void getAllAppointmentOfDay() {
 		PatientResponse p1 = entities.createPatient();
@@ -158,8 +167,9 @@ public class AppointmentsTest extends BaseApiTest {
 	@Test
 	@Tag("P1")
 	@Tag("negative")
+    @Feature("Appointment validation")
+    @Severity(SeverityLevel.NORMAL)
 	@DisplayName("C-11.1 API | Scheduling an appointment for an archived patient — reject")
-	@Tag("high")
 	public void createAppointmentForArchivePatient() {
 		PatientResponse patientResponse = entities.createPatient();
 
@@ -206,6 +216,8 @@ public class AppointmentsTest extends BaseApiTest {
 	@Test
 	@Tag("P1")
 	@Tag("negative")
+    @Feature("Appointment validation")
+    @Severity(SeverityLevel.NORMAL)
 	@DisplayName("C-11.2 API | Scheduling an appointment for a non-existent patient — reject")
 	public void createAppointmentForNotBePatient() {
 		String patientUUID = RandomData.randomUUID();

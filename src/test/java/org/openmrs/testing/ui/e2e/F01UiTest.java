@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.e2e;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -25,12 +29,15 @@ import static com.codeborne.selenide.WebDriverConditions.urlContaining;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
+@Epic("E2E")
+@Feature("Patient registration, appointment completion and visit history")
 @Tag("ui")
 class F01UiTest extends BaseUiTest {
 
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("F-01 UI E2E | Patient registration, appointment completion and visit history")
 	void registersPatientCompletesAppointmentAndConfirmsVisitHistory() {
 		var expectedPerson =

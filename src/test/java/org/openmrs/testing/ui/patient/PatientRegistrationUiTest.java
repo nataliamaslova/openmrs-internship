@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.patient;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -10,12 +14,15 @@ import org.openmrs.testing.ui.BaseUiTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
+@Epic("Patients")
+@Feature("Patient registration")
 @Tag("ui")
 public class PatientRegistrationUiTest extends BaseUiTest {
 
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("B-01 UI | Registering a patient with a full set of valid data")
 	void registersPatientWithFullValidDataViaUi() {
 		var expectedPerson =

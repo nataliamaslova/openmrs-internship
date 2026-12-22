@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.appointments;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -35,14 +39,18 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+
+@Epic("Appointments")
 @Tag("ui")
 class AppointmentsUiTest extends BaseUiTest {
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
-	@PatientSession
-	@DisplayName("C-01 UI | Creating an appointment with the default Scheduled status")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.CRITICAL)
+    @PatientSession
+    @DisplayName("C-01 UI | Creating an appointment with the default Scheduled status")
     void createsScheduledAppointment() {
         var patient = SessionStorage.getPatient();
         var service = new AppointmentServiceSteps(getRequestSpecification())
@@ -73,11 +81,13 @@ class AppointmentsUiTest extends BaseUiTest {
                 .isEqualTo(AppointmentConstants.STATUS_SCHEDULED);
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("negative")
-	@PatientSession
-	@DisplayName("C-02 UI | Showing a warning and not saving a double booking")
+    @Test
+    @Tag("P0")
+    @Tag("negative")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.CRITICAL)
+    @PatientSession
+    @DisplayName("C-02 UI | Showing a warning and not saving a double booking")
     void showsConflictAndDoesNotSaveOverlappingAppointment() {
         var patient = SessionStorage.getPatient();
         var requestSpecification = getRequestSpecification();
@@ -128,11 +138,13 @@ class AppointmentsUiTest extends BaseUiTest {
                 .containsExactly(firstAppointment.getUuid());
     }
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
-	@PatientSession
-	@DisplayName("C-07 UI | Cancelling a scheduled appointment")
+    @Test
+    @Tag("P1")
+    @Tag("positive")
+    @Feature("Appointment management")
+    @Severity(SeverityLevel.NORMAL)
+    @PatientSession
+    @DisplayName("C-07 UI | Cancelling a scheduled appointment")
     void cancelsScheduledAppointmentViaUi() {
         PatientResponse patient = SessionStorage.getPatient();
 
@@ -165,9 +177,11 @@ class AppointmentsUiTest extends BaseUiTest {
                 .isEqualTo(AppointmentConstants.STATUS_CANCELLED);
     }
 
-	    @Test
+    @Test
     @Tag("P0")
     @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession(6)
     @StatusFilterSession
     @DisplayName("C-10.1 UI | Filtering appointments by status")
@@ -191,16 +205,18 @@ class AppointmentsUiTest extends BaseUiTest {
                 .shouldFilterAppointmentsByStatuses(appointments, statuses);
     }
 
-	@Disabled("Known bug: ascending Appointment time sorting places 17:46 before 09:00")
-	@Test
-	@Tag("P0")
-	@Tag("positive")
-	@PatientSession(3)
-	@DisplayName("C-10.2 UI | Sorting daily appointments by appointment time")
+    @Disabled("Known bug: ascending Appointment time sorting places 17:46 before 09:00")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
+    @PatientSession(3)
+    @DisplayName("C-10.2 UI | Sorting daily appointments by appointment time")
     void sortsDailyAppointmentsByTime() {
         List<PatientResponse> patients = SessionStorage.getPatients();
 
-		List<String> statuses = Collections.nCopies(patients.size(), AppointmentConstants.STATUS_SCHEDULED);
+        List<String> statuses = Collections.nCopies(patients.size(), AppointmentConstants.STATUS_SCHEDULED);
 
         TestEntityManager setup = new TestEntityManager(getRequestSpecification());
         List<AppointmentResponse> appointments = setup.createAppointmentsWithStatuses(
@@ -233,11 +249,13 @@ class AppointmentsUiTest extends BaseUiTest {
                 .shouldHaveAppointmentsInOrder(descendingPatientIdentifiers);
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
-	@PatientSession(5)
-	@DisplayName("C-10.3 UI | Sorting daily appointments by patient name")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
+    @PatientSession(5)
+    @DisplayName("C-10.3 UI | Sorting daily appointments by patient name")
     void sortsDailyAppointmentsByPatientName() {
         List<PatientResponse> patients = SessionStorage.getPatients();
         List<String> statuses = Collections.nCopies(patients.size(), AppointmentConstants.STATUS_SCHEDULED);
@@ -270,10 +288,12 @@ class AppointmentsUiTest extends BaseUiTest {
                 .sortByPatientName()
                 .shouldHaveAppointmentsInOrder(descendingPatientIdentifiers);
     }
-  
+
     @Test
     @Tag("P0")
     @Tag("positive")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession
     @DisplayName("C-12 UI | Preserve entered form data after a double booking attempt")
     void preservesEnteredFormDataAfterDoubleBookingAttempt() {

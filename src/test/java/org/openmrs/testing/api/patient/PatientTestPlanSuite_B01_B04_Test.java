@@ -1,5 +1,9 @@
 package org.openmrs.testing.api.patient;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,19 +35,8 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
-/**
- * Регистрация пациента (тест-план, блок B):
- * B-01  (P0)  Регистрация пациента с полным набором валидных данных
- * B-02  (P0)  Регистрация только с обязательными полями
- * B-03  (P0)  Пустые обязательные поля — отказ с понятными сообщениями: параметризация
- * B-031 (P0)  Пустая фамилия — отказ (known bug: API возвращает 201)
- * B-04  (P0)  Дата рождения в будущем — отказ
- * <p>
- * Обязательные поля по документации REST API: хотя бы один идентификатор
- * (identifier, identifierType, location), хотя бы одно имя и пол.
- * Пациенты создаются через TestEntityManager (entities) и удаляются после теста,
- * в том числе если сервер по ошибке создал пациента в негативном сценарии
- */
+@Epic("Patients")
+@Feature("Patient registration")
 @Tag("api")
 @Tag("patient")
 public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
@@ -60,6 +53,7 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("B-01 API | Registering a patient with a full set of valid data")
 	void registersPatientWithFullValidData() {
 		String phone = RandomData.randomDigits(10);
@@ -79,7 +73,8 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
-	@DisplayName("B-02  API | Registering a patient with required fields only")
+    @Severity(SeverityLevel.CRITICAL)
+	@DisplayName("B-02 API | Registering a patient with required fields only")
 	void registersPatientWithRequiredFieldsOnly() {
 		PatientRequest request = factory.patientWithRequiredFieldsOnly();
 
@@ -93,6 +88,7 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 	@MethodSource("emptyRequiredFields")
 	@Tag("P0")
 	@Tag("negative")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("B-03 API | Registering a patient with an empty required field — reject")
 	void rejectsPatientWithEmptyRequiredField(Consumer<PatientRequest> makeFieldEmpty, String expectedField) {
 		PatientRequest request = factory.validPatientRequest();
@@ -123,6 +119,7 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("B-03.1 API | Registering a patient with an empty family name — reject")
 	void rejectsPatientWithEmptyFamilyName() {
 		PatientRequest request = factory.validPatientRequest();
@@ -139,7 +136,8 @@ public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
-	@DisplayName("B-04  API | Registering a patient with a future birthdate — reject")
+    @Severity(SeverityLevel.CRITICAL)
+	@DisplayName("B-04 API | Registering a patient with a future birthdate — reject")
 	void rejectsPatientWithBirthdateInFuture() {
 		PatientRequest request = factory.patientWithBirthdateInFuture();
 

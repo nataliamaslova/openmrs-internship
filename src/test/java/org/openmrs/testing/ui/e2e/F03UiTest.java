@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.e2e;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -29,6 +33,8 @@ import static com.codeborne.selenide.Selenide.$;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Epic("E2E")
+@Feature("Missed appointment and patient rebooking")
 @Tag("ui")
 public class F03UiTest extends BaseUiTest {
 
@@ -51,6 +57,7 @@ public class F03UiTest extends BaseUiTest {
 	@Test
 	@Tag("P1")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("F-03 UI E2E | Registering a patient, creating an appointment and marking it as Missed: no visit is created and rebooking remains available")
 
 	public void patientDidNotShow() {

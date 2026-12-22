@@ -1,6 +1,10 @@
 
 package org.openmrs.testing.api.appointment;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +37,8 @@ import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.openmrs.testing.api.constants.AppointmentConstants.*;
 
+@Epic("Appointments")
+@Feature("Appointment creation")
 @Tag("api")
 public class AppointmentCreationTest extends BaseApiTest {
 
@@ -116,6 +122,7 @@ public class AppointmentCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@DisplayName("C-01 API | Creating an appointment for an existing patient")
 	public void createScheduledAppointmentForExistingPatientTest() {
@@ -175,6 +182,7 @@ public class AppointmentCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@DisplayName("C-02 API | Patient double booking warning")
 	public void patientDoubleBookingTest() {
@@ -262,6 +270,7 @@ public class AppointmentCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession(2)
 	@DisplayName("C-03 API | Concurrent appointment booking")
 	public void concurrentAppointmentBookingTest() throws Exception {
@@ -405,6 +414,7 @@ public class AppointmentCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P1")
 	@Tag("positive")
+    @Severity(SeverityLevel.NORMAL)
 	@PatientSession
 	@DisplayName("C-04 API | Create appointment with past date")
 	public void createAppointmentWithPastDateTest() {
@@ -462,6 +472,7 @@ public class AppointmentCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P1")
 	@Tag("positive")
+    @Severity(SeverityLevel.NORMAL)
 	@PatientSession
 	@DisplayName("C-05 API | Appointment service unavailable warning")
 	public void appointmentServiceUnavailableTest() {

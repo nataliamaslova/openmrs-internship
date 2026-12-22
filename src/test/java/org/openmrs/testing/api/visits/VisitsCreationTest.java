@@ -1,5 +1,9 @@
 package org.openmrs.testing.api.visits;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.*;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.Concept;
@@ -47,6 +51,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CHECKED_IN;
 
+@Epic("Visits")
 @Tag("api")
 public class VisitsCreationTest extends BaseApiTest {
 
@@ -95,6 +100,8 @@ public class VisitsCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Vital signs")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@AppointmentSession
 	@VisitSession
@@ -136,6 +143,8 @@ public class VisitsCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Patient check-in")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@AppointmentSession
 	@VisitSession
@@ -196,6 +205,8 @@ public class VisitsCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Diagnosis recording")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@AppointmentSession
 	@VisitSession
@@ -242,6 +253,8 @@ public class VisitsCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Medication orders")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@AppointmentSession
 	@VisitSession
@@ -377,6 +390,8 @@ public class VisitsCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("positive")
+    @Feature("Visit closure")
+    @Severity(SeverityLevel.CRITICAL)
 	@DisplayName("D-03 API | Closing a visit preserves the appointment status")
 	public void closeVisitNonChangeStatusAppointment() {
 		PatientResponse patientResponse1 = entities.createPatient();
@@ -421,6 +436,8 @@ public class VisitsCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
+    @Feature("Visit validation")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@AppointmentSession
 	@DisplayName("D-04 API | Creating overlapping visits for the same patient — reject")
@@ -485,6 +502,8 @@ public class VisitsCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
+    @Feature("Visits for missed appointments")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@DisplayName("D-05.1 API | Visit creation succeeds for a Missed appointment, but check-in is rejected")
 	public void createVisitAndCheckInMissedAppointment() {
@@ -595,6 +614,8 @@ public class VisitsCreationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
+    @Feature("Visits for missed appointments")
+    @Severity(SeverityLevel.CRITICAL)
 	@PatientSession
 	@Disabled("Known bug: API returns 201 instead of 400/409")
 	@DisplayName("D-05.2 API | Creating a visit for a Missed appointment — reject")
