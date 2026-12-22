@@ -30,8 +30,8 @@ jobs: # Этапы работы пайплайна
 #        run: ./mvnw -B checkstyle:check
 
 
-  # 2. Поднятие стенда OpenMRS 3 (docker-compose.yml) и прогон API-тестов
-  api-tests:
+  # 2. Поднятие стенда OpenMRS и Selenoid (docker-compose.yml); прогон тестов
+  tests:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -50,12 +50,9 @@ jobs: # Этапы работы пайплайна
           java-version: '21'
           cache: maven
 
-      # Скачиваем зависимости и компилируем, пока стенд стартует (экономит время)
+      # Cтенд стартует (docker-compose.yml)
       - name: Start OpenMRS
         run: docker compose up -d
-
-#      - name: Compile tests
-#        run: ./mvnw -B test-compile
 
       # Первый старт OpenMRS 3 с созданием БД занимает 10–20 минут.
       # Ждём, пока REST API через gateway начнёт отвечать 200.
@@ -77,14 +74,20 @@ jobs: # Этапы работы пайплайна
           echo "OpenMRS did not start in 30 minutes"
           exit 1
 
+      # Selenoid запускает уже скачанные образы браузеров: скачиваем
+      - name: Pull browser images
+        run: |
+          selenoid/pull-browsers.sh
+          BROWSER=chrome scripts/pull-browsers.sh    
+
       # Только API-тесты: UI-тестам нужен Selenoid, в CI он пока не поднимается.
       # Config.getProperty() сначала читает System properties, поэтому -Dhost переопределяет config.properties.
       # Тесты с тегом known-bug — заведомо падающие, в CI исключены.
       - name: Run API tests
         run: >
-          ./mvnw -B test
+          ./mvnw -B test -q
           "-Dhost=$OPENMRS_HOST"
-          "-Dtest=org/openmrs/testing/api/**/*"
+#          "-Dtest=org/openmrs/testing/api/**/*"
           "-DexcludedGroups=known-bug"
           "-Dsurefire.failIfNoSpecifiedTests=false"
 

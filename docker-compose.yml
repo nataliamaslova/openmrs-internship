@@ -63,6 +63,32 @@ services:
     volumes:
       - db-data:/var/lib/mysql
 
+  # Наш кастомный сервис: Selenoid запускает браузеры для UI-тестов в контейнерах
+  # Браузеры подключаются к сети стенда (selenoid/pull-browsers.sh
+  selenoid:
+    image: aerokube/selenoid:latest
+    restart: "unless-stopped"
+    environment:
+      # версия Docker API, на которой Selenoid обращается к Docker. Docker 29 на Linux (машины GitHub Actions)
+      # не принимает версии ниже 1.44, а 1.44 работает с Docker 25 и новее
+      DOCKER_API_VERSION: "1.44"
+    ports:
+      - "4444:4444"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/:/etc/selenoid/:ro
+    command: ["-container-network", "openmrs_default"]
+
+  # Веб-интерфейс Selenoid: http://localhost:6567 — список сессий, VNC и логи браузеров
+  selenoid-ui:
+    image: aerokube/selenoid-ui:latest
+    restart: "unless-stopped"
+    ports:
+      - "6567:8080"
+    command: ["--selenoid-uri", "http://selenoid:4444"]
+    depends_on:
+      - selenoid
+
 volumes:
   openmrs-data: ~
   db-data: ~
