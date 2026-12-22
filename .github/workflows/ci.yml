@@ -1,12 +1,12 @@
-name: CI — автотесты Светы Жуковой
+name: CI — автотесты
 
-# Когда запускать: при пуше в main/develop, в каждый Pull Request
+# Когда запускать: при пуше в dev, в каждый Pull Request в dev
 # и вручную с выбором: все тесты / только API / только UI
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ dev ]
   pull_request:
-    branches: [ main, develop ]
+    branches: [ dev ]
   workflow_dispatch:
     inputs:
       suites:
