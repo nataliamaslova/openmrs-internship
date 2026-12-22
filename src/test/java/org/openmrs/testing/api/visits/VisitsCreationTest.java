@@ -47,7 +47,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CHECKED_IN;
 
-public class VisitsCreationTest extends BaseApiTest{
+@Tag("api")
+public class VisitsCreationTest extends BaseApiTest {
 
 	private String visitTypeUuid;
 	private PatientResponse patientResponse;
@@ -64,11 +65,11 @@ public class VisitsCreationTest extends BaseApiTest{
 		visitResponse = SessionStorage.getVisit();
 	}
 
-	private void loadTestData(){
+	private void loadTestData() {
 		locationUuid = appointment.getLocation().getUuid();
 		Long data = appointment.getStartDateTime();
 		zonedDateTimeAppointment = Instant.ofEpochMilli(data)
-						.atZone(ZoneOffset.UTC);
+				.atZone(ZoneOffset.UTC);
 		visitStart = entities.formatDateTime(zonedDateTimeAppointment);
 		dateNow = ZonedDateTime.now(ZoneOffset.UTC)
 				.minusMinutes(1)
@@ -76,7 +77,7 @@ public class VisitsCreationTest extends BaseApiTest{
 
 	}
 
-	private CreateVisitRequest getCreateVisitRequest(String startDatetime){
+	private CreateVisitRequest getCreateVisitRequest(String startDatetime) {
 		return CreateVisitRequest.builder()
 				.visitType(visitTypeUuid)
 				.patient(patientResponse.getUuid())
@@ -92,75 +93,13 @@ public class VisitsCreationTest extends BaseApiTest{
 	}
 
 	@Test
-	@DisplayName("D-1. Открытие визита по назначенной встрече: отметка о прибытии пациента переводит встречу в CheckedIn;")
+	@Tag("P0")
 	@Tag("positive")
-	@Tag("critical")
 	@PatientSession
 	@AppointmentSession
 	@VisitSession
-	public void openVisitOnAppointment() {
-		loadSessionData();
-		loadTestData();
-
-		assertEquals("Scheduled", appointment.getStatus(),
-				"Новая встреча должна иметь статус Scheduled");
-
-		AppointmentStatusChangeRequest appointmentNewStatus = AppointmentStatusChangeRequest.builder()
-				.toStatus("CheckedIn")
-				.onDate(dateNow)
-				.timeZone("Europe/Moscow")
-				.build();
-
-		 AppointmentResponse actualAppointment = new ActionRequester(
-				 requestSpecification,
-				 AppointmentEndpoint.CHANGE_STATUS,
-				 ResponseSpecs.ok())
-		         .execute(appointment.getUuid(), appointmentNewStatus)
-		         .extract()
-				 .as(AppointmentResponse.class);
-
-		 ModelAssertions.assertThatModels(appointmentNewStatus, actualAppointment).match(softly);
-
-	 VisitResponse visitResponseAfterChangeStatus = new CrudRequester(requestSpecification, VisitEndpoint.GET_BY_UUID, ResponseSpecs.ok())
-			 .get(visitResponse.getUuid()).extract().as(VisitResponse.class);
-
-		// Проверка сохраненных данных
-		assertAll(
-				() -> assertNotNull(actualAppointment.getPatient(),
-						"В ответе status-change отсутствует пациент"),
-				() -> assertNotNull(visitResponseAfterChangeStatus.getPatient(),
-						"В ответе GET визита отсутствует пациент"),
-				() -> assertEquals(
-						"CheckedIn", actualAppointment.getStatus(),
-						"Статус не совпадает с ожидаемым CheckedIn"),
-				() -> assertEquals(
-						patientResponse.getUuid(), visitResponse.getPatient().getUuid(),
-				"UUIDы пациента не совпадают"),
-				() -> assertEquals(
-						visitResponse.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
-						"UUID пациентов не совпадают"
-				),
-				() -> assertEquals(visitResponse.getStartDatetime(), visitResponseAfterChangeStatus.getStartDatetime(),
-						"Время визитов не совпадает"),
-				() -> assertEquals(visitResponse.getVisitType().getUuid(),
-						visitResponseAfterChangeStatus.getVisitType().getUuid(),
-						"UUID типа визита не совпадает"),
-				() -> assertEquals(visitResponse.getUuid(), visitResponseAfterChangeStatus.getUuid(),
-					"UUIDы визитов не совпадают"),
-				() -> assertEquals(actualAppointment.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
-						"UUIDы пациентов не совпадают")
-		);
-
-	}
-
-	@Test
-	@DisplayName("D-2.1 Запись результатов приёма (наблюдения)")
-	@Tag("positive")
-	@Tag("critical")
-	@PatientSession
-	@AppointmentSession
-	@VisitSession
-	public void createVitals(){
+	@DisplayName("D-02.1 API | Recording vital signs during a visit")
+	public void createVitals() {
 		loadSessionData();
 		loadTestData();
 
@@ -169,10 +108,8 @@ public class VisitsCreationTest extends BaseApiTest{
 				.concept(entities.conceptUuid(Concept.PULSE))
 				.build();
 
-		// создаем vitals
 		List<EncounterObservationRequest> encounterObservationRequestList = new ArrayList<>();
 		encounterObservationRequestList.add(encounterObservationRequest);
-
 
 		CreateEncounterRequest vitalsRequest = CreateEncounterRequest.builder()
 				.patient(patientResponse.getUuid())
@@ -194,18 +131,76 @@ public class VisitsCreationTest extends BaseApiTest{
 		softly.assertThat(vitalsRequest.getEncounterType()).isEqualTo(vitalsResponse.getEncounterType().getUuid());
 		softly.assertThat(vitalsRequest.getLocation()).isEqualTo(vitalsResponse.getLocation().getUuid());
 		softly.assertThat(vitalsRequest.getObs().size()).isEqualTo(vitalsResponse.getObs().size());
-
 	}
 
-
 	@Test
-	@DisplayName("D-2.2 Запись результатов приёма (диагноз)")
+	@Tag("P0")
 	@Tag("positive")
-	@Tag("critical")
 	@PatientSession
 	@AppointmentSession
 	@VisitSession
-	public void createDiagnose(){
+	@DisplayName("D-01 API | Checking in a patient for a scheduled appointment")
+	public void openVisitOnAppointment() {
+		loadSessionData();
+		loadTestData();
+
+		assertEquals("Scheduled", appointment.getStatus(),
+				"Новая встреча должна иметь статус Scheduled");
+
+		AppointmentStatusChangeRequest appointmentNewStatus = AppointmentStatusChangeRequest.builder()
+				.toStatus("CheckedIn")
+				.onDate(dateNow)
+				.timeZone("Europe/Moscow")
+				.build();
+
+		AppointmentResponse actualAppointment = new ActionRequester(
+				requestSpecification,
+				AppointmentEndpoint.CHANGE_STATUS,
+				ResponseSpecs.ok())
+				.execute(appointment.getUuid(), appointmentNewStatus)
+				.extract()
+				.as(AppointmentResponse.class);
+
+		ModelAssertions.assertThatModels(appointmentNewStatus, actualAppointment).match(softly);
+
+		VisitResponse visitResponseAfterChangeStatus = new CrudRequester(requestSpecification, VisitEndpoint.GET_BY_UUID, ResponseSpecs.ok())
+				.get(visitResponse.getUuid()).extract().as(VisitResponse.class);
+
+		assertAll(
+				() -> assertNotNull(actualAppointment.getPatient(),
+						"В ответе status-change отсутствует пациент"),
+				() -> assertNotNull(visitResponseAfterChangeStatus.getPatient(),
+						"В ответе GET визита отсутствует пациент"),
+				() -> assertEquals(
+						"CheckedIn", actualAppointment.getStatus(),
+						"Статус не совпадает с ожидаемым CheckedIn"),
+				() -> assertEquals(
+						patientResponse.getUuid(), visitResponse.getPatient().getUuid(),
+						"UUIDы пациента не совпадают"),
+				() -> assertEquals(
+						visitResponse.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
+						"UUID пациентов не совпадают"
+				),
+				() -> assertEquals(visitResponse.getStartDatetime(), visitResponseAfterChangeStatus.getStartDatetime(),
+						"Время визитов не совпадает"),
+				() -> assertEquals(visitResponse.getVisitType().getUuid(),
+						visitResponseAfterChangeStatus.getVisitType().getUuid(),
+						"UUID типа визита не совпадает"),
+				() -> assertEquals(visitResponse.getUuid(), visitResponseAfterChangeStatus.getUuid(),
+						"UUIDы визитов не совпадают"),
+				() -> assertEquals(actualAppointment.getPatient().getUuid(), visitResponseAfterChangeStatus.getPatient().getUuid(),
+						"UUIDы пациентов не совпадают")
+		);
+	}
+
+	@Test
+	@Tag("P0")
+	@Tag("positive")
+	@PatientSession
+	@AppointmentSession
+	@VisitSession
+	@DisplayName("D-02.2 API | Recording a diagnosis during a visit")
+	public void createDiagnose() {
 		loadSessionData();
 		loadTestData();
 
@@ -217,7 +212,6 @@ public class VisitsCreationTest extends BaseApiTest{
 				.obs(List.of())
 				.build();
 
-
 		EncounterResponse visitNoteResponse = new CrudRequester(
 				requestSpecification,
 				EncounterEndpoint.CREATE,
@@ -227,7 +221,6 @@ public class VisitsCreationTest extends BaseApiTest{
 
 		ModelAssertions.assertThatModels(visitNoteRequest, visitNoteResponse);
 
-		// создаем Диагноз
 		DiagnosisRequest diagnosisRequest = DiagnosisRequest.builder().nonCoded("D-2. Запись результатов приёма (наблюдения, диагноз, назначения) — сохранение")
 				.build();
 		CreateDiagnosisRequest createDiagnosisRequest = CreateDiagnosisRequest.builder()
@@ -244,21 +237,19 @@ public class VisitsCreationTest extends BaseApiTest{
 				.extract().as(DiagnosesResponse.class);
 
 		ModelAssertions.assertThatModels(createDiagnosisRequest, diagnosesResponse).match(softly);
-
 	}
 
 	@Test
-	@DisplayName("D-2.3 Запись результатов приёма (назначения)")
+	@Tag("P0")
 	@Tag("positive")
-	@Tag("critical")
 	@PatientSession
 	@AppointmentSession
 	@VisitSession
-	public void createPurpose(){
+	@DisplayName("D-02.3 API | Creating a medication order during a visit")
+	public void createPurpose() {
 		loadSessionData();
 		loadTestData();
 
-		// создаем Назначения
 		ProviderListResponse providerListResponse = new ReferenceRequester(requestSpecification, ReferenceEndpoint.PROVIDERS, ResponseSpecs.ok())
 				.read()
 				.extract().as(ProviderListResponse.class);
@@ -298,7 +289,7 @@ public class VisitsCreationTest extends BaseApiTest{
 						.extract()
 						.as(CareSettingListResponse.class);
 
-		String careSetting =  careSettingListResponse.getResults().stream()
+		String careSetting = careSettingListResponse.getResults().stream()
 				.filter(orderType ->
 						"Outpatient".equals(orderType.getDisplay())
 				)
@@ -355,7 +346,6 @@ public class VisitsCreationTest extends BaseApiTest{
 
 		EncounterResponse encounter = getVisitNoteResponse(getVisitNoteRequest());
 
-
 		CreateOrderRequest orderRequest = CreateOrderRequest.builder()
 				.patient(patientResponse.getUuid())
 				.encounter(encounter.getUuid())
@@ -385,10 +375,10 @@ public class VisitsCreationTest extends BaseApiTest{
 	}
 
 	@Test
-	@DisplayName("D-3. Закрытие визита НЕ меняет статус встречи")
+	@Tag("P0")
 	@Tag("positive")
-	@Tag("critical")
-	public void closeVisitNonChangeStatusAppointment(){
+	@DisplayName("D-03 API | Closing a visit preserves the appointment status")
+	public void closeVisitNonChangeStatusAppointment() {
 		PatientResponse patientResponse1 = entities.createPatient();
 
 		ZonedDateTime dateNowZoneDate = ZonedDateTime.now(ZoneOffset.UTC);
@@ -405,20 +395,20 @@ public class VisitsCreationTest extends BaseApiTest{
 
 		VisitSteps visitSteps = new VisitSteps(requestSpecification);
 		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
-					.visitType(visitTypeUuid)
-					.patient(patientResponse1.getUuid())
-					.startDatetime(dateNow)
-					.location(locationUuid)
-					.build();
+				.visitType(visitTypeUuid)
+				.patient(patientResponse1.getUuid())
+				.startDatetime(dateNow)
+				.location(locationUuid)
+				.build();
 		VisitResponse visitResponse1 = visitSteps.createVisit(visitRequest);
 
-		String appointmentBeforeCloseVisit =  appointmentResponseBefore.getStatus();
+		String appointmentBeforeCloseVisit = appointmentResponseBefore.getStatus();
 
 		VisitResponse closeVisit = visitSteps.closeVisit(visitResponse1.getUuid(), dateNow);
 
 		AppointmentResponse appointmentResponseAfter = new AppointmentSteps(requestSpecification).getAppointment(appointmentResponseBefore.getUuid());
 
-		String appointmentAfterCloseVisit =  appointmentResponseAfter.getStatus();
+		String appointmentAfterCloseVisit = appointmentResponseAfter.getStatus();
 
 		softly.assertThat(closeVisit.isVoided()).isFalse();
 		softly.assertThat(appointmentBeforeCloseVisit).isEqualTo(appointmentAfterCloseVisit);
@@ -429,12 +419,12 @@ public class VisitsCreationTest extends BaseApiTest{
 	}
 
 	@Test
-	@DisplayName("D-4. Пересечение визитов")
+	@Tag("P0")
 	@Tag("negative")
-	@Tag("critical")
 	@PatientSession
 	@AppointmentSession
-	public void overlappingVisits(){
+	@DisplayName("D-04 API | Creating overlapping visits for the same patient — reject")
+	public void overlappingVisits() {
 		patientResponse = SessionStorage.getPatient();
 		appointment = SessionStorage.getAppointment();
 		loadTestData();
@@ -490,15 +480,13 @@ public class VisitsCreationTest extends BaseApiTest{
 		);
 
 		visitSteps.deleteVisit(visit1.getUuid(), "Clean");
-
 	}
 
-
 	@Test
-	@DisplayName("D-5.1 При Missed-встрече визит создаётся, а переход в CheckedIn возвращает ошибку")
+	@Tag("P0")
 	@Tag("negative")
-	@Tag("critical")
 	@PatientSession
+	@DisplayName("D-05.1 API | Visit creation succeeds for a Missed appointment, but check-in is rejected")
 	public void createVisitAndCheckInMissedAppointment() {
 		PatientResponse patient = SessionStorage.getPatient();
 
@@ -510,7 +498,6 @@ public class VisitsCreationTest extends BaseApiTest{
 		String startDateTime = appointmentStart.format(formatter);
 		String endDateTime = appointmentStart.plusMinutes(1).format(formatter);
 
-		// Создаём встречу.
 		CreateAppointmentRequest createAppointmentRequest =
 				CreateAppointmentRequest.builder()
 						.patientUuid(patient.getUuid())
@@ -531,7 +518,6 @@ public class VisitsCreationTest extends BaseApiTest{
 				"В ответе на создание встречи отсутствует uuid"
 		);
 
-		// Переводим встречу в Missed.
 		AppointmentResponse appointmentMissed =
 				entities.changeStatusMissed(appointmentResponse.getUuid());
 
@@ -539,7 +525,6 @@ public class VisitsCreationTest extends BaseApiTest{
 				.as("Встреча не была переведена в статус Missed")
 				.isEqualTo(AppointmentConstants.STATUS_MISSED);
 
-		// Первый запрос сценария интерфейса: создание визита.
 		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
 				.patient(patient.getUuid())
 				.visitType(visitTypeUuid)
@@ -561,7 +546,6 @@ public class VisitsCreationTest extends BaseApiTest{
 				"В ответе на создание визита отсутствует uuid"
 		);
 
-		// Второй запрос сценария интерфейса: попытка перевести Missed в CheckedIn.
 		AppointmentStatusChangeRequest checkInRequest =
 				AppointmentStatusChangeRequest.builder()
 						.toStatus(STATUS_CHECKED_IN)
@@ -604,16 +588,16 @@ public class VisitsCreationTest extends BaseApiTest{
 
 		String stopDateTime = visitResponse.getStopDatetime();
 		softly.assertThat(stopDateTime).isEqualTo(null);
-		// очистка
+
 		new VisitSteps(requestSpecification).deleteVisit(visitResponse.getUuid(), "Clean");
 	}
 
 	@Test
-	@DisplayName("D-5.2. Дефект: создание визита по Missed-встрече должно возвращать ошибку")
+	@Tag("P0")
 	@Tag("negative")
-	@Tag("critical")
 	@PatientSession
 	@Disabled("Known bug: API returns 201 instead of 400/409")
+	@DisplayName("D-05.2 API | Creating a visit for a Missed appointment — reject")
 	public void createVisitForMissedAppointmentShouldBeRejected() {
 		PatientResponse patient = SessionStorage.getPatient();
 
@@ -625,7 +609,6 @@ public class VisitsCreationTest extends BaseApiTest{
 		String startDateTime = appointmentStart.format(formatter);
 		String endDateTime = appointmentStart.plusMinutes(1).format(formatter);
 
-		// Предусловие: создаём встречу.
 		CreateAppointmentRequest createAppointmentRequest =
 				CreateAppointmentRequest.builder()
 						.patientUuid(patient.getUuid())
@@ -646,7 +629,6 @@ public class VisitsCreationTest extends BaseApiTest{
 				"В ответе на создание встречи отсутствует uuid"
 		);
 
-		// Предусловие: переводим встречу в Missed.
 		AppointmentResponse appointmentMissed =
 				entities.changeStatusMissed(appointmentResponse.getUuid());
 
@@ -654,7 +636,6 @@ public class VisitsCreationTest extends BaseApiTest{
 				.as("Встреча не была переведена в статус Missed")
 				.isEqualTo(AppointmentConstants.STATUS_MISSED);
 
-		// Действие: пытаемся создать визит по Missed-встрече.
 		CreateVisitRequest visitRequest = CreateVisitRequest.builder()
 				.patient(patient.getUuid())
 				.visitType(visitTypeUuid)
@@ -662,13 +643,6 @@ public class VisitsCreationTest extends BaseApiTest{
 				.location(appointmentMissed.getLocation().getUuid())
 				.build();
 
-		/*
-		 * Ожидаемое поведение по требованию:
-		 * сервер должен отклонить создание визита и вернуть ошибку.
-		 *
-		 * Текущее фактическое поведение:
-		 * сервер возвращает 201 и создаёт активный визит.
-		 */
 		ApiErrorResponse visitErrorResponse = new CrudRequester(
 				requestSpecification,
 				VisitEndpoint.CREATE,
@@ -705,7 +679,7 @@ public class VisitsCreationTest extends BaseApiTest{
 	}
 
 
-	private EncounterResponse getVisitNoteResponse(CreateEncounterRequest visitNoteRequest){
+	private EncounterResponse getVisitNoteResponse(CreateEncounterRequest visitNoteRequest) {
 
 		EncounterResponse visitNoteResponse = new CrudRequester(
 				requestSpecification,
@@ -717,7 +691,7 @@ public class VisitsCreationTest extends BaseApiTest{
 		return visitNoteResponse;
 	}
 
-	private CreateEncounterRequest getVisitNoteRequest(){
+	private CreateEncounterRequest getVisitNoteRequest() {
 		CreateEncounterRequest visitNoteRequest = CreateEncounterRequest.builder()
 				.patient(patientResponse.getUuid())
 				.visit(visitResponse.getUuid())
@@ -727,9 +701,5 @@ public class VisitsCreationTest extends BaseApiTest{
 				.build();
 
 		return visitNoteRequest;
-
 	}
-
-
-
 }
