@@ -1,4 +1,10 @@
 # OpenMRS + Selenoid для прогона автотестов в CI.
+# Поднимается только на время job и умирает после неё — стенд не нужен.
+# Положи файл в корень проекта рядом с pom.xml.
+#
+# api-tests job поднимает:  db backend
+# ui-tests job поднимает:   db backend frontend gateway selenoid
+
 services:
   db:
     image: mariadb:10.11
@@ -22,7 +28,6 @@ services:
       OMRS_CONFIG_MODULE_WEB_ADMIN: "true"
       OMRS_CONFIG_AUTO_UPDATE_DATABASE: "true"
       OMRS_CONFIG_CREATE_TABLES: "true"
-      OMRS_CONFIG_HAS_CURRENT_OPENMRS_DATABASE: "true"
       OMRS_CONFIG_CONNECTION_SERVER: db
       OMRS_CONFIG_CONNECTION_DATABASE: openmrs
       OMRS_CONFIG_CONNECTION_USERNAME: openmrs
@@ -36,12 +41,14 @@ services:
       retries: 60
       start_period: 120s
 
+  # SPA-фронтенд O3 (то, что ты видишь в браузере)
   frontend:
     image: openmrs/openmrs-reference-application-3-frontend:nightly
     depends_on:
       backend:
         condition: service_healthy
 
+  # Раздаёт фронтенд на / и API на /openmrs по одному порту 8080
   gateway:
     image: openmrs/openmrs-reference-application-3-gateway:nightly
     depends_on:
@@ -50,7 +57,7 @@ services:
       frontend:
         condition: service_started
     ports:
-      - "80:80"
+      - "8080:80"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/openmrs"]
       interval: 10s
@@ -58,6 +65,7 @@ services:
       retries: 60
       start_period: 60s
 
+  # Запускает браузер в контейнере, к нему подключаются UI-тесты по сети
   selenoid:
     image: aerokube/selenoid:latest
     ports:
