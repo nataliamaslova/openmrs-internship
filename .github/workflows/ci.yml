@@ -1,7 +1,5 @@
 name: CI — автотесты
 
-# Когда запускать: при пуше в dev, в каждый Pull Request в dev
-# и вручную с выбором: все тесты / только API / только UI
 on:
   push:
     branches: [ dev ]
@@ -16,7 +14,6 @@ on:
         default: all
 
 jobs:
-  # ---------- Сборка + статический анализ: без Docker, быстро ----------
   build-and-analysis:
     name: Сборка и статический анализ
     runs-on: ubuntu-latest
@@ -32,26 +29,18 @@ jobs:
           java-version: '21'
           cache: maven
 
-      # Проверка, что код вообще компилируется (main + test-классы).
-      # mvn test из других джоб тоже компилирует, но там обратная связь через 15 минут,
-      # а здесь — за 2 минуты и без поднятия OpenMRS.
       - name: Сборка проекта (без запуска тестов)
-        run: mvn clean test-compile -DskipTests
+        run: mvn -ntp -B clean test-compile -DskipTests
 
-      # SpotBugs: ищет реальные потенциальные баги (NPE, утечки, неправильные сравнения)
       - name: SpotBugs
-        run: mvn -DskipTests com.github.spotbugs:spotbugs-maven-plugin:4.8.6.0:spotbugs
+        run: mvn -ntp -B -DskipTests com.github.spotbugs:spotbugs-maven-plugin:4.8.6.0:spotbugs
 
-      # Checkstyle: проверяет стиль кода (форматирование, именование)
       - name: Checkstyle
-        run: mvn -DskipTests org.apache.maven.plugins:maven-checkstyle-plugin:3.3.1:checkstyle
+        run: mvn -ntp -B -DskipTests org.apache.maven.plugins:maven-checkstyle-plugin:3.5.0:checkstyle
 
-      # PMD: антипаттерны и подозрительные конструкции
       - name: PMD
-        run: mvn -DskipTests org.apache.maven.plugins:maven-pmd-plugin:3.21.2:pmd
+        run: mvn -ntp -B -DskipTests org.apache.maven.plugins:maven-pmd-plugin:3.21.2:pmd
 
-      # Отчёты анализа сохраняем артефактами — джоба красной не станет,
-      # команда сначала посмотрит нарушения и решит, какие правила важны.
       - name: Сохранить отчёты анализа
         if: always()
         uses: actions/upload-artifact@v4
@@ -63,8 +52,6 @@ jobs:
             target/pmd.xml
           retention-days: 14
 
-  # ---------- API-тесты: нужны только база и бэкенд ----------
-  # Ручной запуск с выбором "ui" эту джобу пропускает
   api-tests:
     name: API-тесты (OpenMRS в Docker + Allure)
     if: github.event_name != 'workflow_dispatch' || inputs.suites == 'all' || inputs.suites == 'api'
@@ -84,16 +71,17 @@ jobs:
       - name: Поднять OpenMRS-бэкенд (база + бэкенд)
         run: docker compose -f docker-compose.ci.yml up -d --wait db backend
 
-      # Имена переменных = ключи из config.properties (читает Config.getProperty).
-      # Тесты бегут на раннере, OpenMRS тоже на раннере → localhost корректен.
+      - name: Проверить, что REST API отвечает
+        run: curl -i -u admin:Admin123 http://localhost:8080/openmrs/ws/rest/v1/session
+
       - name: Запуск API-тестов
-        run: mvn clean test -Dtest="org.openmrs.testing.api.**"
+        run: mvn -ntp -B clean test -Dtest="org.openmrs.testing.api.**"
         env:
           host: http://localhost:8080/openmrs
 
       - name: Сформировать Allure-отчёт
         if: always()
-        run: mvn io.qameta.allure:allure-maven:2.12.0:report
+        run: mvn -ntp -B io.qameta.allure:allure-maven:2.12.0:report
 
       - name: Сохранить Allure-отчёт
         if: always()
@@ -111,8 +99,6 @@ jobs:
           path: target/surefire-reports/
           retention-days: 14
 
-  # ---------- UI-тесты: нужны база, бэкенд, фронтенд, gateway и Selenoid ----------
-  # Ручной запуск с выбором "api" эту джобу пропускает
   ui-tests:
     name: UI-тесты (Selenoid в Docker + Allure)
     if: github.event_name != 'workflow_dispatch' || inputs.suites == 'all' || inputs.suites == 'ui'
@@ -132,19 +118,16 @@ jobs:
       - name: Поднять OpenMRS (база + бэкенд + фронтенд + gateway) и Selenoid
         run: docker compose -f docker-compose.ci.yml up -d --wait db backend frontend gateway selenoid
 
-      # Тесты бегут на раннере → selenoid.url и host через localhost.
-      # А браузер живёт внутри контейнера Selenoid → для него OpenMRS доступен
-      # только через host.docker.internal (проброс настроен в browsers.json).
       - name: Запуск UI-тестов
-        run: mvn clean test -Dtest="org.openmrs.testing.ui.**"
+        run: mvn -ntp -B clean test -Dtest="org.openmrs.testing.ui.**"
         env:
           host: http://localhost:8080/openmrs
           selenoid.url: http://localhost:4444/wd/hub
-          ui.host: http://host.docker.internal:8080
+          ui.host: http://host.docker.internal:80/openmrs
 
       - name: Сформировать Allure-отчёт
         if: always()
-        run: mvn io.qameta.allure:allure-maven:2.12.0:report
+        run: mvn -ntp -B io.qameta.allure:allure-maven:2.12.0:report
 
       - name: Сохранить Allure-отчёт
         if: always()
