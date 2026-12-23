@@ -42,7 +42,7 @@ jobs:
         run: mvn -ntp -B -DskipTests "-Dcheckstyle.excludes=**/ModelComparator.java" org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:checkstyle
 
       - name: PMD
-        run: mvn -ntp -B -DskipTests org.apache.maven.plugins:maven-pmd-plugin:3.21.2:pmd
+        run: mvn -ntp -B -DskipTests org.apache.maven.plugins:maven-pmd-plugin:3.25.0:pmd
 
       - name: Сохранить отчёты анализа
         if: always()
@@ -75,12 +75,28 @@ jobs:
         run: docker compose -f docker-compose.ci.yml up -d --wait db backend
 
       - name: Проверить, что REST API отвечает
-        run: curl -i -u admin:Admin123 http://localhost:8080/openmrs/ws/rest/v1/session
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf -u admin:Admin123 http://localhost:8080/openmrs/ws/rest/v1/session | grep -q "authenticated"; then
+              echo "REST API is ready"
+              exit 0
+            fi
+            echo "Waiting for REST API... attempt $i/30"
+            sleep 2
+          done
+          echo "REST API did not become ready"
+          curl -i -u admin:Admin123 http://localhost:8080/openmrs/ws/rest/v1/session || true
+          exit 1
+        timeout-minutes: 2
 
       - name: Запуск API-тестов
         run: mvn -ntp -B clean test -Dtest="org.openmrs.testing.api.**"
         env:
           host: http://localhost:8080/openmrs
+
+      - name: Очистить Docker-контейнеры после тестов
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down --remove-orphans
 
       - name: Сформировать Allure-отчёт
         if: always()
@@ -118,6 +134,9 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Очистить Docker-контейнеры перед запуском
+        run: docker compose -f docker-compose.ci.yml down --remove-orphans
+
       - name: Поднять OpenMRS (база + бэкенд + фронтенд + gateway) и Selenoid
         run: docker compose -f docker-compose.ci.yml up -d --wait db backend frontend gateway selenoid
 
@@ -147,3 +166,7 @@ jobs:
           name: surefire-reports-ui
           path: target/surefire-reports/
           retention-days: 14
+
+      - name: Очистить Docker-контейнеры после тестов
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down --remove-orphans
