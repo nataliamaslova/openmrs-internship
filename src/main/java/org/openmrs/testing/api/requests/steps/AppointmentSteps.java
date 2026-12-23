@@ -1,9 +1,18 @@
 package org.openmrs.testing.api.requests.steps;
 
-import static org.openmrs.testing.api.constants.AppointmentConstants.*;
+import static org.openmrs.testing.api.constants.AppointmentConstants.DEFAULT_DURATION_MINUTES;
+import static org.openmrs.testing.api.constants.AppointmentConstants.KIND_SCHEDULED;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CANCELLED;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CHECKED_IN;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_MISSED;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_SCHEDULED;
 
 import io.restassured.specification.RequestSpecification;
-import org.openmrs.testing.api.models.appointment_request.*;
+import org.openmrs.testing.api.models.appointment_request.AppointmentProviderRequest;
+import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
+import org.openmrs.testing.api.models.appointment_request.AppointmentStatusChangeRequest;
+import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.appointment_request.CreateRecurringAppointmentsRequest;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.appointment_response.RecurringAppointmentResponse;
 import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
@@ -13,7 +22,9 @@ import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import io.restassured.response.Response;
 
-import java.time.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 import java.time.OffsetDateTime;

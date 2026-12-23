@@ -1,0 +1,131 @@
+name: Run tests
+
+# Триггер
+on: [ push, workflow_dispatch ]
+
+jobs: # Этапы работы пайплайна
+
+  # 1. Проверка кода до тестов: при ошибке прогон падает, стенд не поднимается
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: '21'
+          cache: maven
+
+      # Сборка: компилируется код тест-фреймворка
+      - name: Compile
+        run: ./mvnw -B test-compile
+
+      # Статический анализ: правила в checkstyle.xml
+      # Выполняется и после ошибки сборки — видны обе проблемы
+      - name: Checkstyle
+        if: ${{ !cancelled() }}
+        run: ./mvnw -B checkstyle:check
+
+
+  # 2. Поднятие стенда OpenMRS и Selenoid (docker-compose.yml); прогон тестов
+  tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # В docker-compose.yml наружу открыт только gateway на 80 порту,
+      # он проксирует /openmrs на backend. Порт 8080 backend наружу не публикуется,
+      # поэтому host из config.properties (localhost:8080) в CI переопределяется.
+      OPENMRS_HOST: http://localhost:80/openmrs
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: '21'
+          cache: maven
+
+      # Cтенд стартует (docker-compose.yml)
+      - name: Start OpenMRS
+        run: docker compose up -d
+
+      # Первый старт OpenMRS 3 с созданием БД занимает 10–20 минут.
+      # Ждём, пока REST API через gateway начнёт отвечать 200.
+      - name: Wait for OpenMRS
+        run: |
+          url="$OPENMRS_HOST/ws/rest/v1/session"
+          for i in $(seq 1 180); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+            if [ "$code" = "200" ]; then
+              echo "OpenMRS is up after ~$((i*10))s"
+              exit 0
+            fi
+            if [ $((i % 6)) -eq 0 ]; then
+              echo "Still waiting (~$((i*10))s), HTTP $code"
+              docker compose ps
+            fi
+            sleep 10
+          done
+          echo "OpenMRS did not start in 30 minutes"
+          exit 1
+
+      # Selenoid запускает уже скачанные образы браузеров: скачиваем
+      - name: Pull browser images
+        run: BROWSER=chrome selenoid/pull-browsers.sh
+
+      # Config.getProperty() сначала читает System properties, поэтому -Dhost переопределяет config.properties
+      # Тесты с тегом known-bug — заведомо падающие, в CI исключены
+      - name: Run all tests
+        run: >
+          ./mvnw -B test -q
+          "-Dhost=$OPENMRS_HOST"
+          "-Dui.host=http://gateway/openmrs"
+          "-Dselenoid.enableVideo=false"
+          "-Dselenoid.enableVNC=false"
+          "-DexcludedGroups=known-bug"
+          "-Dsurefire.failIfNoSpecifiedTests=false"
+
+      # Отчёты сохраняются всегда, в том числе при упавших тестах
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/test-timings/
+          retention-days: 14
+          if-no-files-found: warn
+
+      # При падении — логи контейнеров, чтобы понять, что случилось со стендом
+      - name: Upload UI failure reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-failure-reports
+          path: build/reports/tests/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Dump container logs
+        if: ${{ failure() }}
+        run: |
+          docker compose ps -a > docker-logs.txt
+          docker compose logs --no-color >> docker-logs.txt
+
+      - name: Upload container logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: docker-logs
+          path: docker-logs.txt
+          retention-days: 7
+
+      - name: Stop OpenMRS
+        if: ${{ always() }}
+        run: docker compose down -v

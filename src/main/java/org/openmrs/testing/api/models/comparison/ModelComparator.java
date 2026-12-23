@@ -33,7 +33,9 @@ public final class ModelComparator {
     private static final DateTimeFormatter OFFSET_WITHOUT_COLON = new DateTimeFormatterBuilder()
             .append(DateTimeFormatter.ISO_LOCAL_DATE_TIME).appendOffset("+HHMM", "Z").toFormatter();
 
-    /** Элемент списка в пути: names[0] */
+    /**
+     * Элемент списка в пути: names[0]
+     */
     private static final Pattern INDEXED_FIELD = Pattern.compile("(\\w+)\\[(\\d+)]");
 
     private final ModelComparisonConfigLoader configLoader;
@@ -154,23 +156,35 @@ public final class ModelComparator {
     }
 
     private Object normalize(Object value, Type requestType, boolean expected, ComparisonMode mode) {
-        if (value == null) return null;
-        if (mode == ComparisonMode.INSTANT) return instant(value).truncatedTo(ChronoUnit.MILLIS);
-        if (mode == ComparisonMode.DATE) return localDate(value);
-        if (mode == ComparisonMode.UNORDERED) assertThat(value).isInstanceOf(Collection.class);
+        if (value == null) {
+            return null;
+        }
+        if (mode == ComparisonMode.INSTANT) {
+            return instant(value).truncatedTo(ChronoUnit.MILLIS);
+        }
+        if (mode == ComparisonMode.DATE) {
+            return localDate(value);
+        }
+        if (mode == ComparisonMode.UNORDERED) {
+            assertThat(value).isInstanceOf(Collection.class);
+        }
         if (value instanceof Collection<?> items) {
             Type itemType = requestType instanceof ParameterizedType list
                     ? list.getActualTypeArguments()[0] : Object.class;
             var normalized = items.stream()
                     .map(item -> normalize(item, itemType, expected, ComparisonMode.EXACT))
                     .toList();
-            if (mode != ComparisonMode.UNORDERED) return normalized;
+            if (mode != ComparisonMode.UNORDERED) {
+                return normalized;
+            }
             Map<Object, Integer> counts = new LinkedHashMap<>();
             normalized.forEach(item -> counts.merge(item, 1, Integer::sum));
             return counts;
         }
         ComparisonRule nestedRule = configLoader.getRuleFor(rawClass(requestType));
-        if (nestedRule != null) return project(value, nestedRule, expected);
+        if (nestedRule != null) {
+            return project(value, nestedRule, expected);
+        }
         if (value instanceof Number number) {
             BigDecimal decimal = new BigDecimal(number.toString()).stripTrailingZeros();
             return decimal.scale() < 0 ? decimal.setScale(0) : decimal;
@@ -222,8 +236,12 @@ public final class ModelComparator {
     }
 
     private static Class<?> rawClass(Type type) {
-        if (type instanceof Class<?> modelClass) return modelClass;
-        if (type instanceof ParameterizedType generic) return (Class<?>) generic.getRawType();
+        if (type instanceof Class<?> modelClass) {
+            return modelClass;
+        }
+        if (type instanceof ParameterizedType generic) {
+            return (Class<?>) generic.getRawType();
+        }
         return Object.class;
     }
 
@@ -264,11 +282,16 @@ public final class ModelComparator {
         }
     }
 
-    private record FieldValue(Object value, Type type) {}
+    private record FieldValue(Object value, Type type) {
+    }
 
     public record ComparisonResult(String failureMessage) {
-        public boolean isSuccess() { return failureMessage == null; }
-        @Override public String toString() {
+        public boolean isSuccess() {
+            return failureMessage == null;
+        }
+
+        @Override
+        public String toString() {
             return isSuccess() ? "All configured model fields match." : failureMessage;
         }
     }

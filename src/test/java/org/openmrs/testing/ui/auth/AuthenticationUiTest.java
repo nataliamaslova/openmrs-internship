@@ -15,12 +15,12 @@ class AuthenticationUiTest extends BaseUiTest {
 
     @Test
     @Tag("P0")
-	@Tag("positive")
-	@DisplayName("A-01 UI | Logging in and out as a valid user")
+    @Tag("positive")
+    @DisplayName("A-01 UI | Logging in and out as a valid user")
     void validUserCanLoginAndLogout() {
         var homePage = loginAsAdminAtOutpatientClinic();
 
-		String sessionId = browserSessionId();
+        String sessionId = browserSessionId();
         AuthSteps auth = new AuthSteps();
 
         SessionResponse activeSession = auth.sessionInfo(sessionId);

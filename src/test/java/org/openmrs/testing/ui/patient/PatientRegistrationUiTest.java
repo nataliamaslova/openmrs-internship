@@ -13,51 +13,51 @@ import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertTh
 @Tag("ui")
 public class PatientRegistrationUiTest extends BaseUiTest {
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
-	@DisplayName("B-01 UI | Registering a patient with a full set of valid data")
-	void registersPatientWithFullValidDataViaUi() {
-		var expectedPerson =
-				new TestDataFactory(getRequestSpecification()).validPersonWithPhone();
+    @Test
+    @Tag("P0")
+    @Tag("positive")
+    @DisplayName("B-01 UI | Registering a patient with a full set of valid data")
+    void registersPatientWithFullValidDataViaUi() {
+        var expectedPerson =
+                new TestDataFactory(getRequestSpecification()).validPersonWithPhone();
 
-		var name = expectedPerson.getNames().getFirst();
+        var name = expectedPerson.getNames().getFirst();
 
-		var homePage = loginAsAdminAtOutpatientClinic();
+        var homePage = loginAsAdminAtOutpatientClinic();
 
-		homePage.header()
-				.openPatientRegistration()
-				.fillPatientForm(expectedPerson)
-				.registerPatient();
+        homePage.header()
+                .openPatientRegistration()
+                .fillPatientForm(expectedPerson)
+                .registerPatient();
 
-		var patientSteps = new PatientSteps(getRequestSpecification());
-		String patientName = name.getGivenName() + " " + name.getFamilyName();
+        var patientSteps = new PatientSteps(getRequestSpecification());
+        String patientName = name.getGivenName() + " " + name.getFamilyName();
 
-		var patientUuids = patientSteps.findPatientUuids(patientName);
+        var patientUuids = patientSteps.findPatientUuids(patientName);
 
-		patientUuids.stream()
-				.findFirst()
-				.ifPresent(this::registerPatientForCleanup);
+        patientUuids.stream()
+                .findFirst()
+                .ifPresent(this::registerPatientForCleanup);
 
-		assertThat(patientUuids)
-				.as("patient found by the submitted name")
-				.hasSize(1);
+        assertThat(patientUuids)
+                .as("patient found by the submitted name")
+                .hasSize(1);
 
-		String patientUuid = patientUuids.getFirst();
+        String patientUuid = patientUuids.getFirst();
 
-		var savedPatient = patientSteps.getPatient(patientUuid);
-		assertThatModels(expectedPerson, savedPatient.getPerson()).match();
+        var savedPatient = patientSteps.getPatient(patientUuid);
+        assertThatModels(expectedPerson, savedPatient.getPerson()).match();
 
-		assertThat(savedPatient.isVoided())
-				.as("registered patient is active")
-				.isFalse();
+        assertThat(savedPatient.isVoided())
+                .as("registered patient is active")
+                .isFalse();
 
-		assertThat(savedPatient.getPerson().getPreferredName().getMiddleName())
-				.isEqualTo(name.getMiddleName());
+        assertThat(savedPatient.getPerson().getPreferredName().getMiddleName())
+                .isEqualTo(name.getMiddleName());
 
-		String expectedPhone = expectedPerson.getAttributes().getFirst().getValue();
-		assertThat(savedPatient.getPerson().getAttributes())
-				.anySatisfy(attribute ->
-						assertThat(attribute.getValue()).isEqualTo(expectedPhone));
-	}
+        String expectedPhone = expectedPerson.getAttributes().getFirst().getValue();
+        assertThat(savedPatient.getPerson().getAttributes())
+                .anySatisfy(attribute ->
+                        assertThat(attribute.getValue()).isEqualTo(expectedPhone));
+    }
 }
