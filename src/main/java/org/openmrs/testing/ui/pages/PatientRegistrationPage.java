@@ -108,6 +108,7 @@ public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
 
     public void registerPatient() {
         locators.getRegisterPatientButton().shouldBe(visible).click();
+        locators.getRegistrationSuccessMessage().shouldBe(visible);
         locators.getPageTitle().should(disappear);
     }
 }

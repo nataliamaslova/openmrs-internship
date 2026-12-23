@@ -25,10 +25,15 @@ import static com.codeborne.selenide.WebDriverConditions.urlContaining;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
+@Tag("ui")
 class F01UiTest extends BaseUiTest {
+
+    private static final String APPOINTMENT_LOCATION =
+            Config.getProperty("patient.locationName");
 
     @Test
     @Tag("P0")
+    @Tag("positive")
     @DisplayName("F-01 UI E2E | Patient registration, appointment completion and visit history")
     void registersPatientCompletesAppointmentAndConfirmsVisitHistory() {
         var expectedPerson =
@@ -36,18 +41,15 @@ class F01UiTest extends BaseUiTest {
 
         var name = expectedPerson.getNames().getFirst();
 
-        // ШАГ 1. Войти через UI и открыть главную O3.
         var homePage = loginAsAdminAtOutpatientClinic();
 
-        // API: проверить сессию, созданную UI-входом.
         String sessionId = browserSessionId();
         SessionResponse session = new AuthSteps().sessionInfo(sessionId);
 
         assertThat(session.isAuthenticated()).isTrue();
         assertThat(session.getUser().getDisplay())
-                .isEqualTo(Config.getProperty("admin.username"));
+                .isEqualTo(ADMIN_USERNAME);
 
-        // ШАГ 2. Заполнить форму через UI и зарегистрировать пациента.
         homePage.header()
                 .openPatientRegistration()
                 .fillPatientForm(expectedPerson)
@@ -56,7 +58,6 @@ class F01UiTest extends BaseUiTest {
         var patientSteps = new PatientSteps(getRequestSpecification());
         String patientLookupName = name.getGivenName() + " " + name.getFamilyName();
 
-        // API: найти созданную карточку, чтобы получить UUID для следующих шагов.
         var patientUuids = patientSteps.findPatientUuids(patientLookupName);
         patientUuids.stream()
                 .findFirst()
@@ -68,7 +69,6 @@ class F01UiTest extends BaseUiTest {
 
         String patientUuid = patientUuids.getFirst();
 
-        // API: проверить сохранённые данные пациента.
         var savedPatient = patientSteps.getPatient(patientUuid);
 
         assertThatModels(expectedPerson, savedPatient.getPerson()).match();
@@ -80,7 +80,6 @@ class F01UiTest extends BaseUiTest {
                 .anySatisfy(attribute ->
                         assertThat(attribute.getValue()).isEqualTo(expectedPhone));
 
-        // ШАГ 3. Найти этого пациента через UI и открыть его карточку.
         String patientDisplayName =
                 savedPatient.getPerson().getPreferredName().getDisplay();
         String openMrsId = savedPatient.getIdentifiers().getFirst().getIdentifier();
@@ -99,14 +98,11 @@ class F01UiTest extends BaseUiTest {
                 "/patient/" + patientUuid + "/chart/"
         ));
 
-        // API: проверить, что поиск по имени возвращает того же пациента.
         var patientSearchResults =
                 patientSteps.findPatientUuids(patientDisplayName);
 
         assertThat(patientSearchResults).contains(patientUuid);
 
-        // ШАГ 4. Создать встречу через UI. Тип не выбираем,
-        // чтобы проверить, что системе назначается Scheduled по умолчанию.
         var service = new AppointmentServiceSteps(getRequestSpecification())
                 .getFirstExistingService();
 
@@ -118,7 +114,7 @@ class F01UiTest extends BaseUiTest {
                 .openAppointments()
                 .addAppointment()
                 .fillAppointmentDetails(
-                        Config.getProperty("patient.locationName"),
+                        APPOINTMENT_LOCATION,
                         service.getName(),
                         appointmentStart,
                         AppointmentConstants.DEFAULT_DURATION_MINUTES
@@ -127,7 +123,6 @@ class F01UiTest extends BaseUiTest {
                 .shouldBeOpened()
                 .shouldHaveAppointment();
 
-        // API: найти встречу, зарегистрировать её на очистку и проверить статус.
         var appointmentSteps = new AppointmentSteps(getRequestSpecification());
         var savedAppointment = appointmentSteps.findByPatientServiceAndStartTime(
                 patientUuid,
@@ -141,7 +136,6 @@ class F01UiTest extends BaseUiTest {
                 .as("new appointment has the default Scheduled status")
                 .isEqualTo(AppointmentConstants.STATUS_SCHEDULED);
 
-        // ШАГ 5. Отметить прибытие пациента и открыть визит через UI.
         var visitSteps = new VisitSteps(getRequestSpecification());
         var visitType = visitSteps.getFirstAvailableVisitType();
 
@@ -153,7 +147,6 @@ class F01UiTest extends BaseUiTest {
                 .selectVisitType(visitType.getDisplay())
                 .startVisit();
 
-        // API: получить созданный визит и сразу зарегистрировать его закрытие при очистке.
         var activeVisits = visitSteps.getPatientVisits(patientUuid).stream()
                 .filter(visit -> visit.getStopDatetime() == null || visit.getStopDatetime().isBlank())
                 .toList();
@@ -162,7 +155,6 @@ class F01UiTest extends BaseUiTest {
                 .filter(uuid -> uuid != null && !uuid.isBlank())
                 .forEach(this::registerVisitForClosure);
 
-        // API: подтвердить, что встреча отмечена как CheckedIn.
         var checkedInAppointment = appointmentSteps.getAppointment(savedAppointment.getUuid());
         assertThat(checkedInAppointment.getStatus())
                 .as("appointment is checked in after starting the visit")
@@ -185,7 +177,6 @@ class F01UiTest extends BaseUiTest {
 
         String diagnosis = Concept.PULP_AND_PERIAPICAL_TISSUE_DISEASE.getDisplay();
 
-        // ШАГ 6. Добавить диагноз через UI.
         patientChartPage
                 .open()
                 .shouldBeOpened()
@@ -194,7 +185,6 @@ class F01UiTest extends BaseUiTest {
                 .markDiagnosisAsPrimary(diagnosis)
                 .save();
 
-        // API: найти созданный Visit Note encounter и зарегистрировать его на очистку.
         var visitWithNote = visitSteps.getVisit(visitUuid);
         var visitNoteEncounters = visitWithNote.getEncounters().stream()
                 .filter(encounter -> encounter.getDisplay() != null
@@ -216,7 +206,6 @@ class F01UiTest extends BaseUiTest {
         assertThat(savedEncounter.isVoided()).isFalse();
         assertThat(savedEncounter.getVisit().getUuid()).isEqualTo(visitWithNote.getUuid());
 
-        // API: проверить, что диагноз сохранён для пациента в этом encounter.
         var savedDiagnoses = savedEncounter.getDiagnoses();
         savedDiagnoses.stream()
                 .map(diagnosisResponse -> diagnosisResponse.getUuid())
@@ -234,13 +223,11 @@ class F01UiTest extends BaseUiTest {
         assertThat(savedDiagnoses.getFirst().getDisplay())
                 .contains(diagnosis);
 
-        // ШАГ 7. Завершить активный визит через UI.
         patientChartPage
                 .open()
                 .shouldBeOpened()
                 .endActiveVisit();
 
-        // API: подтвердить дату закрытия визита и неизменность статуса встречи.
         var closedVisit = visitSteps.getVisit(visitUuid);
         assertThat(closedVisit.getStopDatetime())
                 .as("visit has a stop date after ending it in the UI")
@@ -253,7 +240,6 @@ class F01UiTest extends BaseUiTest {
                 .as("closing the visit does not change the appointment status")
                 .isEqualTo(AppointmentConstants.STATUS_CHECKED_IN);
 
-        // ШАГ 8. Перевести встречу в Completed через UI и убедиться, что статус виден в карточке.
         patientChartPage
                 .openAppointments()
                 .editAppointment()
@@ -263,7 +249,6 @@ class F01UiTest extends BaseUiTest {
                 .shouldBeOpened()
                 .shouldDisplayAppointmentStatus(AppointmentConstants.STATUS_COMPLETED);
 
-        // API: подтвердить Completed и наличие закрытого визита с Visit Note в истории пациента.
         var completedAppointment = appointmentSteps.getAppointment(savedAppointment.getUuid());
         assertThat(completedAppointment.getStatus())
                 .as("appointment is manually completed in the UI")

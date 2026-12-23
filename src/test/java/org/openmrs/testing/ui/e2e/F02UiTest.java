@@ -3,8 +3,8 @@ package org.openmrs.testing.ui.e2e;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.openmrs.testing.api.TestEntityManager;
 import org.openmrs.testing.api.constants.AppointmentConstants;
-import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.appointment_response.AppointmentServiceResponse;
@@ -18,8 +18,8 @@ import org.openmrs.testing.ui.BaseUiTest;
 import org.openmrs.testing.ui.pages.HomePage;
 import org.openmrs.testing.ui.pages.PatientChartPage;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +29,7 @@ import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertTh
 class F02UiTest extends BaseUiTest {
     private static final String APPOINTMENT_LOCATION =
             Config.getProperty("patient.locationName");
+    private static final int APPOINTMENT_DAYS_AHEAD = 2;
 
     @Test
     @Tag("P1")
@@ -76,9 +77,9 @@ class F02UiTest extends BaseUiTest {
         AppointmentServiceResponse service = new AppointmentServiceSteps(getRequestSpecification())
                 .getFirstExistingService();
 
-        LocalDateTime appointmentStart = RandomData.randomFutureDateTime()
-                .withSecond(0)
-                .withNano(0);
+        LocalDateTime appointmentStart = new TestEntityManager(getRequestSpecification())
+                .createDateTime(APPOINTMENT_DAYS_AHEAD, ZoneId.systemDefault())
+                .toLocalDateTime();
 
         patientChartPage
                 .openAppointments()
@@ -111,15 +112,15 @@ class F02UiTest extends BaseUiTest {
                 .shouldBeOpened()
                 .shouldHaveNoUpcomingAppointments();
 
-        LocalDate appointmentDate = appointmentStart.toLocalDate();
+        AppointmentResponse cancelledAppointment = appointmentSteps.getAppointment(firstAppointment.getUuid());
+        assertThat(cancelledAppointment.getStatus()).isEqualTo(AppointmentConstants.STATUS_CANCELLED);
 
         homePage
                 .open()
                 .shouldBeOpened()
                 .openAppointments()
                 .shouldBeOpened()
-                .selectAppointmentDate(appointmentDate)
-                .shouldHaveAppointments()
+                .selectAppointmentDate(appointmentStart.toLocalDate())
                 .shouldShowCorrectAppointmentStatus(
                         openMrsId,
                         AppointmentConstants.STATUS_CANCELLED
@@ -137,9 +138,6 @@ class F02UiTest extends BaseUiTest {
                 .addAppointment()
                 .shouldBeOpened();
 
-        AppointmentResponse cancelledAppointment = appointmentSteps.getAppointment(firstAppointment.getUuid());
-
-        assertThat(cancelledAppointment.getStatus()).isEqualTo(AppointmentConstants.STATUS_CANCELLED);
         assertThat(patientSteps.getPatient(patientUuid).isVoided()).isFalse();
     }
 }

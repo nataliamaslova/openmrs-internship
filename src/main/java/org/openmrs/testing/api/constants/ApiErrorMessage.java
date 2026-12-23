@@ -12,4 +12,5 @@ public final class ApiErrorMessage {
             "[Appointment status can not be changed from Missed to CheckedIn]";
     public static final String USER_DOES_NOT_HAVE_PRIVILEGE =
             "User is logged in but doesn't have the relevant privilege [Privileges required: View Appointments,Manage Appointments]";
+    public static final String MAXIMUM_LENGTH_MESSAGE_TEMPLATE = "maximum length of %s";
 }

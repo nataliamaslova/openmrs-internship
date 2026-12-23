@@ -103,6 +103,15 @@ jobs: # Этапы работы пайплайна
           if-no-files-found: warn
 
       # При падении — логи контейнеров, чтобы понять, что случилось со стендом
+      - name: Upload UI failure reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-failure-reports
+          path: build/reports/tests/
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Dump container logs
         if: ${{ failure() }}
         run: |

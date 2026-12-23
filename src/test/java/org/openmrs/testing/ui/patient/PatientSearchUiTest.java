@@ -15,39 +15,38 @@ import java.util.Map;
 import static com.codeborne.selenide.Selenide.webdriver;
 import static com.codeborne.selenide.WebDriverConditions.urlContaining;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.openmrs.testing.api.constants.TestMessages.SEARCH_QUERY_MESSAGE;
 
+@Tag("ui")
 public class PatientSearchUiTest extends BaseUiTest {
+    private static final String SEARCH_BY_NAME = "name";
+    private static final String SEARCH_BY_ID = "OpenMRS ID";
+    private static final String PATIENT_CHART_PATH = "/patient/%s/chart/";
 
-    @PatientSession
     @ParameterizedTest(name = "Find patient by {0}")
-    @ValueSource(strings = {"name", "OpenMRS ID"})
-    @DisplayName("B-11 UI | Find a patient immediately after registration")
+    @ValueSource(strings = {SEARCH_BY_NAME, SEARCH_BY_ID})
+    @Tag("P1")
     @Tag("positive")
-    @Tag("critical")
+    @PatientSession
+    @DisplayName("B-11 UI | Find a patient immediately after registration")
     void findsNewlyRegisteredPatient(String searchBy) {
-        //get patient id
         String patientUuid = SessionStorage.getPatient().getUuid();
 
         PatientSearchData patient = PatientSearchData.load(getRequestSpecification(), patientUuid);
 
-        //текст, который тест введёт в строку поиска
-        String query = Map.of("name", patient.fullName(), "OpenMRS ID", patient.openMrsId()).get(searchBy);
+        String query = Map.of(SEARCH_BY_NAME, patient.fullName(), SEARCH_BY_ID, patient.openMrsId()).get(searchBy);
 
-        assertThat(query).as("Search query for %s", searchBy).isNotBlank();
+        assertThat(query).as(SEARCH_QUERY_MESSAGE, searchBy).isNotBlank();
 
         HomePage homePage = loginAsAdminAtOutpatientClinic();
 
-        //открываем карточку зарег-го пациента
         PatientChartPage chartPage = homePage.header()
                 .openPatientSearch()
                 .search(query)
                 .openPatient(patient.fullName(), patientUuid);
 
-        // Verify the chart URL and the OpenMRS ID shown in the patient banner.
-        webdriver().shouldHave(urlContaining("/patient/" + patientUuid + "/chart/"));
+        webdriver().shouldHave(urlContaining(PATIENT_CHART_PATH.formatted(patientUuid)));
 
         chartPage.shouldDisplayOpenMrsId(patient.openMrsId());
     }
-
-
 }

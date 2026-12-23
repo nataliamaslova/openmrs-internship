@@ -16,6 +16,7 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("api")
 public class AppointmentsTest extends BaseApiTest {
 
     private String serviceUuid;
@@ -42,17 +44,14 @@ public class AppointmentsTest extends BaseApiTest {
     }
 
     @Test
-    @DisplayName("C-09. Встреча без указания врача (только услуга)")
+    @Tag("P2")
     @Tag("positive")
-    @Tag("middle")
+    @DisplayName("C-09 API | Creating an appointment without a doctor(service only)")
     public void createAppointmentWithoutDoctor() {
-        // 1. Создание пациента
         PatientResponse patientResponse = entities.createPatient();
 
-        // 2. Подготовка дат встречи
         ZonedDateTime end = dateTime.plusMinutes(30);
 
-        // 3. Тело запроса: providers пуст, врач не передаётся
         CreateAppointmentRequest createAppointmentRequest = entities.buildAppointmentRequest(
                 patientResponse.getUuid(),
                 serviceUuid,
@@ -61,10 +60,8 @@ public class AppointmentsTest extends BaseApiTest {
                 "C-09: appointment without provider"
         );
 
-        // 4. Создание встречи: POST /appointment
         AppointmentResponse createdAppointment = entities.createAppointment(createAppointmentRequest);
 
-        // 5. Повторное чтение: проверяем именно сохранённую встречу
         AppointmentResponse actualAppointment = given()
                 .spec(requestSpecification)
                 .pathParam("uuid", createdAppointment.getUuid())
@@ -79,7 +76,6 @@ public class AppointmentsTest extends BaseApiTest {
         assertNotNull(actualAppointment.getService(), "В ответе отсутствует услуга");
         assertNotNull(actualAppointment.getLocation(), "В ответе отсутствует локация");
 
-        // 6. Проверка сохранённых данных
         assertAll(
                 () -> assertEquals(
                         createdAppointment.getUuid(),
@@ -130,11 +126,10 @@ public class AppointmentsTest extends BaseApiTest {
     }
 
     @Test
-    @DisplayName("C-10. Список встреч на день")
+    @Tag("P0")
     @Tag("positive")
-    @Tag("critical")
+    @DisplayName("C-10 API | Retrieving appointments for a specific day")
     public void getAllAppointmentOfDay() {
-        // Одна фиксированная дата на весь тест — случайная, далеко в будущем
         PatientResponse p1 = entities.createPatient();
         PatientResponse p2 = entities.createPatient();
         PatientResponse p3 = entities.createPatient();
@@ -142,17 +137,16 @@ public class AppointmentsTest extends BaseApiTest {
 
         AppointmentResponse a1 = entities.createAppointment(entities.buildAppointmentRequest(
                 p1.getUuid(), serviceUuid, locationUuid, dateTime, "C-10. Список встреч на день"));
-        AppointmentResponse a2 =entities.createAppointment(entities.buildAppointmentRequest(
+        AppointmentResponse a2 = entities.createAppointment(entities.buildAppointmentRequest(
                 p2.getUuid(), serviceUuid, locationUuid, dateTime.plusHours(1), "C-10. Список встреч на день"));
         AppointmentResponse a3 = entities.createAppointment(entities.buildAppointmentRequest(
                 p3.getUuid(), serviceUuid, locationUuid, dateTime.plusHours(2), "C-10. Список встреч на день"));
 
-        // Контрольная встреча на завтра: она не должна попасть в список за выбранный день
         AppointmentResponse nextDayAppointment = entities.createAppointment(entities.buildAppointmentRequest(
                 p1.getUuid(), serviceUuid, locationUuid, dateTime.plusDays(1), "C-10. Список встреч на день"
         ));
 
-        String forDate =  entities.formatDateTime(dateTime);
+        String forDate = entities.formatDateTime(dateTime);
         List<AppointmentResponse> list = getAllAppointments(forDate);
 
         assertAll(
@@ -169,21 +163,19 @@ public class AppointmentsTest extends BaseApiTest {
     }
 
     @Test
-    @DisplayName("C-11. Назначение встречи архивному пациенту — отказ")
+    @Tag("P1")
     @Tag("negative")
+    @DisplayName("C-11.1 API | Scheduling an appointment for an archived patient — reject")
     @Tag("high")
     public void createAppointmentForArchivePatient() {
-        // создаем пользователя
         PatientResponse patientResponse = entities.createPatient();
 
-        // архивируем(мягкое удаление)
         new PatientSteps(requestSpecification)
                 .deletePatient(patientResponse.getUuid(), "From testing");
 
 
         entities.removePatientFromCleanup(patientResponse.getUuid());
 
-        // назначаем встречу
         CreateAppointmentRequest req = entities.buildAppointmentRequest(
                 patientResponse.getUuid(),
                 serviceUuid,
@@ -219,14 +211,12 @@ public class AppointmentsTest extends BaseApiTest {
     }
 
     @Test
-    @DisplayName("C-11. Назначение встречи несуществующему пациенту — отказ")
+    @Tag("P1")
     @Tag("negative")
-    @Tag("hight")
+    @DisplayName("C-11.2 API | Scheduling an appointment for a non-existent patient — reject")
     public void createAppointmentForNotBePatient() {
-        // создаем пользователя
         String patientUUID = RandomData.randomUUID();
 
-        // назначаем встречу
         CreateAppointmentRequest req = entities.buildAppointmentRequest(
                 patientUUID,
                 serviceUuid,
@@ -262,7 +252,6 @@ public class AppointmentsTest extends BaseApiTest {
     }
 
 
-    // Получение списка Appointments
     private List<AppointmentResponse> getAllAppointments(String forDate) {
         return new SearchRequester(
                 requestSpecification,
@@ -283,7 +272,6 @@ public class AppointmentsTest extends BaseApiTest {
                 .toList());
     }
 
-    // Метод для проверки наличия встречи среди списка остальных встреч
     private boolean containsAppointment(
             List<AppointmentResponse> appointments,
             String appointmentUuid
@@ -292,7 +280,6 @@ public class AppointmentsTest extends BaseApiTest {
                 .anyMatch(appointment -> appointmentUuid.equals(appointment.getUuid()));
     }
 
-    //Ищет встречу в ответе GET по UUID.
     private void assertAppointmentInList(
             List<AppointmentResponse> appointments,
             AppointmentResponse expected,
@@ -309,7 +296,6 @@ public class AppointmentsTest extends BaseApiTest {
         );
         assertNotNull(actual.getPatient(), "В найденной встрече отсутствует пациент");
 
-        // Проверяем объект именно из ответа GET, а не из ответа на создание
         assertAll(
                 () -> assertEquals(
                         expected.getPatient().getUuid(),
