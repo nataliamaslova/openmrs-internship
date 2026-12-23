@@ -11,5 +11,5 @@ import java.util.List;
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public abstract class BaseListResponse <T> extends BaseModel {
-	private List<T> results;
+    private List<T> results;
 }

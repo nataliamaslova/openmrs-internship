@@ -15,6 +15,6 @@ import org.openmrs.testing.api.models.BaseModel;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CareSettingResponse extends BaseModel {
-	private String uuid;
-	private String display;
+    private String uuid;
+    private String display;
 }

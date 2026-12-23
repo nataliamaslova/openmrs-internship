@@ -1,6 +1,10 @@
 package org.openmrs.testing.api.patient;
 
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -12,10 +16,17 @@ import org.openmrs.testing.api.generators.PatientLengthField;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.FieldError;
-import org.openmrs.testing.api.models.patient_request.*;
-import org.openmrs.testing.api.models.patient_response.*;
-import org.openmrs.testing.api.requests.skeleton.enums.PatientEndpoint;
-import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
+import org.openmrs.testing.api.models.patient_request.Address;
+import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
+import org.openmrs.testing.api.models.patient_request.PatientRequest;
+import org.openmrs.testing.api.models.patient_request.PersonAttributeRequest;
+import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.models.patient_response.PersonAttributeResponse;
+import org.openmrs.testing.api.models.patient_response.PreferredAddress;
+import org.openmrs.testing.api.models.patient_response.PreferredName;
+
+
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 
@@ -253,7 +264,7 @@ public class PatientValidationTest extends BaseApiTest {
         // in both the automated test and Postman, even with Telephone Number marked as searchable.
 
         //можно вынести эти три строки подготовки, но получится очень худенький тест
-        PatientRequest patient = testDataFactory.validPatientRequest();// prepare patient data for registration
+        PatientRequest patient = testDataFactory.validPatientRequest(); // prepare patient data for registration
         String query = patientSteps.buildSearchQuery(searchBy, patient);
         String patientUuid = entities.createPatient(patient).getUuid();
 

@@ -27,119 +27,119 @@ import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertTh
 
 @Tag("ui")
 class F02UiTest extends BaseUiTest {
-	private static final String APPOINTMENT_LOCATION =
-			Config.getProperty("patient.locationName");
+    private static final String APPOINTMENT_LOCATION =
+            Config.getProperty("patient.locationName");
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
-	@DisplayName("F-02 UI E2E | Cancelling an appointment and keeping the patient available for rebooking")
-	void cancelsAppointmentAndKeepsPatientAvailableForRebooking() {
-		PersonRequest expectedPerson = new TestDataFactory(getRequestSpecification())
-				.validPersonWithPhone();
+    @Test
+    @Tag("P1")
+    @Tag("positive")
+    @DisplayName("F-02 UI E2E | Cancelling an appointment and keeping the patient available for rebooking")
+    void cancelsAppointmentAndKeepsPatientAvailableForRebooking() {
+        PersonRequest expectedPerson = new TestDataFactory(getRequestSpecification())
+                .validPersonWithPhone();
 
-		HomePage homePage = loginAsAdminAtOutpatientClinic();
+        HomePage homePage = loginAsAdminAtOutpatientClinic();
 
-		homePage.header()
-				.openPatientRegistration()
-				.fillPatientForm(expectedPerson)
-				.registerPatient();
-
-
-		PatientSteps patientSteps = new PatientSteps(getRequestSpecification());
-		String patientLookupName = expectedPerson.getNames().getFirst().getGivenName()
-				+ " " + expectedPerson.getNames().getFirst().getFamilyName();
-
-		List<String> patientUuids = patientSteps.findPatientUuids(patientLookupName);
-
-		assertThat(patientUuids).hasSize(1);
-
-		String patientUuid = patientUuids.getFirst();
-		PatientResponse savedPatient = patientSteps.getPatient(patientUuid);
-
-		assertThatModels(expectedPerson, savedPatient.getPerson()).match();
-		registerPatientForCleanup(patientUuid);
-		assertThat(savedPatient.isVoided()).isFalse();
-
-		String patientDisplayName = savedPatient.getPerson().getPreferredName().getDisplay();
-		String openMrsId = savedPatient.getIdentifiers().getFirst().getIdentifier();
-
-		PatientChartPage patientChartPage = homePage
-				.open()
-				.shouldBeOpened()
-				.header()
-				.openPatientSearch()
-				.search(patientDisplayName)
-				.openPatient(patientDisplayName, patientUuid)
-				.shouldDisplayOpenMrsId(openMrsId);
-
-		AppointmentServiceResponse service = new AppointmentServiceSteps(getRequestSpecification())
-				.getFirstExistingService();
-
-		LocalDateTime appointmentStart = RandomData.randomFutureDateTime()
-				.withSecond(0)
-				.withNano(0);
-
-		patientChartPage
-				.openAppointments()
-				.addAppointment()
-				.fillAppointmentDetails(
-						APPOINTMENT_LOCATION,
-						service.getName(),
-						appointmentStart,
-						AppointmentConstants.DEFAULT_DURATION_MINUTES
-				)
-				.save()
-				.shouldBeOpened()
-				.shouldHaveAppointment();
-
-		AppointmentSteps appointmentSteps = new AppointmentSteps(getRequestSpecification());
-		AppointmentResponse firstAppointment = appointmentSteps.findByPatientServiceAndStartTime(
-				patientUuid, service.getUuid(), appointmentStart
-		);
-
-		registerAppointmentForCleanup(firstAppointment.getUuid());
-
-		assertThat(firstAppointment.getStatus()).isEqualTo(AppointmentConstants.STATUS_SCHEDULED);
-
-		patientChartPage
-				.openAppointments()
-				.editAppointment()
-				.openEditAppointmentForm()
-				.selectAppointmentStatus(AppointmentConstants.STATUS_CANCELLED)
-				.saveEditedAppointment()
-				.shouldBeOpened()
-				.shouldHaveNoUpcomingAppointments();
-
-		LocalDate appointmentDate = appointmentStart.toLocalDate();
-
-		homePage
-				.open()
-				.shouldBeOpened()
-				.openAppointments()
-				.shouldBeOpened()
-				.selectAppointmentDate(appointmentDate)
-				.shouldHaveAppointments()
-				.shouldShowCorrectAppointmentStatus(
-						openMrsId,
-						AppointmentConstants.STATUS_CANCELLED
-				);
+        homePage.header()
+                .openPatientRegistration()
+                .fillPatientForm(expectedPerson)
+                .registerPatient();
 
 
-		homePage
-				.open()
-				.shouldBeOpened()
-				.header()
-				.openPatientSearch()
-				.search(patientDisplayName)
-				.openPatient(patientDisplayName, patientUuid)
-				.openAppointments()
-				.addAppointment()
-				.shouldBeOpened();
+        PatientSteps patientSteps = new PatientSteps(getRequestSpecification());
+        String patientLookupName = expectedPerson.getNames().getFirst().getGivenName()
+                + " " + expectedPerson.getNames().getFirst().getFamilyName();
 
-		AppointmentResponse cancelledAppointment = appointmentSteps.getAppointment(firstAppointment.getUuid());
+        List<String> patientUuids = patientSteps.findPatientUuids(patientLookupName);
 
-		assertThat(cancelledAppointment.getStatus()).isEqualTo(AppointmentConstants.STATUS_CANCELLED);
-		assertThat(patientSteps.getPatient(patientUuid).isVoided()).isFalse();
-	}
+        assertThat(patientUuids).hasSize(1);
+
+        String patientUuid = patientUuids.getFirst();
+        PatientResponse savedPatient = patientSteps.getPatient(patientUuid);
+
+        assertThatModels(expectedPerson, savedPatient.getPerson()).match();
+        registerPatientForCleanup(patientUuid);
+        assertThat(savedPatient.isVoided()).isFalse();
+
+        String patientDisplayName = savedPatient.getPerson().getPreferredName().getDisplay();
+        String openMrsId = savedPatient.getIdentifiers().getFirst().getIdentifier();
+
+        PatientChartPage patientChartPage = homePage
+                .open()
+                .shouldBeOpened()
+                .header()
+                .openPatientSearch()
+                .search(patientDisplayName)
+                .openPatient(patientDisplayName, patientUuid)
+                .shouldDisplayOpenMrsId(openMrsId);
+
+        AppointmentServiceResponse service = new AppointmentServiceSteps(getRequestSpecification())
+                .getFirstExistingService();
+
+        LocalDateTime appointmentStart = RandomData.randomFutureDateTime()
+                .withSecond(0)
+                .withNano(0);
+
+        patientChartPage
+                .openAppointments()
+                .addAppointment()
+                .fillAppointmentDetails(
+                        APPOINTMENT_LOCATION,
+                        service.getName(),
+                        appointmentStart,
+                        AppointmentConstants.DEFAULT_DURATION_MINUTES
+                )
+                .save()
+                .shouldBeOpened()
+                .shouldHaveAppointment();
+
+        AppointmentSteps appointmentSteps = new AppointmentSteps(getRequestSpecification());
+        AppointmentResponse firstAppointment = appointmentSteps.findByPatientServiceAndStartTime(
+                patientUuid, service.getUuid(), appointmentStart
+        );
+
+        registerAppointmentForCleanup(firstAppointment.getUuid());
+
+        assertThat(firstAppointment.getStatus()).isEqualTo(AppointmentConstants.STATUS_SCHEDULED);
+
+        patientChartPage
+                .openAppointments()
+                .editAppointment()
+                .openEditAppointmentForm()
+                .selectAppointmentStatus(AppointmentConstants.STATUS_CANCELLED)
+                .saveEditedAppointment()
+                .shouldBeOpened()
+                .shouldHaveNoUpcomingAppointments();
+
+        LocalDate appointmentDate = appointmentStart.toLocalDate();
+
+        homePage
+                .open()
+                .shouldBeOpened()
+                .openAppointments()
+                .shouldBeOpened()
+                .selectAppointmentDate(appointmentDate)
+                .shouldHaveAppointments()
+                .shouldShowCorrectAppointmentStatus(
+                        openMrsId,
+                        AppointmentConstants.STATUS_CANCELLED
+                );
+
+
+        homePage
+                .open()
+                .shouldBeOpened()
+                .header()
+                .openPatientSearch()
+                .search(patientDisplayName)
+                .openPatient(patientDisplayName, patientUuid)
+                .openAppointments()
+                .addAppointment()
+                .shouldBeOpened();
+
+        AppointmentResponse cancelledAppointment = appointmentSteps.getAppointment(firstAppointment.getUuid());
+
+        assertThat(cancelledAppointment.getStatus()).isEqualTo(AppointmentConstants.STATUS_CANCELLED);
+        assertThat(patientSteps.getPatient(patientUuid).isVoided()).isFalse();
+    }
 }

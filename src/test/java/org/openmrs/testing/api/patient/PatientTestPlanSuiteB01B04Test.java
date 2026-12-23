@@ -25,7 +25,7 @@ import org.openmrs.testing.api.models.patient_response.PersonAttributeResponse;
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 
 import java.util.List;
-import java.util.Map;
+
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -47,7 +47,7 @@ import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertTh
  */
 @Tag("api")
 @Tag("patient")
-public class PatientTestPlanSuite_B01_B04_Test extends BaseApiTest {
+public class PatientTestPlanSuiteB01B04Test extends BaseApiTest {
 
     private TestDataFactory factory;
     private PatientSteps patients;

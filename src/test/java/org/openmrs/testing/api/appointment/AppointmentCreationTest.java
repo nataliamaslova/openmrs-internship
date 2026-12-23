@@ -27,10 +27,20 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.openmrs.testing.api.constants.AppointmentConstants.*;
+import static org.openmrs.testing.api.constants.AppointmentConstants.C05_APPOINTMENT_TIME;
+import static org.openmrs.testing.api.constants.AppointmentConstants.CONFLICT_PATIENT_DOUBLE_BOOKING;
+import static org.openmrs.testing.api.constants.AppointmentConstants.CONFLICT_SERVICE_UNAVAILABLE;
+import static org.openmrs.testing.api.constants.AppointmentConstants.DEFAULT_DURATION_MINUTES;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_SCHEDULED;
+import static org.openmrs.testing.api.constants.AppointmentConstants.UNAVAILABLE_SERVICE_DAY;
 
 public class AppointmentCreationTest extends BaseApiTest {
 

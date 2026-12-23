@@ -1,31 +1,41 @@
 package org.openmrs.testing.api.appointment;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.openmrs.testing.api.constants.AppointmentConstants.*;
+import static org.openmrs.testing.api.constants.AppointmentConstants.DEFAULT_DURATION_MINUTES;
+import static org.openmrs.testing.api.constants.AppointmentConstants.RECURRENCE_TYPE_WEEK;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CANCELLED;
+import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_SCHEDULED;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
-import org.openmrs.testing.api.generators.TestDataFactory;
-import org.openmrs.testing.api.models.appointment_request.*;
-import org.openmrs.testing.api.models.appointment_response.AppointmentProviderResponse;
+
+import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
+import org.openmrs.testing.api.models.appointment_request.CreateRecurringAppointmentsRequest;
+import org.openmrs.testing.api.models.appointment_request.RecurringPatternRequest;
+
 import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.appointment_response.RecurringAppointmentResponse;
 import org.openmrs.testing.api.models.appointment_response.RecurringPatternResponse;
 import org.openmrs.testing.api.models.comparison.ModelAssertions;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
-import org.openmrs.testing.api.requests.steps.EncounterSteps;
+
 import org.junit.jupiter.api.function.Executable;
 import org.openmrs.testing.common.annotations.PatientSession;
 import org.openmrs.testing.storage.SessionStorage;
 
 import java.time.DayOfWeek;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+
 import java.time.temporal.TemporalAdjusters;
-import java.util.*;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 public class AppointmentManagementTest extends BaseApiTest {

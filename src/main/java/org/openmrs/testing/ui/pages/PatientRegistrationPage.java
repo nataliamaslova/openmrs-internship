@@ -29,21 +29,21 @@ public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
         return this;
     }
 
-	public PatientRegistrationPage fillPatientForm(PersonRequest person) {
-		NameRequest name = person.getNames().getFirst();
-		Address address = person.getAddresses().getFirst();
+    public PatientRegistrationPage fillPatientForm(PersonRequest person) {
+        NameRequest name = person.getNames().getFirst();
+        Address address = person.getAddresses().getFirst();
 
-		return enterName(name.getGivenName(), name.getMiddleName(), name.getFamilyName())
-				.selectGender(person.getGender())
-				.enterBirthDate(LocalDate.parse(person.getBirthdate()))
-				.enterAddress(
-						address.getAddress1(),
-						address.getCityVillage(),
-						address.getCountry(),
-						address.getPostalCode()
-				)
-				.enterPhone(person.getAttributes().getFirst().getValue());
-	}
+        return enterName(name.getGivenName(), name.getMiddleName(), name.getFamilyName())
+                .selectGender(person.getGender())
+                .enterBirthDate(LocalDate.parse(person.getBirthdate()))
+                .enterAddress(
+                        address.getAddress1(),
+                        address.getCityVillage(),
+                        address.getCountry(),
+                        address.getPostalCode()
+                )
+                .enterPhone(person.getAttributes().getFirst().getValue());
+    }
 
     public PatientRegistrationPage enterName(
             String givenName,
