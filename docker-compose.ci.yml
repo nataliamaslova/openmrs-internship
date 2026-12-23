@@ -47,7 +47,7 @@ services:
       backend:
         condition: service_healthy
 
-  # Раздаёт фронтенд на / и API на /openmrs по одному порту 8080
+  # Раздаёт фронтенд на / и API на /openmrs по порту 80
   gateway:
     image: openmrs/openmrs-reference-application-3-gateway:nightly
     depends_on:
@@ -56,7 +56,7 @@ services:
       frontend:
         condition: service_started
     ports:
-      - "8080:80"
+      - "80:80"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/openmrs"]
       interval: 10s
