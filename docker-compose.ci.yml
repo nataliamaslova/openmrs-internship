@@ -1,6 +1,5 @@
 # OpenMRS + Selenoid для прогона автотестов в CI.
 # Поднимается только на время job и умирает после неё — стенд не нужен.
-# Положи файл в корень проекта рядом с pom.xml.
 #
 # api-tests job поднимает:  db backend
 # ui-tests job поднимает:   db backend frontend gateway selenoid
