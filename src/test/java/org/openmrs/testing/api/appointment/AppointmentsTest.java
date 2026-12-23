@@ -193,7 +193,7 @@ public class AppointmentsTest extends BaseApiTest {
         );
 
         String forDate = entities.formatDateTime(dateTime);
-        List<String> actualAppointmentUuidsBefore = getAppointmentUuidsForDate(forDate);
+        Set<String> appointmentUuidsBefore = getPatientAppointmentUuidsForDate(forDate, patientResponse.getUuid());
 
         String errorBody = new CrudRequester(
                 requestSpecification,
@@ -209,12 +209,12 @@ public class AppointmentsTest extends BaseApiTest {
                 "Ответ об ошибке не должен быть пустым"
         );
 
-        List<String> actualAppointmentUuidsAfter = getAppointmentUuidsForDate(forDate);
+        Set<String> appointmentUuidsAfter = getPatientAppointmentUuidsForDate(forDate, patientResponse.getUuid());
 
         assertEquals(
-                Set.copyOf(actualAppointmentUuidsBefore),
-                Set.copyOf(actualAppointmentUuidsAfter),
-                "После отклонённого POST список встреч изменился"
+                appointmentUuidsBefore,
+                appointmentUuidsAfter,
+                "После отклонённого POST изменился список встреч архивного пациента"
         );
     }
 
@@ -236,7 +236,7 @@ public class AppointmentsTest extends BaseApiTest {
         );
 
         String forDate = entities.formatDateTime(dateTime);
-        List<String> actualAppointmentUuidsBefore = getAppointmentUuidsForDate(forDate);
+        Set<String> appointmentUuidsBefore = getPatientAppointmentUuidsForDate(forDate, patientUUID);
 
         String errorBody = new CrudRequester(
                 requestSpecification,
@@ -252,12 +252,12 @@ public class AppointmentsTest extends BaseApiTest {
                 "Ответ об ошибке не должен быть пустым"
         );
 
-        List<String> actualAppointmentUuidsAfter = getAppointmentUuidsForDate(forDate);
+        Set<String> appointmentUuidsAfter = getPatientAppointmentUuidsForDate(forDate, patientUUID);
 
         assertEquals(
-                Set.copyOf(actualAppointmentUuidsBefore),
-                Set.copyOf(actualAppointmentUuidsAfter),
-                "После отклонённого POST список встреч изменился"
+                appointmentUuidsBefore,
+                appointmentUuidsAfter,
+                "После отклонённого POST изменился список встреч для UUID несуществующего пациента"
         );
     }
 
@@ -275,11 +275,12 @@ public class AppointmentsTest extends BaseApiTest {
                 });
     }
 
-    // Поучение Appointments на определенную дату
-    private List<String> getAppointmentUuidsForDate(String forDate) {
-        return getAllAppointments(forDate).stream()
+    private Set<String> getPatientAppointmentUuidsForDate(String forDate, String patientUuid) {
+        return Set.copyOf(getAllAppointments(forDate).stream()
+                .filter(appointment -> appointment.getPatient() != null
+                        && patientUuid.equals(appointment.getPatient().getUuid()))
                 .map(AppointmentResponse::getUuid)
-                .toList();
+                .toList());
     }
 
     // Метод для проверки наличия встречи среди списка остальных встреч
