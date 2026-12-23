@@ -71,23 +71,11 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Очистить Docker-контейнеры перед запуском
+        run: docker compose -f docker-compose.ci.yml down --volumes --remove-orphans
+
       - name: Поднять OpenMRS-бэкенд (база + бэкенд)
         run: docker compose -f docker-compose.ci.yml up -d --wait db backend
-
-      - name: Проверить, что REST API отвечает
-        run: |
-          for i in $(seq 1 30); do
-            if curl -sf -u admin:Admin123 http://localhost:8080/openmrs/ws/rest/v1/session | grep -q "authenticated"; then
-              echo "REST API is ready"
-              exit 0
-            fi
-            echo "Waiting for REST API... attempt $i/30"
-            sleep 2
-          done
-          echo "REST API did not become ready"
-          curl -i -u admin:Admin123 http://localhost:8080/openmrs/ws/rest/v1/session || true
-          exit 1
-        timeout-minutes: 2
 
       - name: Запуск API-тестов
         run: mvn -ntp -B clean test -Dtest="org.openmrs.testing.api.**"
@@ -96,7 +84,7 @@ jobs:
 
       - name: Очистить Docker-контейнеры после тестов
         if: always()
-        run: docker compose -f docker-compose.ci.yml down --remove-orphans
+        run: docker compose -f docker-compose.ci.yml down --volumes --remove-orphans
 
       - name: Сформировать Allure-отчёт
         if: always()
@@ -135,7 +123,7 @@ jobs:
           cache: maven
 
       - name: Очистить Docker-контейнеры перед запуском
-        run: docker compose -f docker-compose.ci.yml down --remove-orphans
+        run: docker compose -f docker-compose.ci.yml down --volumes --remove-orphans
 
       - name: Поднять OpenMRS (база + бэкенд + фронтенд + gateway) и Selenoid
         run: docker compose -f docker-compose.ci.yml up -d --wait db backend frontend gateway selenoid
@@ -169,4 +157,4 @@ jobs:
 
       - name: Очистить Docker-контейнеры после тестов
         if: always()
-        run: docker compose -f docker-compose.ci.yml down --remove-orphans
+        run: docker compose -f docker-compose.ci.yml down --volumes --remove-orphans

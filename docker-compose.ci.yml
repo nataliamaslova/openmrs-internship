@@ -34,11 +34,11 @@ services:
     ports:
       - "8080:8080"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/openmrs"]
+      test: ["CMD-SHELL", "curl -sf -u admin:Admin123 http://localhost:8080/openmrs/ws/rest/v1/session | grep -q authenticated"]
       interval: 10s
-      timeout: 5s
-      retries: 60
-      start_period: 120s
+      timeout: 10s
+      retries: 90
+      start_period: 180s
 
   # SPA-фронтенд O3 (то, что ты видишь в браузере)
   frontend:
