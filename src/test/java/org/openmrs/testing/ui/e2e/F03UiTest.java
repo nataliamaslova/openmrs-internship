@@ -22,10 +22,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static com.codeborne.selenide.Condition.enabled;
-import static com.codeborne.selenide.Condition.visible;
-import static com.codeborne.selenide.Selectors.byText;
-import static com.codeborne.selenide.Selenide.$;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -70,12 +66,8 @@ public class F03UiTest extends BaseUiTest {
 				.shouldBeOpened()
 				.enterName(givenName, null, familyName)
 				.selectGender(request.getPerson().getGender())
-				.enterBirthDate(birthDate);
-
-		$(byText("Register patient"))
-				.shouldBe(enabled)
-				.click();
-		$(byText("New Patient Created")).shouldBe(visible);
+				.enterBirthDate(birthDate)
+                .registerPatient();
 
 		List<String> patientUuids = patientSteps.findPatientUuids(givenName);
 		assertEquals(

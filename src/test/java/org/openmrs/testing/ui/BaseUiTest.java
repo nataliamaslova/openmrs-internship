@@ -32,6 +32,9 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
     private TestEntityManager entityManager;
 
+    protected static final String ADMIN_USERNAME =
+            Config.getProperty("admin.username");
+
     @BeforeAll
     static void setupUi() {
         boolean useSelenoid = Boolean.parseBoolean(

@@ -58,28 +58,6 @@ public class PatientSteps {
                 .build();
     }
 
-    public PatientRequest prepareNewPatient() {
-        return PatientRequest.builder()
-                .identifiers(List.of(preparePatientIdentifier()))
-                .person(PersonRequest.builder()
-                        .gender("F")
-                        .birthdate("1990-01-01")
-                        .birthdateEstimated(false)
-                        .dead(false)
-                        .names(List.of(NameRequest.builder()
-                                .givenName("ApiTest")
-                                .familyName(uniqueFamilyName())
-                                .build()))
-                        .addresses(List.of(Address.builder()
-                                .address1("32, Test Lane")
-                                .cityVillage("Vancouver")
-                                .country("Canada")
-                                .postalCode("V6B 1A1")
-                                .build()))
-                        .build())
-                .build();
-    }
-
     public PatientResponse createPatient(PatientRequest patient) {
         return new CrudRequester(requestSpecification, PatientEndpoint.CREATE, ResponseSpecs.created())
                 .create(patient).extract().as(PatientResponse.class);

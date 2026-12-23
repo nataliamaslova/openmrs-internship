@@ -1,11 +1,11 @@
 package org.openmrs.testing.ui.auth;
 
+import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.models.auth_response.SessionResponse;
 import org.openmrs.testing.api.requests.steps.AuthSteps;
-import org.openmrs.testing.config.Config;
 import org.openmrs.testing.ui.BaseUiTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +27,7 @@ class AuthenticationUiTest extends BaseUiTest {
 
         assertThat(activeSession.isAuthenticated()).isTrue();
         assertThat(activeSession.getUser().getDisplay())
-                .isEqualTo(Config.getProperty("admin.username"));
+                .isEqualTo(ADMIN_USERNAME);
 
         homePage.header().logout();
 
@@ -35,6 +35,7 @@ class AuthenticationUiTest extends BaseUiTest {
                 auth.sessionResponse(sessionId).as(SessionResponse.class);
 
         assertThat(endedSession.isAuthenticated()).isFalse();
-        assertThat(auth.probeProtectedResource(sessionId)).isEqualTo(401);
+        assertThat(auth.probeProtectedResource(sessionId))
+                .isEqualTo(HttpStatus.SC_UNAUTHORIZED);
     }
 }
