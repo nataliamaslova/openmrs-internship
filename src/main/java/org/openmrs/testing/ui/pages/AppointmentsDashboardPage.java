@@ -78,7 +78,7 @@ public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPag
             locators.getCalendarGrid().should(disappear);
             return this;
         });
-	}
+    }
 
     public AppointmentsDashboardPage openStatusFilter() {
         locators.getStatusFilterButton().shouldBe(visible).click();
@@ -115,8 +115,8 @@ public class AppointmentsDashboardPage extends BasePage<AppointmentsDashboardPag
         return this;
     }
 
-	//перебирает все статусы и вызывает первые два метода. Дополнительно проверяет, что остальные тестовые встречи скрылись.
-	public AppointmentsDashboardPage shouldFilterAppointmentsByStatuses(List<AppointmentResponse> appointments, List<String> statuses) {
+    //перебирает все статусы и вызывает первые два метода. Дополнительно проверяет, что остальные тестовые встречи скрылись.
+    public AppointmentsDashboardPage shouldFilterAppointmentsByStatuses(List<AppointmentResponse> appointments, List<String> statuses) {
         return StepLogger.log("Verify appointment filtering by statuses: " + statuses, () -> {
             for (int i = 0; i < statuses.size(); i++) {
                 String status = statuses.get(i);

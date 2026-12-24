@@ -72,14 +72,14 @@ public class AppointmentManagementTest extends BaseApiTest {
         );
     }
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
+    @Test
+    @Tag("P1")
+    @Tag("positive")
     @Severity(SeverityLevel.NORMAL)
-	@PatientSession
-	@DisplayName("C-06 API | Reschedule an existing appointment")
-	void rescheduleAppointmentTest() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @DisplayName("C-06 API | Reschedule an existing appointment")
+    void rescheduleAppointmentTest() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
@@ -146,14 +146,14 @@ public class AppointmentManagementTest extends BaseApiTest {
     }
 
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
+    @Test
+    @Tag("P1")
+    @Tag("positive")
     @Severity(SeverityLevel.NORMAL)
-	@PatientSession
-	@DisplayName("C-07 API | Cancel a scheduled appointment")
-	void cancelScheduledAppointmentTest() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @DisplayName("C-07 API | Cancel a scheduled appointment")
+    void cancelScheduledAppointmentTest() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
@@ -209,14 +209,14 @@ public class AppointmentManagementTest extends BaseApiTest {
                 .isFalse();
     }
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
+    @Test
+    @Tag("P1")
+    @Tag("positive")
     @Severity(SeverityLevel.NORMAL)
-	@PatientSession
-	@DisplayName("C-08 API | Create seven weekly recurring appointments on Mondays")
-	void createWeeklyRecurringAppointmentsTest() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @DisplayName("C-08 API | Create seven weekly recurring appointments on Mondays")
+    void createWeeklyRecurringAppointmentsTest() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         OffsetDateTime firstStart = entities.createDateTime()
                 .with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))

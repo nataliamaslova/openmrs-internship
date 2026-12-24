@@ -23,11 +23,11 @@ class AuthenticationUiTest extends BaseUiTest {
 
     @Test
     @Tag("P0")
-	@Tag("positive")
+    @Tag("positive")
     @Feature("Login")
     @Feature("Logout")
     @Severity(SeverityLevel.CRITICAL)
-	@DisplayName("A-01 UI | Logging in and out as a valid user")
+    @DisplayName("A-01 UI | Logging in and out as a valid user")
     void validUserCanLoginAndLogout() {
         var homePage = loginAsAdminAtOutpatientClinic();
 

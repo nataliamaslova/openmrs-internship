@@ -29,15 +29,15 @@ public class PatientSearchUiTest extends BaseUiTest {
     private static final String SEARCH_BY_ID = "OpenMRS ID";
     private static final String PATIENT_CHART_PATH = "/patient/%s/chart/";
 
-	@ParameterizedTest(name = "Find patient by {0}")
-	@ValueSource(strings = {SEARCH_BY_NAME, SEARCH_BY_ID})
-	@Tag("P1")
-	@Tag("positive")
+    @ParameterizedTest(name = "Find patient by {0}")
+    @ValueSource(strings = {SEARCH_BY_NAME, SEARCH_BY_ID})
+    @Tag("P1")
+    @Tag("positive")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@DisplayName("B-11 UI | Find a patient immediately after registration")
-	void findsNewlyRegisteredPatient(String searchBy) {
-		String patientUuid = SessionStorage.getPatient().getUuid();
+    @PatientSession
+    @DisplayName("B-11 UI | Find a patient immediately after registration")
+    void findsNewlyRegisteredPatient(String searchBy) {
+        String patientUuid = SessionStorage.getPatient().getUuid();
 
         PatientSearchData patient = PatientSearchData.load(getRequestSpecification(), patientUuid);
 

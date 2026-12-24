@@ -129,14 +129,14 @@ public class AppointmentCreationTest extends BaseApiTest {
         );
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@DisplayName("C-01 API | Creating an appointment for an existing patient")
-	public void createScheduledAppointmentForExistingPatientTest() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @DisplayName("C-01 API | Creating an appointment for an existing patient")
+    public void createScheduledAppointmentForExistingPatientTest() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
@@ -189,14 +189,14 @@ public class AppointmentCreationTest extends BaseApiTest {
                 .contains(created.getUuid());
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@DisplayName("C-02 API | Patient double booking warning")
-	public void patientDoubleBookingTest() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @DisplayName("C-02 API | Patient double booking warning")
+    public void patientDoubleBookingTest() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
@@ -277,15 +277,15 @@ public class AppointmentCreationTest extends BaseApiTest {
     }
 
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession(2)
-	@DisplayName("C-03 API | Concurrent appointment booking")
-	public void concurrentAppointmentBookingTest() throws Exception {
-		PatientResponse firstPatient = SessionStorage.getPatient(1);
-		PatientResponse secondPatient = SessionStorage.getPatient(2);
+    @PatientSession(2)
+    @DisplayName("C-03 API | Concurrent appointment booking")
+    public void concurrentAppointmentBookingTest() throws Exception {
+        PatientResponse firstPatient = SessionStorage.getPatient(1);
+        PatientResponse secondPatient = SessionStorage.getPatient(2);
 
         c03PatientUuids.add(firstPatient.getUuid());
         c03PatientUuids.add(secondPatient.getUuid());
@@ -421,14 +421,14 @@ public class AppointmentCreationTest extends BaseApiTest {
                 .contains(secondCreated.getUuid());
     }
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
+    @Test
+    @Tag("P1")
+    @Tag("positive")
     @Severity(SeverityLevel.NORMAL)
-	@PatientSession
-	@DisplayName("C-04 API | Create appointment with past date")
-	public void createAppointmentWithPastDateTest() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @DisplayName("C-04 API | Create appointment with past date")
+    public void createAppointmentWithPastDateTest() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);
@@ -479,14 +479,14 @@ public class AppointmentCreationTest extends BaseApiTest {
                 .isFalse();
     }
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
+    @Test
+    @Tag("P1")
+    @Tag("positive")
     @Severity(SeverityLevel.NORMAL)
-	@PatientSession
-	@DisplayName("C-05 API | Appointment service unavailable warning")
-	public void appointmentServiceUnavailableTest() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @DisplayName("C-05 API | Appointment service unavailable warning")
+    public void appointmentServiceUnavailableTest() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         AppointmentSteps appointmentSteps =
                 new AppointmentSteps(requestSpecification);

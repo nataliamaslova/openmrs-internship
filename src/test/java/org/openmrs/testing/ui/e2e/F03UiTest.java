@@ -50,11 +50,12 @@ public class F03UiTest extends BaseUiTest {
 
     private String createdPatientUuid;
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
+    @Test
+    @Tag("P1")
+    @Tag("positive")
     @Severity(SeverityLevel.CRITICAL)
-	@DisplayName("F-03 UI E2E | Registering a patient, creating an appointment and marking it as Missed: no visit is created and rebooking remains available")
+    @DisplayName("F-03 UI E2E | Registering a patient, creating an appointment and marking it as Missed: "
+            + "no visit is created and rebooking remains available")
 
     public void patientDidNotShow() {
         loginAsAdminAtOutpatientClinic();

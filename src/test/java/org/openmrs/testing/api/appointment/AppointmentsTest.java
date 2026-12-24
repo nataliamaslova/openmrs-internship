@@ -48,14 +48,14 @@ public class AppointmentsTest extends BaseApiTest {
         dateTime = entities.createDateTime();
     }
 
-	@Test
-	@Tag("P2")
-	@Tag("positive")
+    @Test
+    @Tag("P2")
+    @Tag("positive")
     @Feature("Appointment creation")
     @Severity(SeverityLevel.MINOR)
-	@DisplayName("C-09 API | Creating an appointment without a doctor(service only)")
-	public void createAppointmentWithoutDoctor() {
-		PatientResponse patientResponse = entities.createPatient();
+    @DisplayName("C-09 API | Creating an appointment without a doctor(service only)")
+    public void createAppointmentWithoutDoctor() {
+        PatientResponse patientResponse = entities.createPatient();
 
         ZonedDateTime end = dateTime.plusMinutes(30);
 
@@ -132,16 +132,16 @@ public class AppointmentsTest extends BaseApiTest {
         );
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Feature("Appointment search")
     @Severity(SeverityLevel.CRITICAL)
-	@DisplayName("C-10 API | Retrieving appointments for a specific day")
-	public void getAllAppointmentOfDay() {
-		PatientResponse p1 = entities.createPatient();
-		PatientResponse p2 = entities.createPatient();
-		PatientResponse p3 = entities.createPatient();
+    @DisplayName("C-10 API | Retrieving appointments for a specific day")
+    public void getAllAppointmentOfDay() {
+        PatientResponse p1 = entities.createPatient();
+        PatientResponse p2 = entities.createPatient();
+        PatientResponse p3 = entities.createPatient();
 
 
         AppointmentResponse a1 = entities.createAppointment(entities.buildAppointmentRequest(
@@ -171,14 +171,14 @@ public class AppointmentsTest extends BaseApiTest {
         ModelAssertions.assertThatModels(a2, a3);
     }
 
-	@Test
-	@Tag("P1")
-	@Tag("negative")
+    @Test
+    @Tag("P1")
+    @Tag("negative")
     @Feature("Appointment validation")
     @Severity(SeverityLevel.NORMAL)
-	@DisplayName("C-11.1 API | Scheduling an appointment for an archived patient — reject")
-	public void createAppointmentForArchivePatient() {
-		PatientResponse patientResponse = entities.createPatient();
+    @DisplayName("C-11.1 API | Scheduling an appointment for an archived patient — reject")
+    public void createAppointmentForArchivePatient() {
+        PatientResponse patientResponse = entities.createPatient();
 
         new PatientSteps(requestSpecification)
                 .deletePatient(patientResponse.getUuid(), "From testing");
@@ -220,14 +220,14 @@ public class AppointmentsTest extends BaseApiTest {
         );
     }
 
-	@Test
-	@Tag("P1")
-	@Tag("negative")
+    @Test
+    @Tag("P1")
+    @Tag("negative")
     @Feature("Appointment validation")
     @Severity(SeverityLevel.NORMAL)
-	@DisplayName("C-11.2 API | Scheduling an appointment for a non-existent patient — reject")
-	public void createAppointmentForNotBePatient() {
-		String patientUUID = RandomData.randomUUID();
+    @DisplayName("C-11.2 API | Scheduling an appointment for a non-existent patient — reject")
+    public void createAppointmentForNotBePatient() {
+        String patientUUID = RandomData.randomUUID();
 
         CreateAppointmentRequest req = entities.buildAppointmentRequest(
                 patientUUID,

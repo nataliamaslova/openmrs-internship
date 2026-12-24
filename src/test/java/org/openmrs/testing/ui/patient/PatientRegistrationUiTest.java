@@ -19,14 +19,14 @@ import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertTh
 @Tag("ui")
 public class PatientRegistrationUiTest extends BaseUiTest {
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Severity(SeverityLevel.CRITICAL)
-	@DisplayName("B-01 UI | Registering a patient with a full set of valid data")
-	void registersPatientWithFullValidDataViaUi() {
-		var expectedPerson =
-				new TestDataFactory(getRequestSpecification()).validPersonWithPhone();
+    @DisplayName("B-01 UI | Registering a patient with a full set of valid data")
+    void registersPatientWithFullValidDataViaUi() {
+        var expectedPerson =
+                new TestDataFactory(getRequestSpecification()).validPersonWithPhone();
 
         var name = expectedPerson.getNames().getFirst();
 

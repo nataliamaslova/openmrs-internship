@@ -121,18 +121,18 @@ public class VisitsCreationTest extends BaseApiTest {
         visitTypeUuid = entities.getFirstVisitTypeUuid();
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Feature("Vital signs")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@AppointmentSession
-	@VisitSession
-	@DisplayName("D-02.1 API | Recording vital signs during a visit")
-	public void createVitals() {
-		loadSessionData();
-		loadTestData();
+    @PatientSession
+    @AppointmentSession
+    @VisitSession
+    @DisplayName("D-02.1 API | Recording vital signs during a visit")
+    public void createVitals() {
+        loadSessionData();
+        loadTestData();
 
         EncounterObservationRequest encounterObservationRequest = EncounterObservationRequest.builder()
                 .value(75.0)
@@ -164,18 +164,18 @@ public class VisitsCreationTest extends BaseApiTest {
         softly.assertThat(vitalsRequest.getObs().size()).isEqualTo(vitalsResponse.getObs().size());
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Feature("Patient check-in")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@AppointmentSession
-	@VisitSession
-	@DisplayName("D-01 API | Checking in a patient for a scheduled appointment")
-	public void openVisitOnAppointment() {
-		loadSessionData();
-		loadTestData();
+    @PatientSession
+    @AppointmentSession
+    @VisitSession
+    @DisplayName("D-01 API | Checking in a patient for a scheduled appointment")
+    public void openVisitOnAppointment() {
+        loadSessionData();
+        loadTestData();
 
         assertEquals("Scheduled", appointment.getStatus(),
                 "Новая встреча должна иметь статус Scheduled");
@@ -229,18 +229,18 @@ public class VisitsCreationTest extends BaseApiTest {
         );
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Feature("Diagnosis recording")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@AppointmentSession
-	@VisitSession
-	@DisplayName("D-02.2 API | Recording a diagnosis during a visit")
-	public void createDiagnose() {
-		loadSessionData();
-		loadTestData();
+    @PatientSession
+    @AppointmentSession
+    @VisitSession
+    @DisplayName("D-02.2 API | Recording a diagnosis during a visit")
+    public void createDiagnose() {
+        loadSessionData();
+        loadTestData();
 
         CreateEncounterRequest visitNoteRequest = CreateEncounterRequest.builder()
                 .patient(patientResponse.getUuid())
@@ -281,18 +281,18 @@ public class VisitsCreationTest extends BaseApiTest {
         ModelAssertions.assertThatModels(createDiagnosisRequest, diagnosesResponse).match(softly);
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Feature("Medication orders")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@AppointmentSession
-	@VisitSession
-	@DisplayName("D-02.3 API | Creating a medication order during a visit")
-	public void createPurpose() {
-		loadSessionData();
-		loadTestData();
+    @PatientSession
+    @AppointmentSession
+    @VisitSession
+    @DisplayName("D-02.3 API | Creating a medication order during a visit")
+    public void createPurpose() {
+        loadSessionData();
+        loadTestData();
 
         ProviderListResponse providerListResponse = new ReferenceRequester(
                 requestSpecification,
@@ -421,14 +421,14 @@ public class VisitsCreationTest extends BaseApiTest {
 
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Feature("Visit closure")
     @Severity(SeverityLevel.CRITICAL)
-	@DisplayName("D-03 API | Closing a visit preserves the appointment status")
-	public void closeVisitNonChangeStatusAppointment() {
-		PatientResponse patientResponse1 = entities.createPatient();
+    @DisplayName("D-03 API | Closing a visit preserves the appointment status")
+    public void closeVisitNonChangeStatusAppointment() {
+        PatientResponse patientResponse1 = entities.createPatient();
 
         ZonedDateTime dateNowZoneDate = ZonedDateTime.now(ZoneOffset.UTC);
 
@@ -468,20 +468,20 @@ public class VisitsCreationTest extends BaseApiTest {
 
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("negative")
+    @Test
+    @Tag("P0")
+    @Tag("negative")
     @Feature("Visit validation")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@AppointmentSession
-	@DisplayName("D-04 API | Creating overlapping visits for the same patient — reject")
-	public void overlappingVisits() {
-		patientResponse = SessionStorage.getPatient();
-		appointment = SessionStorage.getAppointment();
-		loadTestData();
-		VisitSteps visitSteps = new VisitSteps(requestSpecification);
-		String shareDateStart = dateNow;
+    @PatientSession
+    @AppointmentSession
+    @DisplayName("D-04 API | Creating overlapping visits for the same patient — reject")
+    public void overlappingVisits() {
+        patientResponse = SessionStorage.getPatient();
+        appointment = SessionStorage.getAppointment();
+        loadTestData();
+        VisitSteps visitSteps = new VisitSteps(requestSpecification);
+        String shareDateStart = dateNow;
 
         CreateVisitRequest visitRequest1 = CreateVisitRequest.builder()
                 .visitType(entities.getFirstVisitTypeUuid())
@@ -534,15 +534,15 @@ public class VisitsCreationTest extends BaseApiTest {
         visitSteps.deleteVisit(visit1.getUuid(), "Clean");
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("negative")
+    @Test
+    @Tag("P0")
+    @Tag("negative")
     @Feature("Visits for missed appointments")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@DisplayName("D-05.1 API | Visit creation succeeds for a Missed appointment, but check-in is rejected")
-	public void createVisitAndCheckInMissedAppointment() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @DisplayName("D-05.1 API | Visit creation succeeds for a Missed appointment, but check-in is rejected")
+    public void createVisitAndCheckInMissedAppointment() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         DateTimeFormatter formatter =
                 DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
@@ -646,16 +646,16 @@ public class VisitsCreationTest extends BaseApiTest {
         new VisitSteps(requestSpecification).deleteVisit(visitResponse.getUuid(), "Clean");
     }
 
-	@Test
-	@Tag("P0")
-	@Tag("negative")
+    @Test
+    @Tag("P0")
+    @Tag("negative")
     @Feature("Visits for missed appointments")
     @Severity(SeverityLevel.CRITICAL)
-	@PatientSession
-	@Disabled("Known bug: API returns 201 instead of 400/409")
-	@DisplayName("D-05.2 API | Creating a visit for a Missed appointment — reject")
-	public void createVisitForMissedAppointmentShouldBeRejected() {
-		PatientResponse patient = SessionStorage.getPatient();
+    @PatientSession
+    @Disabled("Known bug: API returns 201 instead of 400/409")
+    @DisplayName("D-05.2 API | Creating a visit for a Missed appointment — reject")
+    public void createVisitForMissedAppointmentShouldBeRejected() {
+        PatientResponse patient = SessionStorage.getPatient();
 
         DateTimeFormatter formatter =
                 DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");

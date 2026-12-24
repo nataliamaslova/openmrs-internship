@@ -37,14 +37,14 @@ class F02UiTest extends BaseUiTest {
             Config.getProperty("patient.locationName");
     private static final int APPOINTMENT_DAYS_AHEAD = 2;
 
-	@Test
-	@Tag("P1")
-	@Tag("positive")
+    @Test
+    @Tag("P1")
+    @Tag("positive")
     @Severity(SeverityLevel.CRITICAL)
-	@DisplayName("F-02 UI E2E | Cancelling an appointment and keeping the patient available for rebooking")
-	void cancelsAppointmentAndKeepsPatientAvailableForRebooking() {
-		PersonRequest expectedPerson = new TestDataFactory(getRequestSpecification())
-				.validPersonWithPhone();
+    @DisplayName("F-02 UI E2E | Cancelling an appointment and keeping the patient available for rebooking")
+    void cancelsAppointmentAndKeepsPatientAvailableForRebooking() {
+        PersonRequest expectedPerson = new TestDataFactory(getRequestSpecification())
+                .validPersonWithPhone();
 
         HomePage homePage = loginAsAdminAtOutpatientClinic();
 
