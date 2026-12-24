@@ -5,6 +5,8 @@ import io.qameta.allure.Feature;
 import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
 import io.restassured.common.mapper.TypeRef;
+import io.restassured.response.Response;
+import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -197,21 +199,26 @@ public class AppointmentsTest extends BaseApiTest {
         String forDate = entities.formatDateTime(dateTime);
         Set<String> appointmentUuidsBefore = getPatientAppointmentUuidsForDate(forDate, patientResponse.getUuid());
 
-        String errorBody = new CrudRequester(
+        Response response = new CrudRequester(
                 requestSpecification,
                 AppointmentEndpoint.CREATE_OR_UPDATE,
-                ResponseSpecs.badRequest()
+                ResponseSpecs.anyStatus()
         )
                 .create(req)
                 .extract()
-                .asString();
+                .response();
 
+        Set<String> appointmentUuidsAfter = getPatientAppointmentUuidsForDate(forDate, patientResponse.getUuid());
+        appointmentUuidsAfter.stream()
+                .filter(uuid -> !appointmentUuidsBefore.contains(uuid))
+                .forEach(entities::registerAppointmentForCleanup);
+
+        assertEquals(HttpStatus.SC_BAD_REQUEST, response.statusCode());
+        String errorBody = response.asString();
         assertTrue(
                 errorBody != null && !errorBody.isBlank(),
                 "Ответ об ошибке не должен быть пустым"
         );
-
-        Set<String> appointmentUuidsAfter = getPatientAppointmentUuidsForDate(forDate, patientResponse.getUuid());
 
         assertEquals(
                 appointmentUuidsBefore,
