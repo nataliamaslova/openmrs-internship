@@ -1,6 +1,7 @@
 package org.openmrs.testing.ui.pages.components;
 
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.components.StartVisitPanelLocators;
 
 import static com.codeborne.selenide.Condition.exactText;
@@ -46,6 +47,8 @@ public class StartVisitPanel {
     }
 
     public void startVisit() {
-        locators.getStartVisitButton().shouldBe(visible).click();
+        StepLogger.log("Start the visit", () -> {
+            locators.getStartVisitButton().shouldBe(visible).click();
+        });
     }
 }

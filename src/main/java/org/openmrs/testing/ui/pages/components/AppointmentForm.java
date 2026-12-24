@@ -2,6 +2,7 @@ package org.openmrs.testing.ui.pages.components;
 
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.components.AppointmentFormLocators;
 import org.openmrs.testing.ui.pages.AppointmentsPage;
 import org.openqa.selenium.Keys;
@@ -51,10 +52,12 @@ public class AppointmentForm {
             LocalDateTime dateTime,
             int durationMinutes
     ) {
-        return selectLocation(location)
-                .selectService(service)
-                .setDateTime(dateTime)
-                .setDurationMinutes(durationMinutes);
+        return StepLogger.log("Fill appointment details for patient: " + patientUuid, () -> {
+            return selectLocation(location)
+                    .selectService(service)
+                    .setDateTime(dateTime)
+                    .setDurationMinutes(durationMinutes);
+        });
     }
 
     public AppointmentForm selectAppointmentType(String appointmentType) {
@@ -114,14 +117,18 @@ public class AppointmentForm {
     }
 
     public AppointmentsPage save() {
-        locators.getSaveButton().shouldBe(visible).click();
-        locators.getFormTitle().should(disappear);
-        return new AppointmentsPage(patientUuid);
+        return StepLogger.log("Save a new appointment for patient: " + patientUuid, () -> {
+            locators.getSaveButton().shouldBe(visible).click();
+            locators.getFormTitle().should(disappear);
+            return new AppointmentsPage(patientUuid);
+        });
     }
 
     public AppointmentForm clickSave() {
-        locators.getSaveButton().shouldBe(visible).click();
-        return this;
+        return StepLogger.log("Submit the appointment form", () -> {
+            locators.getSaveButton().shouldBe(visible).click();
+            return this;
+        });
     }
 
     public AppointmentForm shouldShowPatientDoubleBookingMessage() {
@@ -140,14 +147,18 @@ public class AppointmentForm {
 
     // Exposes appointment status selection through the form while reusing the shared select helper.
     public AppointmentForm selectAppointmentStatus(String status) {
-        selectOption(locators.getAppointmentStatusSelect(), status);
-        return this;
+        return StepLogger.log("Select appointment status: " + status, () -> {
+            selectOption(locators.getAppointmentStatusSelect(), status);
+            return this;
+        });
     }
 
     public AppointmentsPage saveEditedAppointment() {
-        locators.getSaveButton().shouldBe(visible).click();
-        locators.getEditFormTitle().should(disappear);
-        return new AppointmentsPage(patientUuid);
+        return StepLogger.log("Save appointment changes for patient: " + patientUuid, () -> {
+            locators.getSaveButton().shouldBe(visible).click();
+            locators.getEditFormTitle().should(disappear);
+            return new AppointmentsPage(patientUuid);
+        });
     }
 
     public AppointmentForm shouldHaveLocation(String location) {

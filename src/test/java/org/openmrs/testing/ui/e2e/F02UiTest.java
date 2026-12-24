@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.e2e;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
+@Epic("E2E")
+@Feature("Appointment cancellation and patient availability for rebooking")
 @Tag("ui")
 class F02UiTest extends BaseUiTest {
     private static final String APPOINTMENT_LOCATION =
@@ -34,6 +40,7 @@ class F02UiTest extends BaseUiTest {
     @Test
     @Tag("P1")
     @Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("F-02 UI E2E | Cancelling an appointment and keeping the patient available for rebooking")
     void cancelsAppointmentAndKeepsPatientAvailableForRebooking() {
         PersonRequest expectedPerson = new TestDataFactory(getRequestSpecification())

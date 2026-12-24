@@ -1,6 +1,7 @@
 package org.openmrs.testing.ui.pages.components;
 
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.components.PatientSearchPanelLocators;
 import org.openmrs.testing.ui.pages.PatientChartPage;
 
@@ -14,17 +15,21 @@ public class PatientSearchPanel {
             new PatientSearchPanelLocators();
 
     public PatientSearchPanel search(String nameOrIdentifier) {
-        locators.getSearchInput().shouldBe(visible).setValue(nameOrIdentifier);
-        locators.getSearchButton().shouldBe(visible).click();
-        return this;
+        return StepLogger.log("Search for patient: " + nameOrIdentifier, () -> {
+            locators.getSearchInput().shouldBe(visible).setValue(nameOrIdentifier);
+            locators.getSearchButton().shouldBe(visible).click();
+            return this;
+        });
     }
 
     public PatientChartPage openPatient(String patientName, String patientUuid) {
-        locators.getPatientResultLinks()
-                .findBy(text(patientName))
-                .shouldBe(visible)
-                .click();
+        return StepLogger.log("Open patient chart: " + patientUuid, () -> {
+            locators.getPatientResultLinks()
+                    .findBy(text(patientName))
+                    .shouldBe(visible)
+                    .click();
 
-        return new PatientChartPage(patientUuid).shouldBeOpened();
+            return new PatientChartPage(patientUuid).shouldBeOpened();
+        });
     }
 }
