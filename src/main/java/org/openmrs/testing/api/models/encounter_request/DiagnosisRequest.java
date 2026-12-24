@@ -12,5 +12,5 @@ import org.openmrs.testing.api.models.BaseModel;
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DiagnosisRequest extends BaseModel {
-	private String  nonCoded;
+    private String  nonCoded;
 }

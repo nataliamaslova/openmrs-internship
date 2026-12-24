@@ -9,7 +9,13 @@ import org.openmrs.testing.api.models.ResultsResponse;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.identifier_response.GeneratedIdentifierResponse;
 import org.openmrs.testing.api.models.identifier_response.IdentifierSourceResponse;
-import org.openmrs.testing.api.models.patient_request.*;
+import org.openmrs.testing.api.models.patient_request.Address;
+import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
+import org.openmrs.testing.api.models.patient_request.PatientRequest;
+import org.openmrs.testing.api.models.patient_request.PersonAttributeRequest;
+
+import org.openmrs.testing.api.models.patient_request.PersonUpdateRequest;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.models.patient_response.PersonAttributeResponse;
 import org.openmrs.testing.api.models.patient_response.PersonResponse;
@@ -56,28 +62,6 @@ public class PatientSteps {
                 .identifierType(source.getIdentifierType().getUuid())
                 .location(location.getUuid())
                 .preferred(true)
-                .build();
-    }
-
-    public PatientRequest prepareNewPatient() {
-        return PatientRequest.builder()
-                .identifiers(List.of(preparePatientIdentifier()))
-                .person(PersonRequest.builder()
-                        .gender("F")
-                        .birthdate("1990-01-01")
-                        .birthdateEstimated(false)
-                        .dead(false)
-                        .names(List.of(NameRequest.builder()
-                                .givenName("ApiTest")
-                                .familyName(uniqueFamilyName())
-                                .build()))
-                        .addresses(List.of(Address.builder()
-                                .address1("32, Test Lane")
-                                .cityVillage("Vancouver")
-                                .country("Canada")
-                                .postalCode("V6B 1A1")
-                                .build()))
-                        .build())
                 .build();
     }
 

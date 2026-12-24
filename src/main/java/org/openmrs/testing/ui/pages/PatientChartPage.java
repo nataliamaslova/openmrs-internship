@@ -33,7 +33,7 @@ public class PatientChartPage extends BasePage<PatientChartPage> {
 
     public PatientChartPage shouldDisplayOpenMrsId(String expectedOpenMrsId) {
         locators.getOpenMrsId().shouldBe(visible).shouldHave(exactText(expectedOpenMrsId));
-		return this;
+        return this;
     }
 
     public AppointmentsPage openAppointments() {

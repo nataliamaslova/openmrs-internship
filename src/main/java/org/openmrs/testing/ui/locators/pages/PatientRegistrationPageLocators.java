@@ -4,6 +4,7 @@ import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
 
 import static com.codeborne.selenide.Condition.exactText;
+import static com.codeborne.selenide.Selectors.byText;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 
@@ -31,4 +32,6 @@ public class PatientRegistrationPageLocators {
     private final SelenideElement phoneInput = $("#phone");
 
     private final SelenideElement registerPatientButton = $$("button").findBy(exactText("Register patient"));
+    private final SelenideElement registrationSuccessMessage =
+            $(byText("New Patient Created"));
 }

@@ -5,93 +5,93 @@ import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.openmrs.testing.api.TestEntityManager;
-import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
+
 import org.openmrs.testing.api.models.visit_response.VisitResponse;
-import org.openmrs.testing.common.annotations.AppointmentSession;
+
 import org.openmrs.testing.common.annotations.VisitSession;
 import org.openmrs.testing.storage.SessionStorage;
 
 public class VisitSessionExtension implements
-		BeforeTestExecutionCallback,
-		AfterEachCallback {
-	private static final ExtensionContext.Namespace NAMESPACE =
-			ExtensionContext.Namespace.create(VisitSessionExtension.class);
+        BeforeTestExecutionCallback,
+        AfterEachCallback {
+    private static final ExtensionContext.Namespace NAMESPACE =
+            ExtensionContext.Namespace.create(VisitSessionExtension.class);
 
-	private static final String MANAGER_KEY = "testEntityManager";
+    private static final String MANAGER_KEY = "testEntityManager";
 
 
-	@Override
-	public void beforeTestExecution(ExtensionContext context) {
-		VisitSession annotation = context.getRequiredTestMethod()
-				.getAnnotation(VisitSession.class);
+    @Override
+    public void beforeTestExecution(ExtensionContext context) {
+        VisitSession annotation = context.getRequiredTestMethod()
+                .getAnnotation(VisitSession.class);
 
-		if (annotation == null) {
-			return;
-		}
+        if (annotation == null) {
+            return;
+        }
 
-		int visitCount = annotation.value();
+        int visitCount = annotation.value();
 
-		if (visitCount < 1) {
-			throw new IllegalArgumentException(
-					"Количество визитов должно быть не меньше 1"
-			);
-		}
+        if (visitCount < 1) {
+            throw new IllegalArgumentException(
+                    "Количество визитов должно быть не меньше 1"
+            );
+        }
 
-		RequestSpecification requestSpecification =
-				getRequestSpecification(context);
+        RequestSpecification requestSpecification =
+                getRequestSpecification(context);
 
-		SessionStorage.clearVisits();
+        SessionStorage.clearVisits();
 
-		TestEntityManager entityManager =
-				new TestEntityManager(requestSpecification);
+        TestEntityManager entityManager =
+                new TestEntityManager(requestSpecification);
 
-		context.getStore(NAMESPACE).put(MANAGER_KEY, entityManager);
+        context.getStore(NAMESPACE).put(MANAGER_KEY, entityManager);
 
-		for (int i = 0; i < visitCount; i++) {
-			VisitResponse visit = entityManager.createVisit();
-			SessionStorage.add(visit);
-		}
-	}
+        for (int i = 0; i < visitCount; i++) {
+            VisitResponse visit = entityManager.createVisit();
+            SessionStorage.add(visit);
+        }
+    }
 
-	private RequestSpecification getRequestSpecification(
-			ExtensionContext context
-	) {
-		Object testInstance = context.getRequiredTestInstance();
+    private RequestSpecification getRequestSpecification(
+            ExtensionContext context
+    ) {
+        Object testInstance = context.getRequiredTestInstance();
 
-		if (!(testInstance instanceof RequestSpecificationProvider provider)) {
-			throw new IllegalStateException(
-					"Тестовый класс должен реализовывать " +
-							RequestSpecificationProvider.class.getSimpleName()
-			);
-		}
+        if (!(testInstance instanceof RequestSpecificationProvider provider)) {
+            throw new IllegalStateException(
+                    "Тестовый класс должен реализовывать " +
+                            RequestSpecificationProvider.class.getSimpleName()
+            );
+        }
 
-		RequestSpecification requestSpecification =
-				provider.getRequestSpecification();
+        RequestSpecification requestSpecification =
+                provider.getRequestSpecification();
 
-		if (requestSpecification == null) {
-			throw new IllegalStateException(
-					"RequestSpecification не инициализирован"
-			);
-		}
+        if (requestSpecification == null) {
+            throw new IllegalStateException(
+                    "RequestSpecification не инициализирован"
+            );
+        }
 
-		return requestSpecification;
-	}
+        return requestSpecification;
+    }
 
-	@Override
-	public void afterEach(ExtensionContext context) {
-		ExtensionContext.Store store = context.getStore(NAMESPACE);
+    @Override
+    public void afterEach(ExtensionContext context) {
+        ExtensionContext.Store store = context.getStore(NAMESPACE);
 
-		TestEntityManager entityManager = store.remove(
-				MANAGER_KEY,
-				TestEntityManager.class
-		);
+        TestEntityManager entityManager = store.remove(
+                MANAGER_KEY,
+                TestEntityManager.class
+        );
 
-		try {
-			if (entityManager != null) {
-				entityManager.cleanup();
-			}
-		} finally {
-			SessionStorage.clearVisits();
-		}
-	}
+        try {
+            if (entityManager != null) {
+                entityManager.cleanup();
+            }
+        } finally {
+            SessionStorage.clearVisits();
+        }
+    }
 }

@@ -12,7 +12,7 @@ import org.openmrs.testing.api.models.BaseModel;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 
 public class DrugResponse extends BaseModel {
-	private String uuid;
-	private String display;
+    private String uuid;
+    private String display;
 
 }

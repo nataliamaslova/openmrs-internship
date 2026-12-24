@@ -15,88 +15,88 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 
 public class OrderResponse extends BaseModel {
-	private String uuid;
-	private String orderNumber;
-	private String accessionNumber;
+    private String uuid;
+    private String orderNumber;
+    private String accessionNumber;
 
-	private ResourceReferenceResponse patient;
-	private ResourceReferenceResponse concept;
+    private ResourceReferenceResponse patient;
+    private ResourceReferenceResponse concept;
 
-	private String action;
-	private ResourceReferenceResponse careSetting;
-	private ResourceReferenceResponse previousOrder;
+    private String action;
+    private ResourceReferenceResponse careSetting;
+    private ResourceReferenceResponse previousOrder;
 
-	private String dateActivated;
-	private String scheduledDate;
-	private String dateStopped;
-	private String autoExpireDate;
+    private String dateActivated;
+    private String scheduledDate;
+    private String dateStopped;
+    private String autoExpireDate;
 
-	private ResourceReferenceResponse encounter;
-	private ResourceReferenceResponse orderer;
-	private ResourceReferenceResponse orderReason;
-	private String orderReasonNonCoded;
+    private ResourceReferenceResponse encounter;
+    private ResourceReferenceResponse orderer;
+    private ResourceReferenceResponse orderReason;
+    private String orderReasonNonCoded;
 
-	private OrderTypeResponse orderType;
+    private OrderTypeResponse orderType;
 
-	private String urgency;
-	private String instructions;
-	private String commentToFulfiller;
-	private String display;
+    private String urgency;
+    private String instructions;
+    private String commentToFulfiller;
+    private String display;
 
-	private ResourceReferenceResponse drug;
+    private ResourceReferenceResponse drug;
 
-	private String dosingType;
-	private Double dose;
-	private ResourceReferenceResponse doseUnits;
-	private ResourceReferenceResponse frequency;
+    private String dosingType;
+    private Double dose;
+    private ResourceReferenceResponse doseUnits;
+    private ResourceReferenceResponse frequency;
 
-	private boolean asNeeded;
-	private String asNeededCondition;
+    private boolean asNeeded;
+    private String asNeededCondition;
 
-	private Double quantity;
-	private ResourceReferenceResponse quantityUnits;
-	private Integer numRefills;
+    private Double quantity;
+    private ResourceReferenceResponse quantityUnits;
+    private Integer numRefills;
 
-	private String dosingInstructions;
-	private Integer duration;
-	private ResourceReferenceResponse durationUnits;
-	private ResourceReferenceResponse route;
+    private String dosingInstructions;
+    private Integer duration;
+    private ResourceReferenceResponse durationUnits;
+    private ResourceReferenceResponse route;
 
-	private String brandName;
-	private boolean dispenseAsWritten;
-	private String drugNonCoded;
+    private String brandName;
+    private boolean dispenseAsWritten;
+    private String drugNonCoded;
 
-	private List<Link> links;
-	private String type;
-	private String resourceVersion;
-
-
-	@Data
-	@NoArgsConstructor
-	@JsonIgnoreProperties(ignoreUnknown = true)
-	public static class ResourceReferenceResponse {
-
-		private String uuid;
-		private String display;
-		private List<Link> links;
-	}
+    private List<Link> links;
+    private String type;
+    private String resourceVersion;
 
 
-	@Data
-	@NoArgsConstructor
-	@JsonIgnoreProperties(ignoreUnknown = true)
-	public static class OrderTypeResponse {
+    @Data
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ResourceReferenceResponse {
 
-		private String uuid;
-		private String display;
-		private String name;
-		private String javaClassName;
-		private boolean retired;
-		private String description;
-		private List<ResourceReferenceResponse> conceptClasses;
-		private OrderTypeResponse parent;
-		private List<Link> links;
-		private String resourceVersion;
-	}
+        private String uuid;
+        private String display;
+        private List<Link> links;
+    }
+
+
+    @Data
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class OrderTypeResponse {
+
+        private String uuid;
+        private String display;
+        private String name;
+        private String javaClassName;
+        private boolean retired;
+        private String description;
+        private List<ResourceReferenceResponse> conceptClasses;
+        private OrderTypeResponse parent;
+        private List<Link> links;
+        private String resourceVersion;
+    }
 
 }

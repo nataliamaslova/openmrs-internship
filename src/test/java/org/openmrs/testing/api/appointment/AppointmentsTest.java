@@ -5,7 +5,10 @@ import io.qameta.allure.Feature;
 import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
 import io.restassured.common.mapper.TypeRef;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.openmrs.testing.api.BaseApiTest;
 import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
@@ -24,22 +27,26 @@ import java.util.Map;
 import java.util.Set;
 
 import static io.restassured.RestAssured.given;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Epic("Appointments")
 @Tag("api")
 public class AppointmentsTest extends BaseApiTest {
 
-	private String serviceUuid;
-	private String locationUuid;
-	private ZonedDateTime dateTime;
+    private String serviceUuid;
+    private String locationUuid;
+    private ZonedDateTime dateTime;
 
-	@BeforeEach
-	void setUpReferenceData() {
-		serviceUuid = entities.getFirstAppointmentServiceUuid();
-		locationUuid = entities.getFirstLocationUuid();
-		dateTime = entities.createDateTime();
-	}
+    @BeforeEach
+    void setUpReferenceData() {
+        serviceUuid = entities.getFirstAppointmentServiceUuid();
+        locationUuid = entities.getFirstLocationUuid();
+        dateTime = entities.createDateTime();
+    }
 
 	@Test
 	@Tag("P2")
@@ -50,80 +57,80 @@ public class AppointmentsTest extends BaseApiTest {
 	public void createAppointmentWithoutDoctor() {
 		PatientResponse patientResponse = entities.createPatient();
 
-		ZonedDateTime end = dateTime.plusMinutes(30);
+        ZonedDateTime end = dateTime.plusMinutes(30);
 
-		CreateAppointmentRequest createAppointmentRequest = entities.buildAppointmentRequest(
-				patientResponse.getUuid(),
-				serviceUuid,
-				locationUuid,
-				dateTime,
-				"C-09: appointment without provider"
-		);
+        CreateAppointmentRequest createAppointmentRequest = entities.buildAppointmentRequest(
+                patientResponse.getUuid(),
+                serviceUuid,
+                locationUuid,
+                dateTime,
+                "C-09: appointment without provider"
+        );
 
-		AppointmentResponse createdAppointment = entities.createAppointment(createAppointmentRequest);
+        AppointmentResponse createdAppointment = entities.createAppointment(createAppointmentRequest);
 
-		AppointmentResponse actualAppointment = given()
-				.spec(requestSpecification)
-				.pathParam("uuid", createdAppointment.getUuid())
-				.when()
-				.get(AppointmentEndpoint.GET_BY_UUID.getUrl())
-				.then()
-				.spec(ResponseSpecs.ok())
-				.extract()
-				.as(AppointmentResponse.class);
+        AppointmentResponse actualAppointment = given()
+                .spec(requestSpecification)
+                .pathParam("uuid", createdAppointment.getUuid())
+                .when()
+                .get(AppointmentEndpoint.GET_BY_UUID.getUrl())
+                .then()
+                .spec(ResponseSpecs.ok())
+                .extract()
+                .as(AppointmentResponse.class);
 
-		assertNotNull(actualAppointment.getPatient(), "В ответе отсутствует пациент");
-		assertNotNull(actualAppointment.getService(), "В ответе отсутствует услуга");
-		assertNotNull(actualAppointment.getLocation(), "В ответе отсутствует локация");
+        assertNotNull(actualAppointment.getPatient(), "В ответе отсутствует пациент");
+        assertNotNull(actualAppointment.getService(), "В ответе отсутствует услуга");
+        assertNotNull(actualAppointment.getLocation(), "В ответе отсутствует локация");
 
-		assertAll(
-				() -> assertEquals(
-						createdAppointment.getUuid(),
-						actualAppointment.getUuid(),
-						"UUID встречи не совпадает"
-				),
-				() -> assertEquals(
-						patientResponse.getUuid(),
-						actualAppointment.getPatient().getUuid(),
-						"Встреча привязана к другому пациенту"
-				),
-				() -> assertEquals(
-						serviceUuid,
-						actualAppointment.getService().getUuid(),
-						"Сохранилась другая услуга"
-				),
-				() -> assertEquals(
-						locationUuid,
-						actualAppointment.getLocation().getUuid(),
-						"Сохранилась другая локация"
-				),
-				() -> assertEquals(
-						"Scheduled",
-						actualAppointment.getAppointmentKind(),
-						"Некорректный appointmentKind"
-				),
-				() -> assertEquals(
-						"Scheduled",
-						actualAppointment.getStatus(),
-						"Новая встреча должна иметь статус Scheduled"
-				),
-				() -> assertEquals(
-						dateTime.toInstant().toEpochMilli(),
-						actualAppointment.getStartDateTime(),
-						"Дата и время начала не совпадают"
-				),
-				() -> assertEquals(
-						end.toInstant().toEpochMilli(),
-						actualAppointment.getEndDateTime(),
-						"Дата и время окончания не совпадают"
-				),
-				() -> assertTrue(
-						actualAppointment.getProviders() == null
-								|| actualAppointment.getProviders().isEmpty(),
-						"Во встрече не должно быть назначенного врача"
-				)
-		);
-	}
+        assertAll(
+                () -> assertEquals(
+                        createdAppointment.getUuid(),
+                        actualAppointment.getUuid(),
+                        "UUID встречи не совпадает"
+                ),
+                () -> assertEquals(
+                        patientResponse.getUuid(),
+                        actualAppointment.getPatient().getUuid(),
+                        "Встреча привязана к другому пациенту"
+                ),
+                () -> assertEquals(
+                        serviceUuid,
+                        actualAppointment.getService().getUuid(),
+                        "Сохранилась другая услуга"
+                ),
+                () -> assertEquals(
+                        locationUuid,
+                        actualAppointment.getLocation().getUuid(),
+                        "Сохранилась другая локация"
+                ),
+                () -> assertEquals(
+                        "Scheduled",
+                        actualAppointment.getAppointmentKind(),
+                        "Некорректный appointmentKind"
+                ),
+                () -> assertEquals(
+                        "Scheduled",
+                        actualAppointment.getStatus(),
+                        "Новая встреча должна иметь статус Scheduled"
+                ),
+                () -> assertEquals(
+                        dateTime.toInstant().toEpochMilli(),
+                        actualAppointment.getStartDateTime(),
+                        "Дата и время начала не совпадают"
+                ),
+                () -> assertEquals(
+                        end.toInstant().toEpochMilli(),
+                        actualAppointment.getEndDateTime(),
+                        "Дата и время окончания не совпадают"
+                ),
+                () -> assertTrue(
+                        actualAppointment.getProviders() == null
+                                || actualAppointment.getProviders().isEmpty(),
+                        "Во встрече не должно быть назначенного врача"
+                )
+        );
+    }
 
 	@Test
 	@Tag("P0")
@@ -137,32 +144,32 @@ public class AppointmentsTest extends BaseApiTest {
 		PatientResponse p3 = entities.createPatient();
 
 
-		AppointmentResponse a1 = entities.createAppointment(entities.buildAppointmentRequest(
-				p1.getUuid(), serviceUuid, locationUuid, dateTime, "C-10. Список встреч на день"));
-		AppointmentResponse a2 = entities.createAppointment(entities.buildAppointmentRequest(
-				p2.getUuid(), serviceUuid, locationUuid, dateTime.plusHours(1), "C-10. Список встреч на день"));
-		AppointmentResponse a3 = entities.createAppointment(entities.buildAppointmentRequest(
-				p3.getUuid(), serviceUuid, locationUuid, dateTime.plusHours(2), "C-10. Список встреч на день"));
+        AppointmentResponse a1 = entities.createAppointment(entities.buildAppointmentRequest(
+                p1.getUuid(), serviceUuid, locationUuid, dateTime, "C-10. Список встреч на день"));
+        AppointmentResponse a2 = entities.createAppointment(entities.buildAppointmentRequest(
+                p2.getUuid(), serviceUuid, locationUuid, dateTime.plusHours(1), "C-10. Список встреч на день"));
+        AppointmentResponse a3 = entities.createAppointment(entities.buildAppointmentRequest(
+                p3.getUuid(), serviceUuid, locationUuid, dateTime.plusHours(2), "C-10. Список встреч на день"));
 
-		AppointmentResponse nextDayAppointment = entities.createAppointment(entities.buildAppointmentRequest(
-				p1.getUuid(), serviceUuid, locationUuid, dateTime.plusDays(1), "C-10. Список встреч на день"
-		));
+        AppointmentResponse nextDayAppointment = entities.createAppointment(entities.buildAppointmentRequest(
+                p1.getUuid(), serviceUuid, locationUuid, dateTime.plusDays(1), "C-10. Список встреч на день"
+        ));
 
-		String forDate = entities.formatDateTime(dateTime);
-		List<AppointmentResponse> list = getAllAppointments(forDate);
+        String forDate = entities.formatDateTime(dateTime);
+        List<AppointmentResponse> list = getAllAppointments(forDate);
 
-		assertAll(
-				() -> assertAppointmentInList(list, a1, dateTime),
-				() -> assertAppointmentInList(list, a2, dateTime.plusHours(1)),
-				() -> assertAppointmentInList(list, a3, dateTime.plusHours(2)),
-				() -> assertFalse(
-						containsAppointment(list, nextDayAppointment.getUuid()),
-						"Встреча на завтра не должна присутствовать в списке за выбранный день"
-				)
-		);
-		ModelAssertions.assertThatModels(a1, a2);
-		ModelAssertions.assertThatModels(a2, a3);
-	}
+        assertAll(
+                () -> assertAppointmentInList(list, a1, dateTime),
+                () -> assertAppointmentInList(list, a2, dateTime.plusHours(1)),
+                () -> assertAppointmentInList(list, a3, dateTime.plusHours(2)),
+                () -> assertFalse(
+                        containsAppointment(list, nextDayAppointment.getUuid()),
+                        "Встреча на завтра не должна присутствовать в списке за выбранный день"
+                )
+        );
+        ModelAssertions.assertThatModels(a1, a2);
+        ModelAssertions.assertThatModels(a2, a3);
+    }
 
 	@Test
 	@Tag("P1")
@@ -173,45 +180,45 @@ public class AppointmentsTest extends BaseApiTest {
 	public void createAppointmentForArchivePatient() {
 		PatientResponse patientResponse = entities.createPatient();
 
-		new PatientSteps(requestSpecification)
-				.deletePatient(patientResponse.getUuid(), "From testing");
+        new PatientSteps(requestSpecification)
+                .deletePatient(patientResponse.getUuid(), "From testing");
 
 
-		entities.removePatientFromCleanup(patientResponse.getUuid());
+        entities.removePatientFromCleanup(patientResponse.getUuid());
 
-		CreateAppointmentRequest req = entities.buildAppointmentRequest(
-				patientResponse.getUuid(),
-				serviceUuid,
-				locationUuid,
-				dateTime,
-				"C-11. Назначение встречи архивному пациенту — отказ"
-		);
+        CreateAppointmentRequest req = entities.buildAppointmentRequest(
+                patientResponse.getUuid(),
+                serviceUuid,
+                locationUuid,
+                dateTime,
+                "C-11. Назначение встречи архивному пациенту — отказ"
+        );
 
-		String forDate = entities.formatDateTime(dateTime);
-		List<String> actualAppointmentUuidsBefore = getAppointmentUuidsForDate(forDate);
+        String forDate = entities.formatDateTime(dateTime);
+        Set<String> appointmentUuidsBefore = getPatientAppointmentUuidsForDate(forDate, patientResponse.getUuid());
 
-		String errorBody = new CrudRequester(
-				requestSpecification,
-				AppointmentEndpoint.CREATE_OR_UPDATE,
-				ResponseSpecs.badRequest()
-		)
-				.create(req)
-				.extract()
-				.asString();
+        String errorBody = new CrudRequester(
+                requestSpecification,
+                AppointmentEndpoint.CREATE_OR_UPDATE,
+                ResponseSpecs.badRequest()
+        )
+                .create(req)
+                .extract()
+                .asString();
 
-		assertTrue(
-				errorBody != null && !errorBody.isBlank(),
-				"Ответ об ошибке не должен быть пустым"
-		);
+        assertTrue(
+                errorBody != null && !errorBody.isBlank(),
+                "Ответ об ошибке не должен быть пустым"
+        );
 
-		List<String> actualAppointmentUuidsAfter = getAppointmentUuidsForDate(forDate);
+        Set<String> appointmentUuidsAfter = getPatientAppointmentUuidsForDate(forDate, patientResponse.getUuid());
 
-		assertEquals(
-				Set.copyOf(actualAppointmentUuidsBefore),
-				Set.copyOf(actualAppointmentUuidsAfter),
-				"После отклонённого POST список встреч изменился"
-		);
-	}
+        assertEquals(
+                appointmentUuidsBefore,
+                appointmentUuidsAfter,
+                "После отклонённого POST изменился список встреч архивного пациента"
+        );
+    }
 
 	@Test
 	@Tag("P1")
@@ -222,94 +229,96 @@ public class AppointmentsTest extends BaseApiTest {
 	public void createAppointmentForNotBePatient() {
 		String patientUUID = RandomData.randomUUID();
 
-		CreateAppointmentRequest req = entities.buildAppointmentRequest(
-				patientUUID,
-				serviceUuid,
-				locationUuid,
-				dateTime,
-				"C-11. Назначение встречи архивному/несуществующему пациенту — отказ"
-		);
+        CreateAppointmentRequest req = entities.buildAppointmentRequest(
+                patientUUID,
+                serviceUuid,
+                locationUuid,
+                dateTime,
+                "C-11. Назначение встречи архивному/несуществующему пациенту — отказ"
+        );
 
-		String forDate = entities.formatDateTime(dateTime);
-		List<String> actualAppointmentUuidsBefore = getAppointmentUuidsForDate(forDate);
+        String forDate = entities.formatDateTime(dateTime);
+        Set<String> appointmentUuidsBefore = getPatientAppointmentUuidsForDate(forDate, patientUUID);
 
-		String errorBody = new CrudRequester(
-				requestSpecification,
-				AppointmentEndpoint.CREATE_OR_UPDATE,
-				ResponseSpecs.badRequest()
-		)
-				.create(req)
-				.extract()
-				.asString();
+        String errorBody = new CrudRequester(
+                requestSpecification,
+                AppointmentEndpoint.CREATE_OR_UPDATE,
+                ResponseSpecs.badRequest()
+        )
+                .create(req)
+                .extract()
+                .asString();
 
-		assertTrue(
-				errorBody != null && !errorBody.isBlank(),
-				"Ответ об ошибке не должен быть пустым"
-		);
+        assertTrue(
+                errorBody != null && !errorBody.isBlank(),
+                "Ответ об ошибке не должен быть пустым"
+        );
 
-		List<String> actualAppointmentUuidsAfter = getAppointmentUuidsForDate(forDate);
+        Set<String> appointmentUuidsAfter = getPatientAppointmentUuidsForDate(forDate, patientUUID);
 
-		assertEquals(
-				Set.copyOf(actualAppointmentUuidsBefore),
-				Set.copyOf(actualAppointmentUuidsAfter),
-				"После отклонённого POST список встреч изменился"
-		);
-	}
+        assertEquals(
+                appointmentUuidsBefore,
+                appointmentUuidsAfter,
+                "После отклонённого POST изменился список встреч для UUID несуществующего пациента"
+        );
+    }
 
 
-	private List<AppointmentResponse> getAllAppointments(String forDate) {
-		return new SearchRequester(
-				requestSpecification,
-				AppointmentEndpoint.GET_ALL_FOR_DATE,
-				ResponseSpecs.ok()
-		)
-				.search(Map.of("forDate", forDate))
-				.extract()
-				.as(new TypeRef<List<AppointmentResponse>>() {
-				});
-	}
+    private List<AppointmentResponse> getAllAppointments(String forDate) {
+        return new SearchRequester(
+                requestSpecification,
+                AppointmentEndpoint.GET_ALL_FOR_DATE,
+                ResponseSpecs.ok()
+        )
+                .search(Map.of("forDate", forDate))
+                .extract()
+                .as(new TypeRef<List<AppointmentResponse>>() {
+                });
+    }
 
-	private List<String> getAppointmentUuidsForDate(String forDate) {
-		return getAllAppointments(forDate).stream()
-				.map(AppointmentResponse::getUuid)
-				.toList();
-	}
+    private Set<String> getPatientAppointmentUuidsForDate(String forDate, String patientUuid) {
+        return Set.copyOf(getAllAppointments(forDate).stream()
+                .filter(appointment -> appointment.getPatient() != null
+                        && patientUuid.equals(appointment.getPatient().getUuid()))
+                .map(AppointmentResponse::getUuid)
+                .toList());
+    }
 
-	private boolean containsAppointment(
-			List<AppointmentResponse> appointments,
-			String appointmentUuid
-	) {
-		return appointments.stream()
-				.anyMatch(appointment -> appointmentUuid.equals(appointment.getUuid()));
-	}
+    private boolean containsAppointment(
+            List<AppointmentResponse> appointments,
+            String appointmentUuid
+    ) {
+        return appointments.stream()
+                .anyMatch(appointment -> appointmentUuid.equals(appointment.getUuid()));
+    }
 
-	private void assertAppointmentInList(
-			List<AppointmentResponse> appointments,
-			AppointmentResponse expected,
-			ZonedDateTime expectedStart
-	) {
-		AppointmentResponse actual = appointments.stream()
-				.filter(appointment -> expected.getUuid().equals(appointment.getUuid()))
-				.findFirst()
-				.orElse(null);
+    private void assertAppointmentInList(
+            List<AppointmentResponse> appointments,
+            AppointmentResponse expected,
+            ZonedDateTime expectedStart
+    ) {
+        AppointmentResponse actual = appointments.stream()
+                .filter(appointment -> expected.getUuid().equals(appointment.getUuid()))
+                .findFirst()
+                .orElse(null);
 
-		assertNotNull(
-				actual,
-				"Встреча " + expected.getUuid() + " не найдена в списке за выбранный день"
-		);
-		assertNotNull(actual.getPatient(), "В найденной встрече отсутствует пациент");
+        assertNotNull(
+                actual,
+                "Встреча " + expected.getUuid() + " не найдена в списке за выбранный день"
+        );
+        assertNotNull(actual.getPatient(), "В найденной встрече отсутствует пациент");
 
-		assertAll(
-				() -> assertEquals(
-						expected.getPatient().getUuid(),
-						actual.getPatient().getUuid(),
-						"В списке встреча привязана к другому пациенту"
-				),
-				() -> assertEquals(
-						expectedStart.toInstant().toEpochMilli(),
-						actual.getStartDateTime(),
-						"startDateTime встречи из списка не совпадает с ожидаемой датой"
-				)
-		);
-	}
+        assertAll(
+                () -> assertEquals(
+                        expected.getPatient().getUuid(),
+                        actual.getPatient().getUuid(),
+                        "В списке встреча привязана к другому пациенту"
+                ),
+                () -> assertEquals(
+                        expectedStart.toInstant().toEpochMilli(),
+                        actual.getStartDateTime(),
+                        "startDateTime встречи из списка не совпадает с ожидаемой датой"
+                )
+        );
+    }
 }

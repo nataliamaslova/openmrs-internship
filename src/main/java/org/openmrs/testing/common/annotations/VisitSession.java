@@ -12,6 +12,6 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)// цель-метод
 @Order(3)
 public @interface VisitSession {
-	int value() default 1;
+    int value() default 1;
 
 }

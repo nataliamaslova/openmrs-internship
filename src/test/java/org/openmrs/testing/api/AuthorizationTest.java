@@ -44,30 +44,31 @@ import static org.openmrs.testing.api.constants.AuthorizationConstants.WRONG_PAS
 @Tag("auth")
 public class AuthorizationTest extends BaseApiTest {
 
-	private final Deque<Runnable> cleanup = new ArrayDeque<>();
+    private final Deque<Runnable> cleanup = new ArrayDeque<>();
 
-	private AuthSteps auth;
-	private UserSteps users;
-	private SystemSettingsSteps settings;
-	private AuthAssertions authCheck;
+    private AuthSteps auth;
+    private UserSteps users;
+    private SystemSettingsSteps settings;
+    private AuthAssertions authCheck;
 
-	@BeforeEach
-	void initSteps() {
-		auth = new AuthSteps();
-		users = new UserSteps(requestSpecification);
-		settings = new SystemSettingsSteps(requestSpecification);
-		authCheck = new AuthAssertions(softly, auth);
-	}
+    @BeforeEach
+    void initSteps() {
+        auth = new AuthSteps();
+        users = new UserSteps(requestSpecification);
+        settings = new SystemSettingsSteps(requestSpecification);
+        authCheck = new AuthAssertions(softly, auth);
+    }
 
-	@AfterEach
-	void cleanUp() {
-		while (!cleanup.isEmpty()) {
-			try {
-				cleanup.pop().run();
-			} catch (RuntimeException | AssertionError ignored) {
-			}
-		}
-	}
+    @AfterEach
+    void cleanUp() {
+        while (!cleanup.isEmpty()) {
+            try {
+                cleanup.pop().run();
+            } catch (RuntimeException | AssertionError ignored) {
+                    // Cleanup is best effort; preserve the test result.
+            }
+        }
+    }
 
 	@Test
 	@Tag("P0")
@@ -78,20 +79,20 @@ public class AuthorizationTest extends BaseApiTest {
 	void validUserCanLogin() {
 		AuthSession session = loginAsAdmin();
 
-		SessionResponse body = session.body();
+        SessionResponse body = session.body();
 
-		assertThat(body.getUser()).as("user in the session response").isNotNull();
+        assertThat(body.getUser()).as("user in the session response").isNotNull();
 
-		softly.assertThat(body.isAuthenticated()).as("authenticated").isTrue();
+        softly.assertThat(body.isAuthenticated()).as("authenticated").isTrue();
 
-		softly.assertThat(body.getUser().getDisplay())
-				.as("user.display").isEqualTo(Config.getProperty("admin.username"));
+        softly.assertThat(body.getUser().getDisplay())
+                .as("user.display").isEqualTo(Config.getProperty("admin.username"));
 
-		authCheck.sessionAlive(session.sessionId());
+        authCheck.sessionAlive(session.sessionId());
 
-		softly.assertThat(auth.sessionInfo(session.sessionId()).isAuthenticated())
-				.as("the session can be reused without credentials").isTrue();
-	}
+        softly.assertThat(auth.sessionInfo(session.sessionId()).isAuthenticated())
+                .as("the session can be reused without credentials").isTrue();
+    }
 
 	@Test
 	@Tag("P0")
@@ -102,12 +103,12 @@ public class AuthorizationTest extends BaseApiTest {
 	void validUserCanLogout() {
 		AuthSession session = loginAsAdmin();
 
-		authCheck.requireSessionAlive(session.sessionId());
+        authCheck.requireSessionAlive(session.sessionId());
 
-		auth.logout(session.sessionId());
+        auth.logout(session.sessionId());
 
-		authCheck.sessionRejected(session.sessionId());
-	}
+        authCheck.sessionRejected(session.sessionId());
+    }
 
 	@ParameterizedTest(name = "Incorrect password: {0}")
 	@MethodSource("wrongPasswords")
@@ -120,32 +121,32 @@ public class AuthorizationTest extends BaseApiTest {
 	void wrongPasswordIsRejectedAndValidLoginStillWorks(UnaryOperator<String> toWrongPassword) {
 		TestUser user = SessionStorage.getUser();
 
-		Response attempt = auth.attemptLogin(user.username(), toWrongPassword.apply(user.password()));
-		authCheck.notAuthenticated(attempt, "wrong password");
+        Response attempt = auth.attemptLogin(user.username(), toWrongPassword.apply(user.password()));
+        authCheck.notAuthenticated(attempt, "wrong password");
 
-		String issuedSession = AuthSteps.sessionId(attempt);
-		authCheck.sessionRejected(issuedSession);
+        String issuedSession = AuthSteps.sessionId(attempt);
+        authCheck.sessionRejected(issuedSession);
 
-		AuthSession valid = loginAs(user.username(), user.password());
-		softly.assertThat(valid.body().isAuthenticated())
-				.as("correct password after a single failed attempt").isTrue();
-	}
+        AuthSession valid = loginAs(user.username(), user.password());
+        softly.assertThat(valid.body().isAuthenticated())
+                .as("correct password after a single failed attempt").isTrue();
+    }
 
-	static Stream<Named<UnaryOperator<String>>> wrongPasswords() {
-		return Stream.of(
-				wrong("чужой пароль", password -> WRONG_PASSWORD),
-				wrong("пустой пароль", password -> ""),
-				wrong("пароль из пробела", password -> " "),
-				wrong("верный пароль в другом регистре", String::toUpperCase),
-				wrong("верный пароль с пробелом в конце", password -> password + " "),
-				wrong("верный пароль без последнего символа",
-						password -> password.substring(0, password.length() - 1))
-		);
-	}
+    static Stream<Named<UnaryOperator<String>>> wrongPasswords() {
+        return Stream.of(
+                wrong("чужой пароль", password -> WRONG_PASSWORD),
+                wrong("пустой пароль", password -> ""),
+                wrong("пароль из пробела", password -> " "),
+                wrong("верный пароль в другом регистре", String::toUpperCase),
+                wrong("верный пароль с пробелом в конце", password -> password + " "),
+                wrong("верный пароль без последнего символа",
+                        password -> password.substring(0, password.length() - 1))
+        );
+    }
 
-	private static Named<UnaryOperator<String>> wrong(String name, UnaryOperator<String> toWrongPassword) {
-		return Named.of(name, toWrongPassword);
-	}
+    private static Named<UnaryOperator<String>> wrong(String name, UnaryOperator<String> toWrongPassword) {
+        return Named.of(name, toWrongPassword);
+    }
 
 	@Test
 	@Tag("P1")
@@ -160,26 +161,26 @@ public class AuthorizationTest extends BaseApiTest {
 				LOCKOUT_SETTING + " = " + allowed + " is too large for an automated check");
 		TestUser user = SessionStorage.getUser();
 
-		auth.failLogin(user.username(), WRONG_PASSWORD, allowed)
-				.forEach(failed -> authCheck.notAuthenticated(failed, "failed attempt"));
-		UserProperties atLimit = users.getUser(user.uuid()).getUserProperties();
-		assertThat(atLimit).as("userProperties at the limit").isNotNull();
-		softly.assertThat(atLimit.getLoginAttempts())
-				.as("loginAttempts at the limit").isEqualTo(String.valueOf(allowed));
-		softly.assertThat(atLimit.getLockoutTimestamp())
-				.as("no lockout at exactly " + allowed + " failed attempts").isNullOrEmpty();
+        auth.failLogin(user.username(), WRONG_PASSWORD, allowed)
+                .forEach(failed -> authCheck.notAuthenticated(failed, "failed attempt"));
+        UserProperties atLimit = users.getUser(user.uuid()).getUserProperties();
+        assertThat(atLimit).as("userProperties at the limit").isNotNull();
+        softly.assertThat(atLimit.getLoginAttempts())
+                .as("loginAttempts at the limit").isEqualTo(String.valueOf(allowed));
+        softly.assertThat(atLimit.getLockoutTimestamp())
+                .as("no lockout at exactly " + allowed + " failed attempts").isNullOrEmpty();
 
-		authCheck.notAuthenticated(auth.attemptLogin(user.username(), WRONG_PASSWORD),
-				"failed attempt " + (allowed + 1));
-		softly.assertThat(users.getUser(user.uuid()).getUserProperties().getLockoutTimestamp())
-				.as("lockoutTimestamp is set after " + (allowed + 1) + " failed attempts").isNotBlank();
+        authCheck.notAuthenticated(auth.attemptLogin(user.username(), WRONG_PASSWORD),
+                "failed attempt " + (allowed + 1));
+        softly.assertThat(users.getUser(user.uuid()).getUserProperties().getLockoutTimestamp())
+                .as("lockoutTimestamp is set after " + (allowed + 1) + " failed attempts").isNotBlank();
 
-		authCheck.notAuthenticated(auth.attemptLogin(user.username(), user.password()),
-				"correct password while locked");
+        authCheck.notAuthenticated(auth.attemptLogin(user.username(), user.password()),
+                "correct password while locked");
 
-		softly.assertThat(loginAsAdmin().body().isAuthenticated())
-				.as("admin is not affected by the lockout of another user").isTrue();
-	}
+        softly.assertThat(loginAsAdmin().body().isAuthenticated())
+                .as("admin is not affected by the lockout of another user").isTrue();
+    }
 
 	@Test
 	@Tag("P0")
@@ -191,8 +192,8 @@ public class AuthorizationTest extends BaseApiTest {
 		AuthSession oldSession = loginAsAdmin();
 		auth.logout(oldSession.sessionId());
 
-		authCheck.reauthenticated(oldSession.sessionId(), loginAsAdmin().sessionId());
-	}
+        authCheck.reauthenticated(oldSession.sessionId(), loginAsAdmin().sessionId());
+    }
 
 	@Test
 	@Tag("P0")
@@ -208,8 +209,6 @@ public class AuthorizationTest extends BaseApiTest {
 	@Test
 	@Tag("P0")
 	@Tag("negative")
-    @Feature("Session management")
-    @Severity(SeverityLevel.CRITICAL)
 	@Tag("slow")
 	@DisplayName("A-04.2 API | Expiring the session after a timeout")
 	void sessionExpiresAfterTimeout() throws InterruptedException {
@@ -218,25 +217,25 @@ public class AuthorizationTest extends BaseApiTest {
 				"Run the stand with a short session timeout and pass -Dsession.timeoutSeconds=<seconds>");
 		long timeoutSeconds = Long.parseLong(configured.trim());
 
-		AuthSession session = loginAsAdmin();
-		authCheck.requireSessionAlive(session.sessionId());
+        AuthSession session = loginAsAdmin();
+        authCheck.requireSessionAlive(session.sessionId());
 
-		Thread.sleep(Duration.ofSeconds(timeoutSeconds + EXPIRY_MARGIN_SECONDS));
+        Thread.sleep(Duration.ofSeconds(timeoutSeconds + EXPIRY_MARGIN_SECONDS));
 
-		authCheck.sessionRejected(session.sessionId());
-		authCheck.reauthenticated(session.sessionId(), loginAsAdmin().sessionId());
-	}
+        authCheck.sessionRejected(session.sessionId());
+        authCheck.reauthenticated(session.sessionId(), loginAsAdmin().sessionId());
+    }
 
 
-	private AuthSession loginAsAdmin() {
-		return loginAs(Config.getProperty("admin.username"), Config.getProperty("admin.password"));
-	}
+    private AuthSession loginAsAdmin() {
+        return loginAs(Config.getProperty("admin.username"), Config.getProperty("admin.password"));
+    }
 
-	private AuthSession loginAs(String username, String password) {
+    private AuthSession loginAs(String username, String password) {
 
-		AuthSession session = auth.login(username, password);
+        AuthSession session = auth.login(username, password);
 
-		cleanup.push(() -> auth.logoutQuietly(session.sessionId()));
-		return session;
-	}
+        cleanup.push(() -> auth.logoutQuietly(session.sessionId()));
+        return session;
+    }
 }

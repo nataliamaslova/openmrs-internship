@@ -12,7 +12,10 @@ import org.openmrs.testing.api.requests.skeleton.enums.AppointmentEndpoint;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 import org.openmrs.testing.common.helpers.StepLogger;
 
-import static org.openmrs.testing.api.constants.AppointmentConstants.*;
+import static org.openmrs.testing.api.constants.AppointmentConstants.UNAVAILABLE_SERVICE_DAY;
+import static org.openmrs.testing.api.constants.AppointmentConstants.UNAVAILABLE_SERVICE_END_TIME;
+import static org.openmrs.testing.api.constants.AppointmentConstants.UNAVAILABLE_SERVICE_MAX_APPOINTMENTS_LIMIT;
+import static org.openmrs.testing.api.constants.AppointmentConstants.UNAVAILABLE_SERVICE_START_TIME;
 
 import java.util.List;
 import java.util.Map;

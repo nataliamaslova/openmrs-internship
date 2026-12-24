@@ -34,245 +34,248 @@ import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertTh
 @Tag("ui")
 class F01UiTest extends BaseUiTest {
 
-	@Test
-	@Tag("P0")
-	@Tag("positive")
+    private static final String APPOINTMENT_LOCATION =
+            Config.getProperty("patient.locationName");
+
+    @Test
+    @Tag("P0")
+    @Tag("positive")
     @Severity(SeverityLevel.CRITICAL)
-	@DisplayName("F-01 UI E2E | Patient registration, appointment completion and visit history")
-	void registersPatientCompletesAppointmentAndConfirmsVisitHistory() {
-		var expectedPerson =
-				new TestDataFactory(getRequestSpecification()).validPersonWithPhone();
+    @DisplayName("F-01 UI E2E | Patient registration, appointment completion and visit history")
+    void registersPatientCompletesAppointmentAndConfirmsVisitHistory() {
+        var expectedPerson =
+                new TestDataFactory(getRequestSpecification()).validPersonWithPhone();
 
-		var name = expectedPerson.getNames().getFirst();
+        var name = expectedPerson.getNames().getFirst();
 
-		var homePage = loginAsAdminAtOutpatientClinic();
+        var homePage = loginAsAdminAtOutpatientClinic();
 
-		String sessionId = browserSessionId();
-		SessionResponse session = new AuthSteps().sessionInfo(sessionId);
+        String sessionId = browserSessionId();
+        SessionResponse session = new AuthSteps().sessionInfo(sessionId);
 
-		assertThat(session.isAuthenticated()).isTrue();
-		assertThat(session.getUser().getDisplay())
-				.isEqualTo(Config.getProperty("admin.username"));
+        assertThat(session.isAuthenticated()).isTrue();
+        assertThat(session.getUser().getDisplay())
+                .isEqualTo(ADMIN_USERNAME);
 
-		homePage.header()
-				.openPatientRegistration()
-				.fillPatientForm(expectedPerson)
-				.registerPatient();
+        homePage.header()
+                .openPatientRegistration()
+                .fillPatientForm(expectedPerson)
+                .registerPatient();
 
-		var patientSteps = new PatientSteps(getRequestSpecification());
-		String patientLookupName = name.getGivenName() + " " + name.getFamilyName();
+        var patientSteps = new PatientSteps(getRequestSpecification());
+        String patientLookupName = name.getGivenName() + " " + name.getFamilyName();
 
-		var patientUuids = patientSteps.findPatientUuids(patientLookupName);
-		patientUuids.stream()
-				.findFirst()
-				.ifPresent(this::registerPatientForCleanup);
+        var patientUuids = patientSteps.findPatientUuids(patientLookupName);
+        patientUuids.stream()
+                .findFirst()
+                .ifPresent(this::registerPatientForCleanup);
 
-		assertThat(patientUuids)
-				.as("newly registered patient is found by name")
-				.hasSize(1);
+        assertThat(patientUuids)
+                .as("newly registered patient is found by name")
+                .hasSize(1);
 
-		String patientUuid = patientUuids.getFirst();
+        String patientUuid = patientUuids.getFirst();
 
-		var savedPatient = patientSteps.getPatient(patientUuid);
+        var savedPatient = patientSteps.getPatient(patientUuid);
 
-		assertThatModels(expectedPerson, savedPatient.getPerson()).match();
-		assertThat(savedPatient.isVoided()).isFalse();
-		assertThat(savedPatient.getIdentifiers()).isNotEmpty();
+        assertThatModels(expectedPerson, savedPatient.getPerson()).match();
+        assertThat(savedPatient.isVoided()).isFalse();
+        assertThat(savedPatient.getIdentifiers()).isNotEmpty();
 
-		String expectedPhone = expectedPerson.getAttributes().getFirst().getValue();
-		assertThat(savedPatient.getPerson().getAttributes())
-				.anySatisfy(attribute ->
-						assertThat(attribute.getValue()).isEqualTo(expectedPhone));
+        String expectedPhone = expectedPerson.getAttributes().getFirst().getValue();
+        assertThat(savedPatient.getPerson().getAttributes())
+                .anySatisfy(attribute ->
+                        assertThat(attribute.getValue()).isEqualTo(expectedPhone));
 
-		String patientDisplayName =
-				savedPatient.getPerson().getPreferredName().getDisplay();
-		String openMrsId = savedPatient.getIdentifiers().getFirst().getIdentifier();
+        String patientDisplayName =
+                savedPatient.getPerson().getPreferredName().getDisplay();
+        String openMrsId = savedPatient.getIdentifiers().getFirst().getIdentifier();
 
-		var patientChartPage = new HomePage()
-				.open()
-				.shouldBeOpened()
-				.header()
-				.openPatientSearch()
-				.search(patientDisplayName)
-				.openPatient(patientDisplayName, patientUuid);
+        var patientChartPage = new HomePage()
+                .open()
+                .shouldBeOpened()
+                .header()
+                .openPatientSearch()
+                .search(patientDisplayName)
+                .openPatient(patientDisplayName, patientUuid);
 
-		patientChartPage.shouldDisplayOpenMrsId(openMrsId);
+        patientChartPage.shouldDisplayOpenMrsId(openMrsId);
 
-		webdriver().shouldHave(urlContaining(
-				"/patient/" + patientUuid + "/chart/"
-		));
+        webdriver().shouldHave(urlContaining(
+                "/patient/" + patientUuid + "/chart/"
+        ));
 
-		var patientSearchResults =
-				patientSteps.findPatientUuids(patientDisplayName);
+        var patientSearchResults =
+                patientSteps.findPatientUuids(patientDisplayName);
 
-		assertThat(patientSearchResults).contains(patientUuid);
+        assertThat(patientSearchResults).contains(patientUuid);
 
-		var service = new AppointmentServiceSteps(getRequestSpecification())
-				.getFirstExistingService();
+        var service = new AppointmentServiceSteps(getRequestSpecification())
+                .getFirstExistingService();
 
-		var appointmentStart = RandomData.randomFutureDateTime()
-				.withSecond(0)
-				.withNano(0);
+        var appointmentStart = RandomData.randomFutureDateTime()
+                .withSecond(0)
+                .withNano(0);
 
-		patientChartPage
-				.openAppointments()
-				.addAppointment()
-				.fillAppointmentDetails(
-						Config.getProperty("patient.locationName"),
-						service.getName(),
-						appointmentStart,
-						AppointmentConstants.DEFAULT_DURATION_MINUTES
-				)
-				.save()
-				.shouldBeOpened()
-				.shouldHaveAppointment();
+        patientChartPage
+                .openAppointments()
+                .addAppointment()
+                .fillAppointmentDetails(
+                        APPOINTMENT_LOCATION,
+                        service.getName(),
+                        appointmentStart,
+                        AppointmentConstants.DEFAULT_DURATION_MINUTES
+                )
+                .save()
+                .shouldBeOpened()
+                .shouldHaveAppointment();
 
-		var appointmentSteps = new AppointmentSteps(getRequestSpecification());
-		var savedAppointment = appointmentSteps.findByPatientServiceAndStartTime(
-				patientUuid,
-				service.getUuid(),
-				appointmentStart
-		);
+        var appointmentSteps = new AppointmentSteps(getRequestSpecification());
+        var savedAppointment = appointmentSteps.findByPatientServiceAndStartTime(
+                patientUuid,
+                service.getUuid(),
+                appointmentStart
+        );
 
-		registerAppointmentForCleanup(savedAppointment.getUuid());
+        registerAppointmentForCleanup(savedAppointment.getUuid());
 
-		assertThat(savedAppointment.getStatus())
-				.as("new appointment has the default Scheduled status")
-				.isEqualTo(AppointmentConstants.STATUS_SCHEDULED);
+        assertThat(savedAppointment.getStatus())
+                .as("new appointment has the default Scheduled status")
+                .isEqualTo(AppointmentConstants.STATUS_SCHEDULED);
 
-		var visitSteps = new VisitSteps(getRequestSpecification());
-		var visitType = visitSteps.getFirstAvailableVisitType();
+        var visitSteps = new VisitSteps(getRequestSpecification());
+        var visitType = visitSteps.getFirstAvailableVisitType();
 
-		patientChartPage
-				.open()
-				.shouldBeOpened()
-				.openStartVisit()
-				.selectAppointment()
-				.selectVisitType(visitType.getDisplay())
-				.startVisit();
+        patientChartPage
+                .open()
+                .shouldBeOpened()
+                .openStartVisit()
+                .selectAppointment()
+                .selectVisitType(visitType.getDisplay())
+                .startVisit();
 
-		var activeVisits = visitSteps.getPatientVisits(patientUuid).stream()
-				.filter(visit -> visit.getStopDatetime() == null || visit.getStopDatetime().isBlank())
-				.toList();
-		activeVisits.stream()
-				.map(VisitResponse::getUuid)
-				.filter(uuid -> uuid != null && !uuid.isBlank())
-				.forEach(this::registerVisitForClosure);
+        var activeVisits = visitSteps.getPatientVisits(patientUuid).stream()
+                .filter(visit -> visit.getStopDatetime() == null || visit.getStopDatetime().isBlank())
+                .toList();
+        activeVisits.stream()
+                .map(VisitResponse::getUuid)
+                .filter(uuid -> uuid != null && !uuid.isBlank())
+                .forEach(this::registerVisitForClosure);
 
-		var checkedInAppointment = appointmentSteps.getAppointment(savedAppointment.getUuid());
-		assertThat(checkedInAppointment.getStatus())
-				.as("appointment is checked in after starting the visit")
-				.isEqualTo(AppointmentConstants.STATUS_CHECKED_IN);
+        var checkedInAppointment = appointmentSteps.getAppointment(savedAppointment.getUuid());
+        assertThat(checkedInAppointment.getStatus())
+                .as("appointment is checked in after starting the visit")
+                .isEqualTo(AppointmentConstants.STATUS_CHECKED_IN);
 
-		assertThat(activeVisits)
-				.as("one active visit exists for the newly registered patient")
-				.hasSize(1);
+        assertThat(activeVisits)
+                .as("one active visit exists for the newly registered patient")
+                .hasSize(1);
 
-		String visitUuid = activeVisits.getFirst().getUuid();
-		assertThat(visitUuid).isNotBlank();
+        String visitUuid = activeVisits.getFirst().getUuid();
+        assertThat(visitUuid).isNotBlank();
 
-		assertThat(activeVisits.getFirst().getVisitType())
-				.as("active visit has a visit type")
-				.isNotNull();
+        assertThat(activeVisits.getFirst().getVisitType())
+                .as("active visit has a visit type")
+                .isNotNull();
 
-		assertThat(activeVisits.getFirst().getVisitType().getUuid())
-				.as("active visit has the type selected in the UI")
-				.isEqualTo(visitType.getUuid());
+        assertThat(activeVisits.getFirst().getVisitType().getUuid())
+                .as("active visit has the type selected in the UI")
+                .isEqualTo(visitType.getUuid());
 
-		String diagnosis = Concept.PULP_AND_PERIAPICAL_TISSUE_DISEASE.getDisplay();
+        String diagnosis = Concept.PULP_AND_PERIAPICAL_TISSUE_DISEASE.getDisplay();
 
-		patientChartPage
-				.open()
-				.shouldBeOpened()
-				.openVisitNote()
-				.addDiagnosis(diagnosis)
-				.markDiagnosisAsPrimary(diagnosis)
-				.save();
+        patientChartPage
+                .open()
+                .shouldBeOpened()
+                .openVisitNote()
+                .addDiagnosis(diagnosis)
+                .markDiagnosisAsPrimary(diagnosis)
+                .save();
 
-		var visitWithNote = visitSteps.getVisit(visitUuid);
-		var visitNoteEncounters = visitWithNote.getEncounters().stream()
-				.filter(encounter -> encounter.getDisplay() != null
-						&& encounter.getDisplay().contains(EncounterType.VISIT_NOTE.getDisplay()))
-				.toList();
-		visitNoteEncounters.stream()
-				.map(encounter -> encounter.getUuid())
-				.filter(uuid -> uuid != null && !uuid.isBlank())
-				.forEach(this::registerEncounterForCleanup);
+        var visitWithNote = visitSteps.getVisit(visitUuid);
+        var visitNoteEncounters = visitWithNote.getEncounters().stream()
+                .filter(encounter -> encounter.getDisplay() != null
+                        && encounter.getDisplay().contains(EncounterType.VISIT_NOTE.getDisplay()))
+                .toList();
+        visitNoteEncounters.stream()
+                .map(encounter -> encounter.getUuid())
+                .filter(uuid -> uuid != null && !uuid.isBlank())
+                .forEach(this::registerEncounterForCleanup);
 
-		assertThat(visitNoteEncounters)
-				.as("a Visit Note encounter was added to the active visit")
-				.hasSize(1);
+        assertThat(visitNoteEncounters)
+                .as("a Visit Note encounter was added to the active visit")
+                .hasSize(1);
 
-		String encounterUuid = visitNoteEncounters.getFirst().getUuid();
-		var encounterSteps = new EncounterSteps(getRequestSpecification());
-		var savedEncounter = encounterSteps.getEncounter(encounterUuid);
+        String encounterUuid = visitNoteEncounters.getFirst().getUuid();
+        var encounterSteps = new EncounterSteps(getRequestSpecification());
+        var savedEncounter = encounterSteps.getEncounter(encounterUuid);
 
-		assertThat(savedEncounter.isVoided()).isFalse();
-		assertThat(savedEncounter.getVisit().getUuid()).isEqualTo(visitWithNote.getUuid());
+        assertThat(savedEncounter.isVoided()).isFalse();
+        assertThat(savedEncounter.getVisit().getUuid()).isEqualTo(visitWithNote.getUuid());
 
-		var savedDiagnoses = savedEncounter.getDiagnoses();
-		savedDiagnoses.stream()
-				.map(diagnosisResponse -> diagnosisResponse.getUuid())
-				.filter(uuid -> uuid != null && !uuid.isBlank())
-				.forEach(this::registerDiagnosisForCleanup);
+        var savedDiagnoses = savedEncounter.getDiagnoses();
+        savedDiagnoses.stream()
+                .map(diagnosisResponse -> diagnosisResponse.getUuid())
+                .filter(uuid -> uuid != null && !uuid.isBlank())
+                .forEach(this::registerDiagnosisForCleanup);
 
-		assertThat(savedDiagnoses)
-				.as("diagnosis is saved for the patient and Visit Note encounter")
-				.hasSize(1);
-		assertThat(savedDiagnoses.getFirst().isVoided()).isFalse();
-		assertThat(savedDiagnoses.getFirst().getEncounter().getUuid())
-				.isEqualTo(encounterUuid);
-		assertThat(savedDiagnoses.getFirst().getPatient().getUuid())
-				.isEqualTo(patientUuid);
-		assertThat(savedDiagnoses.getFirst().getDisplay())
-				.contains(diagnosis);
+        assertThat(savedDiagnoses)
+                .as("diagnosis is saved for the patient and Visit Note encounter")
+                .hasSize(1);
+        assertThat(savedDiagnoses.getFirst().isVoided()).isFalse();
+        assertThat(savedDiagnoses.getFirst().getEncounter().getUuid())
+                .isEqualTo(encounterUuid);
+        assertThat(savedDiagnoses.getFirst().getPatient().getUuid())
+                .isEqualTo(patientUuid);
+        assertThat(savedDiagnoses.getFirst().getDisplay())
+                .contains(diagnosis);
 
-		patientChartPage
-				.open()
-				.shouldBeOpened()
-				.endActiveVisit();
+        patientChartPage
+                .open()
+                .shouldBeOpened()
+                .endActiveVisit();
 
-		var closedVisit = visitSteps.getVisit(visitUuid);
-		assertThat(closedVisit.getStopDatetime())
-				.as("visit has a stop date after ending it in the UI")
-				.isNotBlank();
+        var closedVisit = visitSteps.getVisit(visitUuid);
+        assertThat(closedVisit.getStopDatetime())
+                .as("visit has a stop date after ending it in the UI")
+                .isNotBlank();
 
-		assertThat(closedVisit.isVoided()).isFalse();
+        assertThat(closedVisit.isVoided()).isFalse();
 
-		var appointmentAfterVisitClose = appointmentSteps.getAppointment(savedAppointment.getUuid());
-		assertThat(appointmentAfterVisitClose.getStatus())
-				.as("closing the visit does not change the appointment status")
-				.isEqualTo(AppointmentConstants.STATUS_CHECKED_IN);
+        var appointmentAfterVisitClose = appointmentSteps.getAppointment(savedAppointment.getUuid());
+        assertThat(appointmentAfterVisitClose.getStatus())
+                .as("closing the visit does not change the appointment status")
+                .isEqualTo(AppointmentConstants.STATUS_CHECKED_IN);
 
-		patientChartPage
-				.openAppointments()
-				.editAppointment()
-				.openEditAppointmentForm()
-				.selectAppointmentStatus(AppointmentConstants.STATUS_COMPLETED)
-				.saveEditedAppointment()
-				.shouldBeOpened()
-				.shouldDisplayAppointmentStatus(AppointmentConstants.STATUS_COMPLETED);
+        patientChartPage
+                .openAppointments()
+                .editAppointment()
+                .openEditAppointmentForm()
+                .selectAppointmentStatus(AppointmentConstants.STATUS_COMPLETED)
+                .saveEditedAppointment()
+                .shouldBeOpened()
+                .shouldDisplayAppointmentStatus(AppointmentConstants.STATUS_COMPLETED);
 
-		var completedAppointment = appointmentSteps.getAppointment(savedAppointment.getUuid());
-		assertThat(completedAppointment.getStatus())
-				.as("appointment is manually completed in the UI")
-				.isEqualTo(AppointmentConstants.STATUS_COMPLETED);
+        var completedAppointment = appointmentSteps.getAppointment(savedAppointment.getUuid());
+        assertThat(completedAppointment.getStatus())
+                .as("appointment is manually completed in the UI")
+                .isEqualTo(AppointmentConstants.STATUS_COMPLETED);
 
-		var visitInHistory = visitSteps.findPatientVisit(patientUuid, visitUuid)
-				.orElseThrow(() -> new AssertionError(
-						"Closed visit was not found in the patient's visit history"
-				));
+        var visitInHistory = visitSteps.findPatientVisit(patientUuid, visitUuid)
+                .orElseThrow(() -> new AssertionError(
+                        "Closed visit was not found in the patient's visit history"
+                ));
 
-		assertThat(visitInHistory.getStopDatetime()).isNotBlank();
-		assertThat(visitInHistory.getEncounters())
-				.extracting(encounter -> encounter.getUuid())
-				.contains(encounterUuid);
+        assertThat(visitInHistory.getStopDatetime()).isNotBlank();
+        assertThat(visitInHistory.getEncounters())
+                .extracting(encounter -> encounter.getUuid())
+                .contains(encounterUuid);
 
-		var diagnosesInHistory = encounterSteps.getEncounter(encounterUuid).getDiagnoses();
-		assertThat(diagnosesInHistory)
-				.as("the Visit Note diagnosis remains available after appointment completion")
-				.hasSize(1);
-		assertThat(diagnosesInHistory.getFirst().isVoided()).isFalse();
-		assertThat(diagnosesInHistory.getFirst().getDisplay()).contains(diagnosis);
-	}
+        var diagnosesInHistory = encounterSteps.getEncounter(encounterUuid).getDiagnoses();
+        assertThat(diagnosesInHistory)
+                .as("the Visit Note diagnosis remains available after appointment completion")
+                .hasSize(1);
+        assertThat(diagnosesInHistory.getFirst().isVoided()).isFalse();
+        assertThat(diagnosesInHistory.getFirst().getDisplay()).contains(diagnosis);
+    }
 }

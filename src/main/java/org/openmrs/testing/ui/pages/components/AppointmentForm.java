@@ -161,34 +161,34 @@ public class AppointmentForm {
         });
     }
 
-	public AppointmentForm shouldHaveLocation(String location) {
-		locators.getLocationSelect().getSelectedOption().shouldHave(exactText(location));
-		return this;
-	}
+    public AppointmentForm shouldHaveLocation(String location) {
+        locators.getLocationSelect().getSelectedOption().shouldHave(exactText(location));
+        return this;
+    }
 
-	public AppointmentForm shouldHaveService(String service) {
-		locators.getServiceSelect().getSelectedOption().shouldHave(exactText(service));
-		return this;
-	}
+    public AppointmentForm shouldHaveService(String service) {
+        locators.getServiceSelect().getSelectedOption().shouldHave(exactText(service));
+        return this;
+    }
 
-	public AppointmentForm shouldHaveDateTime(LocalDateTime dateTime) {
-		locators.getDayInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getDayOfMonth())));
-		locators.getMonthInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getMonthValue())));
-		locators.getYearInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getYear())));
-		locators.getTimeInput().shouldHave(value(dateTime.toLocalTime().format(TIME_FORMAT)));
+    public AppointmentForm shouldHaveDateTime(LocalDateTime dateTime) {
+        locators.getDayInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getDayOfMonth())));
+        locators.getMonthInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getMonthValue())));
+        locators.getYearInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getYear())));
+        locators.getTimeInput().shouldHave(value(dateTime.toLocalTime().format(TIME_FORMAT)));
 
-		String period = dateTime.getHour() < 12 ? "AM" : "PM";
-		locators.getTimePeriodSelect().getSelectedOption().shouldHave(exactText(period));
-		return this;
-	}
+        String period = dateTime.getHour() < 12 ? "AM" : "PM";
+        locators.getTimePeriodSelect().getSelectedOption().shouldHave(exactText(period));
+        return this;
+    }
 
-	public AppointmentForm shouldHaveDurationMinutes(int minutes) {
-		locators.getDurationInput().shouldHave(value(String.valueOf(minutes)));
-		return this;
-	}
+    public AppointmentForm shouldHaveDurationMinutes(int minutes) {
+        locators.getDurationInput().shouldHave(value(String.valueOf(minutes)));
+        return this;
+    }
 
-	public AppointmentForm shouldHaveNotes(String notes) {
-		locators.getNotesInput().shouldHave(value(notes));
-		return this;
-	}
+    public AppointmentForm shouldHaveNotes(String notes) {
+        locators.getNotesInput().shouldHave(value(notes));
+        return this;
+    }
 }

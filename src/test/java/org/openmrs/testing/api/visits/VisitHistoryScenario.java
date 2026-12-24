@@ -20,7 +20,14 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.openmrs.testing.api.constants.TestMessages.CREATED_VISIT_UUID_IS_NOT_BLANK;
 import static org.openmrs.testing.api.constants.TestMessages.REGISTERED_PATIENT_UUID_IS_NOT_BLANK;
-import static org.openmrs.testing.api.visits.VisitHistoryTestData.*;
+import static org.openmrs.testing.api.visits.VisitHistoryTestData.DATE_TIME_FORMAT;
+import static org.openmrs.testing.api.visits.VisitHistoryTestData.ENCOUNTER_ROLE_NAME;
+import static org.openmrs.testing.api.visits.VisitHistoryTestData.ENCOUNTER_TYPE_NAME;
+import static org.openmrs.testing.api.visits.VisitHistoryTestData.PROVIDER_NAME;
+import static org.openmrs.testing.api.visits.VisitHistoryTestData.VISIT_HISTORY_CLEANUP_DESCRIPTION;
+import static org.openmrs.testing.api.visits.VisitHistoryTestData.VISIT_HISTORY_CLEANUP_REASON;
+import static org.openmrs.testing.api.visits.VisitHistoryTestData.VISIT_TYPE_NAME;
+import static org.openmrs.testing.api.visits.VisitHistoryTestData.weightAndHeightObservations;
 
 /**
  * Готовит пациента, визит и клиническую запись с весом и ростом для D-06.

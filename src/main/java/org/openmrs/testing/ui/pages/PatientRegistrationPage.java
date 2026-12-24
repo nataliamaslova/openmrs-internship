@@ -110,9 +110,8 @@ public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
     }
 
     public void registerPatient() {
-        StepLogger.log("Register the patient", () -> {
-            locators.getRegisterPatientButton().shouldBe(visible).click();
-            locators.getPageTitle().should(disappear);
-        });
+        locators.getRegisterPatientButton().shouldBe(visible).click();
+        locators.getRegistrationSuccessMessage().shouldBe(visible);
+        locators.getPageTitle().should(disappear);
     }
 }
