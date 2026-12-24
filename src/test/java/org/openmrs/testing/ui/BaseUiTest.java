@@ -49,6 +49,7 @@ public class BaseUiTest implements RequestSpecificationProvider {
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = Config.getProperty("browserSize");
         Configuration.timeout = Long.parseLong(Config.getProperty("ui.timeout"));
+        SelenideLogger.addListener("AllureSelenide", new AllureSelenide());
 
         if (useSelenoid) {
             Configuration.remote = Config.getProperty("selenoid.url");
