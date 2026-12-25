@@ -3,6 +3,7 @@
 #
 # api-tests job поднимает:  db backend
 # ui-tests job поднимает:   db backend frontend gateway selenoid
+name: openmrs-internship
 
 services:
   db:
@@ -43,6 +44,10 @@ services:
   # SPA-фронтенд O3 (то, что ты видишь в браузере)
   frontend:
     image: openmrs/openmrs-reference-application-3-frontend:nightly
+    environment:
+      SPA_PATH: /openmrs/spa
+      API_URL: /openmrs
+      SPA_CONFIG_URLS: /openmrs/spa/config-core_demo.json
     depends_on:
       backend:
         condition: service_healthy
@@ -66,10 +71,23 @@ services:
 
   # Запускает браузер в контейнере, к нему подключаются UI-тесты по сети
   selenoid:
-    image: aerokube/selenoid:2.6.0
+    image: aerokube/selenoid:latest-release
     ports:
       - "4444:4444"
+    environment:
+      DOCKER_API_VERSION: "1.44"
+      OVERRIDE_VIDEO_OUTPUT_DIR: ${PWD}/selenoid/video
     volumes:
       - ./selenoid/browsers.json:/etc/selenoid/browsers.json:ro
       - /var/run/docker.sock:/var/run/docker.sock
-    command: ["-limit", "4"]
+      - ./selenoid/video:/opt/selenoid/video
+    command: ["-limit", "4", "-service-startup-timeout", "2m", "-container-network", "openmrs-internship_default"]
+
+    # Веб-морда Selenoid: сессии, VNC, логи — только для локальной работы, в CI не нужен
+  selenoid-ui:
+    image: aerokube/selenoid-ui:latest
+    ports:
+      - "8081:8080"
+    command: [ "--selenoid-uri", "http://selenoid:4444" ]
+    depends_on:
+      - selenoid
