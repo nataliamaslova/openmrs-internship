@@ -1,0 +1,39 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/patientdiagnoses</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;patient&quot;: &quot;7b06fe95-b156-4d6a-a9ef-2632ea0dc3cc&quot;,
+    &quot;encounter&quot;: &quot;560691a6-6917-4d6e-8aff-f0bf1c9edf35&quot;,
+    &quot;condition&quot;: null,
+    &quot;diagnosis&quot;: {
+        &quot;nonCoded&quot;: &quot;D-2. Запись результатов приёма (наблюдения, диагноз, назначения) — сохранение&quot;
+    },
+    &quot;certainty&quot;: &quot;PROVISIONAL&quot;,
+    &quot;rank&quot;: 1
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/patientdiagnoses&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;patient&quot;: &quot;7b06fe95-b156-4d6a-a9ef-2632ea0dc3cc&quot;,
+    &quot;encounter&quot;: &quot;560691a6-6917-4d6e-8aff-f0bf1c9edf35&quot;,
+    &quot;condition&quot;: null,
+    &quot;diagnosis&quot;: {
+        &quot;nonCoded&quot;: &quot;D-2. Запись результатов приёма (наблюдения, диагноз, назначения) — сохранение&quot;
+    },
+    &quot;certainty&quot;: &quot;PROVISIONAL&quot;,
+    &quot;rank&quot;: 1
+}&#39;
+    </div>
+
