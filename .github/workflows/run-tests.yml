@@ -34,7 +34,9 @@ jobs: # Этапы работы пайплайна
   tests:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    permissions:
+      contents: write
     env:
       # В docker-compose.yml наружу открыт только gateway на 80 порту,
       # он проксирует /openmrs на backend. Порт 8080 backend наружу не публикуется,
@@ -101,7 +103,7 @@ jobs: # Этапы работы пайплайна
         uses: simple-elf/allure-report-action@v1.15
         if: always()
         with:
-          gh-pages: gh-pages
+          gh_pages: gh-pages
           allure_results: target/allure-results
           allure_history: allure-history
           allure_report: allure-report
