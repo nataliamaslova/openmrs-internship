@@ -44,7 +44,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
 
     @Override
     public ValidatableResponse get(String uuid, Map<String, ?> queryParameters) {
-        return StepLogger.log("GET request with query parameters to " + endpoint.getUrl(), () ->
+        return StepLogger.log("GET request to " + endpoint.getUrl(), () ->
                 given()
                         .spec(requestSpecification)
                         .pathParam("uuid", uuid)
@@ -77,7 +77,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
 
     @Override
     public ValidatableResponse delete(String uuid, Map<String, ?> queryParameters) {
-        return StepLogger.log("DELETE request with query parameters to " + endpoint.getUrl(), () ->
+        return StepLogger.log("DELETE request to " + endpoint.getUrl(), () ->
                 given()
                         .spec(requestSpecification)
                         .pathParam("uuid", uuid)
@@ -91,7 +91,7 @@ public class CrudRequester extends HttpRequest implements CrudEndpointInterface 
 
     @Override
     public ValidatableResponse delete(Map<String, ?> queryParameters) {
-        return StepLogger.log("DELETE request with query parameters to " + endpoint.getUrl(), () ->
+        return StepLogger.log("DELETE request to " + endpoint.getUrl(), () ->
                 given()
                         .spec(requestSpecification)
                         .queryParams(queryParameters)

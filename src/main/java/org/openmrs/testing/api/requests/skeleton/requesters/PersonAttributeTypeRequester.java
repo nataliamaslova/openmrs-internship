@@ -22,15 +22,13 @@ public class PersonAttributeTypeRequester extends HttpRequest {
     }
 
     public PersonAttributeTypesResponse getAll() {
-        return StepLogger.log("GET request to " + endpoint.getUrl(), () -> {
-            String url = endpoint.getUrl();
-
-            return given()
+        return StepLogger.log("GET request to " + endpoint.getUrl(), () ->
+             given()
                     .spec(requestSpecification)
-                    .get(url)
+                    .get(endpoint.getUrl())
                     .then()
                     .spec(responseSpecification)
-                    .extract().as(PersonAttributeTypesResponse.class);
-        });
+                    .extract().as(PersonAttributeTypesResponse.class)
+        );
     }
 }
