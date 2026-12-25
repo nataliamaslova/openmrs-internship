@@ -13,6 +13,7 @@ import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.common.helpers.StepLogger;
 
 import java.util.List;
 import java.util.Map;
@@ -64,57 +65,65 @@ public class VisitSteps {
     }
 
     public VisitResponse createVisit(CreateVisitRequest visitRequest) {
-        return new CrudRequester(
-                requestSpecification,
-                VisitEndpoint.CREATE,
-                ResponseSpecs.created()
-        )
-                .create(visitRequest)
-                .extract()
-                .as(VisitResponse.class);
+        return StepLogger.log("Create a visit", () -> {
+            return new CrudRequester(
+                    requestSpecification,
+                    VisitEndpoint.CREATE,
+                    ResponseSpecs.created()
+            )
+                    .create(visitRequest)
+                    .extract()
+                    .as(VisitResponse.class);
+        });
     }
 
     public VisitResponse getVisit(String uuid) {
-        return new CrudRequester(
-                requestSpecification,
-                VisitEndpoint.GET_BY_UUID,
-                ResponseSpecs.ok()
-        )
-                .get(uuid, Map.of("v", "full"))
-                .extract()
-                .as(VisitResponse.class);
+        return StepLogger.log("Get visit: " + uuid, () -> {
+            return new CrudRequester(
+                    requestSpecification,
+                    VisitEndpoint.GET_BY_UUID,
+                    ResponseSpecs.ok()
+            )
+                    .get(uuid, Map.of("v", "full"))
+                    .extract()
+                    .as(VisitResponse.class);
+        });
     }
 
     public VisitResponse closeVisit(String uuid, String stopDatetime) {
-        UpdateVisitRequest request = UpdateVisitRequest.builder()
-                .stopDatetime(stopDatetime)
-                .build();
+        return StepLogger.log("Close visit " + uuid + " at " + stopDatetime, () -> {
+            UpdateVisitRequest request = UpdateVisitRequest.builder()
+                    .stopDatetime(stopDatetime)
+                    .build();
 
-        return new CrudRequester(
-                requestSpecification,
-                VisitEndpoint.UPDATE,
-                ResponseSpecs.ok()
-        )
-                .update(uuid, request)
-                .extract()
-                .as(VisitResponse.class);
+            return new CrudRequester(
+                    requestSpecification,
+                    VisitEndpoint.UPDATE,
+                    ResponseSpecs.ok()
+            )
+                    .update(uuid, request)
+                    .extract()
+                    .as(VisitResponse.class);
+        });
     }
 
     public List<VisitResponse> getPatientVisits(String patientUuid) {
-        ResultsResponse<VisitResponse> response = new SearchRequester(
-                requestSpecification,
-                VisitEndpoint.GET_ALL,
-                ResponseSpecs.ok()
-        )
-                .search(Map.of(
-                        "patient", patientUuid,
-                        "includeInactive", true,
-                        "v", "full"
-                ))
-                .extract()
-                .as(new TypeRef<ResultsResponse<VisitResponse>>() {});
+        return StepLogger.log("Get visits for patient: " + patientUuid, () -> {
+            ResultsResponse<VisitResponse> response = new SearchRequester(
+                    requestSpecification,
+                    VisitEndpoint.GET_ALL,
+                    ResponseSpecs.ok()
+            )
+                    .search(Map.of(
+                            "patient", patientUuid,
+                            "includeInactive", true,
+                            "v", "full"
+                    ))
+                    .extract()
+                    .as(new TypeRef<ResultsResponse<VisitResponse>>() {});
 
-        return response.getResults();
+            return response.getResults();
+        });
     }
 
     /**
@@ -129,11 +138,13 @@ public class VisitSteps {
 
 
     public void deleteVisit(String uuid, String reason) {
-        new CrudRequester(
-                requestSpecification,
-                VisitEndpoint.DELETE,
-                ResponseSpecs.noContent()
-        )
-                .delete(uuid, Map.of("reason", reason));
+        StepLogger.log("Delete visit " + uuid + ": " + reason, () -> {
+            new CrudRequester(
+                    requestSpecification,
+                    VisitEndpoint.DELETE,
+                    ResponseSpecs.noContent()
+            )
+                    .delete(uuid, Map.of("reason", reason));
+        });
     }
 }

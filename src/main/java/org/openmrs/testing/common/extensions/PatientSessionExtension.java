@@ -11,71 +11,71 @@ import org.openmrs.testing.storage.SessionStorage;
 
 
 public class PatientSessionExtension implements
-		BeforeTestExecutionCallback,
-		AfterEachCallback {
+        BeforeTestExecutionCallback,
+        AfterEachCallback {
 
-	private static final ExtensionContext.Namespace NAMESPACE =
-			ExtensionContext.Namespace.create(PatientSessionExtension.class);
+    private static final ExtensionContext.Namespace NAMESPACE =
+            ExtensionContext.Namespace.create(PatientSessionExtension.class);
 
-	private static final String MANAGER_KEY = "testEntityManager";
+    private static final String MANAGER_KEY = "testEntityManager";
 
 
-	@Override
-	public void beforeTestExecution(ExtensionContext context) {
-		PatientSession annotation = context.getRequiredTestMethod()
-				.getAnnotation(PatientSession.class);
+    @Override
+    public void beforeTestExecution(ExtensionContext context) {
+        PatientSession annotation = context.getRequiredTestMethod()
+                .getAnnotation(PatientSession.class);
 
-		if (annotation == null) {
-			return;
-		}
+        if (annotation == null) {
+            return;
+        }
 
-		int patientCount = annotation.value();
+        int patientCount = annotation.value();
 
-		if (patientCount < 1) {
-			throw new IllegalArgumentException(
-					"Количество пациентов должно быть не меньше 1"
-			);
-		}
+        if (patientCount < 1) {
+            throw new IllegalArgumentException(
+                    "Количество пациентов должно быть не меньше 1"
+            );
+        }
 
-		RequestSpecification requestSpecification =
-				getRequestSpecification(context);
+        RequestSpecification requestSpecification =
+                getRequestSpecification(context);
 
-		SessionStorage.clearPatients();
+        SessionStorage.clearPatients();
 
-		TestEntityManager entityManager =
-				new TestEntityManager(requestSpecification);
+        TestEntityManager entityManager =
+                new TestEntityManager(requestSpecification);
 
-		context.getStore(NAMESPACE).put(MANAGER_KEY, entityManager);
+        context.getStore(NAMESPACE).put(MANAGER_KEY, entityManager);
 
-		for (int i = 0; i < patientCount; i++) {
-			PatientResponse patient = entityManager.createPatient();
-			SessionStorage.add(patient);
-		}
-	}
+        for (int i = 0; i < patientCount; i++) {
+            PatientResponse patient = entityManager.createPatient();
+            SessionStorage.add(patient);
+        }
+    }
 
-	private RequestSpecification getRequestSpecification(
-			ExtensionContext context
-	) {
-		Object testInstance = context.getRequiredTestInstance();
+    private RequestSpecification getRequestSpecification(
+            ExtensionContext context
+    ) {
+        Object testInstance = context.getRequiredTestInstance();
 
-		if (!(testInstance instanceof RequestSpecificationProvider provider)) {
-			throw new IllegalStateException(
-					"Тестовый класс должен реализовывать " +
-							RequestSpecificationProvider.class.getSimpleName()
-			);
-		}
+        if (!(testInstance instanceof RequestSpecificationProvider provider)) {
+            throw new IllegalStateException(
+                    "Тестовый класс должен реализовывать " +
+                            RequestSpecificationProvider.class.getSimpleName()
+            );
+        }
 
-		RequestSpecification requestSpecification =
-				provider.getRequestSpecification();
+        RequestSpecification requestSpecification =
+                provider.getRequestSpecification();
 
-		if (requestSpecification == null) {
-			throw new IllegalStateException(
-					"RequestSpecification не инициализирован"
-			);
-		}
+        if (requestSpecification == null) {
+            throw new IllegalStateException(
+                    "RequestSpecification не инициализирован"
+            );
+        }
 
-		return requestSpecification;
-	}
+        return requestSpecification;
+    }
 
     @Override
     public void afterEach(ExtensionContext context) {

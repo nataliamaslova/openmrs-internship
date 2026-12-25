@@ -1,6 +1,14 @@
 package org.openmrs.testing.api.patient;
 
-import org.junit.jupiter.api.*;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -12,10 +20,17 @@ import org.openmrs.testing.api.generators.PatientLengthField;
 import org.openmrs.testing.api.generators.TestDataFactory;
 import org.openmrs.testing.api.models.error_response.ApiErrorResponse;
 import org.openmrs.testing.api.models.error_response.FieldError;
-import org.openmrs.testing.api.models.patient_request.*;
-import org.openmrs.testing.api.models.patient_response.*;
-import org.openmrs.testing.api.requests.skeleton.enums.PatientEndpoint;
-import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
+import org.openmrs.testing.api.models.patient_request.Address;
+import org.openmrs.testing.api.models.patient_request.IdentifierRequest;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
+import org.openmrs.testing.api.models.patient_request.PatientRequest;
+import org.openmrs.testing.api.models.patient_request.PersonAttributeRequest;
+import org.openmrs.testing.api.models.patient_response.PatientResponse;
+import org.openmrs.testing.api.models.patient_response.PersonAttributeResponse;
+import org.openmrs.testing.api.models.patient_response.PreferredAddress;
+import org.openmrs.testing.api.models.patient_response.PreferredName;
+
+
 import org.openmrs.testing.api.requests.steps.PatientSteps;
 import org.openmrs.testing.api.specs.ResponseSpecs;
 
@@ -24,7 +39,10 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.openmrs.testing.api.constants.TestMessages.PATIENT_FIELD_LENGTH_VALIDATION_ERROR;
 
+@Epic("Patients")
+@Tag("api")
 public class PatientValidationTest extends BaseApiTest {
     private PatientSteps patientSteps;
     private TestDataFactory testDataFactory;
@@ -36,9 +54,11 @@ public class PatientValidationTest extends BaseApiTest {
     }
 
     @Test
-    @DisplayName("B-05 | Reject patient creation when birthdate is more than 140 years ago")
+    @Tag("P0")
     @Tag("negative")
-    @Tag("critical")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("B-05 API | Rejecting patient creation when birthdate is more than 140 years ago")
     void rejectsPatientCreationWhenBirthdateIsMoreThan140YearsAgo() {
         PatientRequest patient = testDataFactory.patientWithBirthdateMoreThan140YearsAgo();
 
@@ -53,16 +73,18 @@ public class PatientValidationTest extends BaseApiTest {
     }
 
     /**
-     * Verifies the current behavior of OpenMRS when format
+     * 🔴Verifies the current behavior of OpenMRS when format
      * validation for optional fields is not configured.
      * Non-standard phone, email, and postal code values
      * are accepted and persisted without modification.
      */
-    @DisplayName("B-06 | Accept patient data with non-standard phone, email, or postal code formats")
+    @Tag("P0")
     @Tag("positive")
-    @Tag("critical")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.CRITICAL)
     @ParameterizedTest(name = "Non-standard {0} format: {1}")
     @MethodSource("invalidPatientFormats")
+    @DisplayName("B-06 API | Accepting patient data with non-standard phone, email, or postal code formats")
     void createsPatientWithNonStandardContactAndPostalFormats(
             PatientFormatField field, String value
     ) {
@@ -74,7 +96,7 @@ public class PatientValidationTest extends BaseApiTest {
         PatientResponse savedPatient = patientSteps.getPatient(createdPatient.getUuid());
 
         assertThat(field.readSavedValue(savedPatient))
-                .as("Saved value for %s", field)
+                .as(TestMessages.SAVED_PATIENT_FIELD_VALUE, field)
                 .isEqualTo(value);
 
     }
@@ -87,13 +109,14 @@ public class PatientValidationTest extends BaseApiTest {
         );
     }
 
-    @DisplayName("B-07 | Preserve apostrophes, hyphens, and accented letters in patient names")
+    @Tag("P0")
     @Tag("positive")
-    @Tag("critical")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.CRITICAL)
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("patientNamesWithSpecialCharacters")
+    @DisplayName("B-07 API | Preserving apostrophes, hyphens, and accented letters in patient names")
     void preservesSpecialCharactersInPatientNames(String givenName, String familyName) {
-        // Фабрика получает OpenMRS ID и собирает запрос с именем и фамилией из параметров теста.
         PatientRequest patient = testDataFactory.patientWithSpecialCharactersInName(givenName, familyName);
 
         PatientResponse createdPatient = entities.createPatient(patient);
@@ -110,28 +133,28 @@ public class PatientValidationTest extends BaseApiTest {
 
     private static Stream<Arguments> patientNamesWithSpecialCharacters() {
         return Stream.of(
-                Arguments.of("Mary", "O'Brien"),        // обычный апостроф
-                Arguments.of("Mary-Jane", "Smith"),     // дефис
-                Arguments.of("Émilie", "Tremblay"),     // É
-                Arguments.of("François", "Gagnon"),     // ç
-                Arguments.of("Noël", "Bouchard"),       // ë
-                Arguments.of("Anaïs", "Roy"),           // ï
-                Arguments.of("Hélène", "Lefebvre"),      // é и è
-                Arguments.of("Camille", "D’Amours"),  // типографский апостроф ’
-                Arguments.of("Benoît", "Pelletier"),    // î — accent circonflexe
-                Arguments.of("Jörg", "Schäfer"),      // ö и ä
-                Arguments.of("Jürgen", "Groß")      // ü , ß
+                Arguments.of("Mary", "O'Brien"),
+                Arguments.of("Mary-Jane", "Smith"),
+                Arguments.of("Émilie", "Tremblay"),
+                Arguments.of("François", "Gagnon"),
+                Arguments.of("Noël", "Bouchard"),
+                Arguments.of("Anaïs", "Roy"),
+                Arguments.of("Hélène", "Lefebvre"),
+                Arguments.of("Camille", "D’Amours"),
+                Arguments.of("Benoît", "Pelletier"),
+                Arguments.of("Jörg", "Schäfer"),
+                Arguments.of("Jürgen", "Groß")
         );
     }
 
-
-    @DisplayName("B-08-00| Preserve patient field values within the length limit")
+    @DisplayName("B-08.1 API | Preserving patient field values within the length limit")
+    @Tag("P1")
     @Tag("positive")
-    @Tag("high")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.NORMAL)
     @ParameterizedTest(name = "{0}, length {1}")
     @MethodSource("patientFieldLengthsWithinLimit")
     void preservesPatientFieldValueWithinLengthLimit(PatientLengthField field, int length) {
-        // Здесь проверим, что значение сохранилось целиком.
         PatientRequest request = testDataFactory.patientWithFieldLength(field, length);
         String expectedValue = field.readFromRequest(request);
 
@@ -152,41 +175,40 @@ public class PatientValidationTest extends BaseApiTest {
     }
 
     /**
-     * B-08-01 expects HTTP 400 for values exceeding the field length limit.
+     *🔴 B-08-01 expects HTTP 400 for values exceeding the field length limit.
      * // On the local QA distribution, COUNTRY, PHONE, and EMAIL return HTTP 500
      * // at 51 characters. For COUNTRY, the response reports a database length error("Data too long for column 'country'").
      */
     @Disabled
     @Tag("known-bug")
-    @DisplayName("B-08-01 | Reject patient field values over the length limit")
+    @Tag("P1")
     @Tag("negative")
-    @Tag("high")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.NORMAL)
     @ParameterizedTest(name = "{0}, length {1}")
     @MethodSource("patientFieldLengthsOverLimit")
+    @DisplayName("B-08.2 API | Rejecting patient field values over the length limit")
     void rejectsPatientFieldValueOverLengthLimit(PatientLengthField field, int length) {
-        //фабрика берёт обычный запрос на регистрацию пациента и заменяет в нём только город на строку из 256 символов.
         PatientRequest request = testDataFactory.patientWithFieldLength(field, length);
-        //отправляем запрос и получаем ответ
         ApiErrorResponse response = entities.attemptCreatePatient(request)
                 .then()
                 .spec(ResponseSpecs.badRequest())
                 .extract()
                 .as(ApiErrorResponse.class);
-        //сохраняем все ошибки по полям, которые сервер прислал в блоке "fieldErrors"
         Map<String, List<FieldError>> fieldErrors = response.getError().getFieldErrors();
-        assertThat(fieldErrors).as("Validation errors for %s", field).isNotEmpty();
 
-        // Собираем ошибки всех полей в один список, чтобы проверить код ошибки и лимит в сообщении.
+        assertThat(fieldErrors).as(TestMessages.PATIENT_FIELD_VALIDATION_ERRORS, field).isNotEmpty();
+
         List<FieldError> errors = fieldErrors.values().stream().flatMap(List::stream).toList();
         assertThat(errors)
-                .as("Length validation error for %s at length %s", field, length)
+                .as(PATIENT_FIELD_LENGTH_VALIDATION_ERROR, field, length)
                 .anySatisfy(error -> {
                     assertThat(error.getCode()).isEqualTo(ApiErrorMessage.EXCEEDED_MAX_LENGTH_CODE);
-                    assertThat(error.getMessage()).contains("maximum length of " + field.getMaxLength());
+                    assertThat(error.getMessage()).contains(
+                            ApiErrorMessage.MAXIMUM_LENGTH_MESSAGE_TEMPLATE.formatted(field.getMaxLength()));
                 });
     }
 
-    //прогоняем енам с длинами
     private static Stream<Arguments> patientFieldLengthsOverLimit() {
         return Stream.of(PatientLengthField.values())
                 .map(field -> Arguments.of(field, field.getMaxLength() + 1));
@@ -195,36 +217,33 @@ public class PatientValidationTest extends BaseApiTest {
     @Disabled("B-09: 🔴Repeating registration with the same personal details "
             + "and a new OpenMRS ID creates a second record without warning on the test stand.")
     @Test
-    @DisplayName("B-09 | Repeat registration must not silently create a duplicate patient")
+    @Tag("P0")
     @Tag("negative")
-    @Tag("critical")
-        // Create a patient, then repeat POST /patient with the same personal details and a new OpenMRS ID.
-        // Expected: No patient record is found under the second OpenMRS ID after the retry.
-        // Actual: The API returns HTTP 201 Created and creates a duplicate without warning.
+    @Feature("Duplicate patient detection")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("B-09 API | Repeating registration must not silently create a duplicate patient")
     void doesNotSilentlyCreateDuplicatePatient() {
 
         PatientRequest patient = testDataFactory.validPatientRequest();
         PatientResponse firstPatient = patientSteps.createPatient(patient);
         assertThat(firstPatient.getUuid()).isNotBlank();
 
-        // Keep the same personal data and use a fresh OpenMRS identifier.
         IdentifierRequest secondIdentifier = patientSteps.preparePatientIdentifier();
         patient.setIdentifiers(List.of(secondIdentifier));
 
-        // Attempt to register the same patient under a new OpenMRS ID.
         patientSteps.createPatient(patient, ResponseSpecs.anyStatus());
 
-        // Check whether a record exists under the second OpenMRS ID.
         assertThat(patientSteps.findPatientUuids(secondIdentifier.getIdentifier()))
                 .as(TestMessages.SECOND_OPENMRS_ID_SEARCH_RETURNS_NO_PATIENT)
                 .isEmpty();
     }
 
-
     @Test
-    @DisplayName("B-10 | Reject an identifier already assigned to another patient")
+    @Tag("P1")
     @Tag("negative")
-    @Tag("high")
+    @Feature("Patient identifier uniqueness")
+    @Severity(SeverityLevel.NORMAL)
+    @DisplayName("B-10 API | Rejecting an identifier already assigned to another patient")
     void rejectsIdentifierAlreadyAssignedToAnotherPatient() {
         PatientRequest firstRequest = testDataFactory.validPatientRequest();
         IdentifierRequest occupiedIdentifier = firstRequest.getIdentifiers().getFirst();
@@ -240,20 +259,16 @@ public class PatientValidationTest extends BaseApiTest {
                 .containsExactly(firstPatientUuid);
     }
 
-
-    @DisplayName("B-11-API | Find a patient immediately after registration")
-    @Tag("negative")
-    @Tag("critical")
+    @DisplayName("B-11 API | Finding a patient immediately after registration")
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Patient search")
+    @Severity(SeverityLevel.CRITICAL)
     @ParameterizedTest(name = "Find patient by {0}")
     @ValueSource(strings = {"name", "OpenMRS ID"})
     void findsPatientImmediatelyAfterRegistration(String searchBy) {
-        // Build the search query from the same patient data used for registration.
 
-        // Phone search remains open: GET /patient?q=<phone> returned HTTP 200 with no matches
-        // in both the automated test and Postman, even with Telephone Number marked as searchable.
-
-        //можно вынести эти три строки подготовки, но получится очень худенький тест
-        PatientRequest patient = testDataFactory.validPatientRequest();// prepare patient data for registration
+        PatientRequest patient = testDataFactory.validPatientRequest();
         String query = patientSteps.buildSearchQuery(searchBy, patient);
         String patientUuid = entities.createPatient(patient).getUuid();
 
@@ -267,36 +282,29 @@ public class PatientValidationTest extends BaseApiTest {
     }
 
     @Test
-    @DisplayName("B-12 | Edit patient details after registration")
+    @Tag("P1")
     @Tag("positive")
-    @Tag("high")
+    @Feature("Patient details update")
+    @Severity(SeverityLevel.NORMAL)
+    @DisplayName("B-12 API | Editing patient details after registration")
     void editsPatientDetailsAfterRegistration() {
-        // Prepare registration data with an email and a middle name.
         PatientRequest request = testDataFactory.patientWithEmailAndMiddleName();
 
-        // Register the patient and capture the UUID for the update.
         String patientUuid = entities.createPatient(request).getUuid();
 
-        // Keep the email attribute type UUID to identify the email in the response.
         String emailTypeUuid = request.getPerson().getAttributes().getFirst().getAttributeType();
 
-        // Generate a different given name, middle name, and family name.
         NameRequest updatedName = testDataFactory.generateNewFullName(request);
 
-        // Generate a new street address, city, country, and postal code
         Address updatedAddress = testDataFactory.generateNewAddress(request);
 
-        // Generate a different email address using the same attribute type.
         PersonAttributeRequest updatedEmail = testDataFactory.generateNewEmail(request);
 
-        // Update the name, address, and email, then fetch the patient again.
         PatientResponse savedPatient = patientSteps.updatePatientDetails(
                 patientUuid, updatedName, updatedAddress, updatedEmail);
 
-        // Read the preferred name returned by OpenMRS.
         PreferredName savedName = savedPatient.getPerson().getPreferredName();
 
-        // Read the preferred address returned by OpenMRS.
         PreferredAddress savedAddress = savedPatient.getPerson().getPreferredAddress();
 
         softly.assertThat(savedPatient.getUuid()).isEqualTo(patientUuid);

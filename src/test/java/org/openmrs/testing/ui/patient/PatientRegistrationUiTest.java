@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.patient;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -10,22 +14,24 @@ import org.openmrs.testing.ui.BaseUiTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertThatModels;
 
+@Epic("Patients")
+@Feature("Patient registration")
+@Tag("ui")
 public class PatientRegistrationUiTest extends BaseUiTest {
 
     @Test
     @Tag("P0")
-    @DisplayName("B-01 UI | Регистрация пациента с полными валидными данными")
+    @Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("B-01 UI | Registering a patient with a full set of valid data")
     void registersPatientWithFullValidDataViaUi() {
-        // Подготовить полные валидные данные пациента.
         var expectedPerson =
                 new TestDataFactory(getRequestSpecification()).validPersonWithPhone();
 
         var name = expectedPerson.getNames().getFirst();
 
-        // ШАГ 1. Войти через UI и открыть форму регистрации пациента.
         var homePage = loginAsAdminAtOutpatientClinic();
 
-        // ШАГ 2. Заполнить форму полными данными и зарегистрировать пациента.
         homePage.header()
                 .openPatientRegistration()
                 .fillPatientForm(expectedPerson)
@@ -34,7 +40,6 @@ public class PatientRegistrationUiTest extends BaseUiTest {
         var patientSteps = new PatientSteps(getRequestSpecification());
         String patientName = name.getGivenName() + " " + name.getFamilyName();
 
-        // API: найти зарегистрированного пациента по имени и получить его UUID.
         var patientUuids = patientSteps.findPatientUuids(patientName);
 
         patientUuids.stream()
@@ -47,11 +52,9 @@ public class PatientRegistrationUiTest extends BaseUiTest {
 
         String patientUuid = patientUuids.getFirst();
 
-        // API: получить карточку по UUID и сверить сохранённые данные с отправленными.
         var savedPatient = patientSteps.getPatient(patientUuid);
         assertThatModels(expectedPerson, savedPatient.getPerson()).match();
 
-        // API: проверить, что пациент активен.
         assertThat(savedPatient.isVoided())
                 .as("registered patient is active")
                 .isFalse();

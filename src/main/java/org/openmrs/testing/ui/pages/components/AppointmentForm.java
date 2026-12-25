@@ -1,20 +1,22 @@
 package org.openmrs.testing.ui.pages.components;
 
 import com.codeborne.selenide.SelenideElement;
-import com.codeborne.selenide.WebDriverRunner;
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.components.AppointmentFormLocators;
 import org.openmrs.testing.ui.pages.AppointmentsPage;
 import org.openqa.selenium.Keys;
-import org.openqa.selenium.interactions.Actions;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+import static com.codeborne.selenide.Condition.attribute;
+import static com.codeborne.selenide.Condition.disappear;
+import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
-import static com.codeborne.selenide.Condition.disappear;
+import static org.openmrs.testing.ui.locators.components.AppointmentFormLocators.DATE_SEGMENT_VALUE_ATTRIBUTE;
 
 @Getter
 public class AppointmentForm {
@@ -50,10 +52,12 @@ public class AppointmentForm {
             LocalDateTime dateTime,
             int durationMinutes
     ) {
-        return selectLocation(location)
-                .selectService(service)
-                .setDateTime(dateTime)
-                .setDurationMinutes(durationMinutes);
+        return StepLogger.log("Fill appointment details for patient: " + patientUuid, () -> {
+            return selectLocation(location)
+                    .selectService(service)
+                    .setDateTime(dateTime)
+                    .setDurationMinutes(durationMinutes);
+        });
     }
 
     public AppointmentForm selectAppointmentType(String appointmentType) {
@@ -113,14 +117,18 @@ public class AppointmentForm {
     }
 
     public AppointmentsPage save() {
-        locators.getSaveButton().shouldBe(visible).click();
-        locators.getFormTitle().should(disappear);
-        return new AppointmentsPage(patientUuid);
+        return StepLogger.log("Save a new appointment for patient: " + patientUuid, () -> {
+            locators.getSaveButton().shouldBe(visible).click();
+            locators.getFormTitle().should(disappear);
+            return new AppointmentsPage(patientUuid);
+        });
     }
 
     public AppointmentForm clickSave() {
-        locators.getSaveButton().shouldBe(visible).click();
-        return this;
+        return StepLogger.log("Submit the appointment form", () -> {
+            locators.getSaveButton().shouldBe(visible).click();
+            return this;
+        });
     }
 
     public AppointmentForm shouldShowPatientDoubleBookingMessage() {
@@ -139,13 +147,48 @@ public class AppointmentForm {
 
     // Exposes appointment status selection through the form while reusing the shared select helper.
     public AppointmentForm selectAppointmentStatus(String status) {
-        selectOption(locators.getAppointmentStatusSelect(), status);
-        return this;
+        return StepLogger.log("Select appointment status: " + status, () -> {
+            selectOption(locators.getAppointmentStatusSelect(), status);
+            return this;
+        });
     }
 
     public AppointmentsPage saveEditedAppointment() {
-        locators.getSaveButton().shouldBe(visible).click();
-        locators.getEditFormTitle().should(disappear);
-        return new AppointmentsPage(patientUuid);
+        return StepLogger.log("Save appointment changes for patient: " + patientUuid, () -> {
+            locators.getSaveButton().shouldBe(visible).click();
+            locators.getEditFormTitle().should(disappear);
+            return new AppointmentsPage(patientUuid);
+        });
+    }
+
+    public AppointmentForm shouldHaveLocation(String location) {
+        locators.getLocationSelect().getSelectedOption().shouldHave(exactText(location));
+        return this;
+    }
+
+    public AppointmentForm shouldHaveService(String service) {
+        locators.getServiceSelect().getSelectedOption().shouldHave(exactText(service));
+        return this;
+    }
+
+    public AppointmentForm shouldHaveDateTime(LocalDateTime dateTime) {
+        locators.getDayInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getDayOfMonth())));
+        locators.getMonthInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getMonthValue())));
+        locators.getYearInput().shouldHave(attribute(DATE_SEGMENT_VALUE_ATTRIBUTE, String.valueOf(dateTime.getYear())));
+        locators.getTimeInput().shouldHave(value(dateTime.toLocalTime().format(TIME_FORMAT)));
+
+        String period = dateTime.getHour() < 12 ? "AM" : "PM";
+        locators.getTimePeriodSelect().getSelectedOption().shouldHave(exactText(period));
+        return this;
+    }
+
+    public AppointmentForm shouldHaveDurationMinutes(int minutes) {
+        locators.getDurationInput().shouldHave(value(String.valueOf(minutes)));
+        return this;
+    }
+
+    public AppointmentForm shouldHaveNotes(String notes) {
+        locators.getNotesInput().shouldHave(value(notes));
+        return this;
     }
 }

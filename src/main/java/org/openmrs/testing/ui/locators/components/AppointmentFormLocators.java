@@ -9,6 +9,9 @@ import static com.codeborne.selenide.Selenide.$$;
 
 @Getter
 public class AppointmentFormLocators {
+    public static final String DATE_SEGMENT_VALUE_ATTRIBUTE = "aria-valuenow";
+    private static final String PATIENT_DOUBLE_BOOKING_MESSAGE =
+            "Patient already booked for an appointment at this time";
 
     private final SelenideElement locationSelect = $("#location");
     private final SelenideElement serviceSelect = $("#service");
@@ -29,9 +32,6 @@ public class AppointmentFormLocators {
                     .$$("*")
                     .findBy(exactText("Create new appointment"));
 
-    private static final String PATIENT_DOUBLE_BOOKING_MESSAGE =
-            "Patient already booked for an appointment at this time";
-
     private final SelenideElement patientDoubleBookingNotification =
             $$("[role='alertdialog'] .cds--actionable-notification__title")
                     .findBy(exactText(PATIENT_DOUBLE_BOOKING_MESSAGE));
@@ -39,7 +39,7 @@ public class AppointmentFormLocators {
     private final SelenideElement saveButton = $$("button").findBy(exactText("Save and close"));
 
     private final SelenideElement editFormTitle = $("#omrs-workspaces-container")
-             .$$("*").findBy(exactText("Edit appointment"));
+            .$$("*").findBy(exactText("Edit appointment"));
 
     private final SelenideElement appointmentStatusSelect = $("#appointmentStatus");
 }

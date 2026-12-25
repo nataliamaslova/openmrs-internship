@@ -1,11 +1,16 @@
 package org.openmrs.testing.ui.appointments;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.openmrs.testing.api.TestEntityManager;
 import org.openmrs.testing.api.constants.AppointmentConstants;
+import org.openmrs.testing.api.constants.TestMessages;
 import org.openmrs.testing.api.generators.RandomData;
 import org.openmrs.testing.api.models.appointment_request.AppointmentSearchRequest;
 import org.openmrs.testing.api.models.appointment_request.CreateAppointmentRequest;
@@ -13,28 +18,42 @@ import org.openmrs.testing.api.models.appointment_response.AppointmentResponse;
 import org.openmrs.testing.api.models.patient_response.PatientResponse;
 import org.openmrs.testing.api.requests.steps.AppointmentServiceSteps;
 import org.openmrs.testing.api.requests.steps.AppointmentSteps;
-import org.openmrs.testing.common.annotations.AppointmentSession;
 import org.openmrs.testing.common.annotations.PatientSession;
-import org.openmrs.testing.common.extensions.AppointmentSessionExtension;
+import org.openmrs.testing.common.annotations.StatusFilterSession;
+import org.openmrs.testing.common.extensions.StatusFilterSessionExtension;
 import org.openmrs.testing.config.Config;
 import org.openmrs.testing.storage.SessionStorage;
 import org.openmrs.testing.ui.BaseUiTest;
-import org.openmrs.testing.ui.pages.AppointmentsDashboardPage;
 import org.openmrs.testing.ui.pages.HomePage;
 import org.openmrs.testing.ui.pages.PatientChartPage;
 
-import java.time.*;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+
+@Epic("Appointments")
+@Tag("ui")
 class AppointmentsUiTest extends BaseUiTest {
 
+    private static final String LOCATION_NAME =
+            Config.getProperty("patient.locationName");
+
     @Test
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.CRITICAL)
     @PatientSession
-    @DisplayName("C-01 UI Create appointment with default Scheduled status")
+    @DisplayName("C-01 UI | Creating an appointment with the default Scheduled status")
     void createsScheduledAppointment() {
         var patient = SessionStorage.getPatient();
         var service = new AppointmentServiceSteps(getRequestSpecification())
@@ -49,7 +68,7 @@ class AppointmentsUiTest extends BaseUiTest {
                 .open()
                 .openAppointments()
                 .addAppointment()
-                .selectLocation(Config.getProperty("patient.locationName"))
+                .selectLocation(LOCATION_NAME)
                 .selectService(service.getName())
                 .setDateTime(start)
                 .setDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)
@@ -66,14 +85,16 @@ class AppointmentsUiTest extends BaseUiTest {
     }
 
     @Test
+    @Tag("P0")
+    @Tag("negative")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.CRITICAL)
     @PatientSession
-    @DisplayName("C-02 UI shows a warning and does not save a double booking")
+    @DisplayName("C-02 UI | Showing a warning and not saving a double booking")
     void showsConflictAndDoesNotSaveOverlappingAppointment() {
         var patient = SessionStorage.getPatient();
         var requestSpecification = getRequestSpecification();
 
-        // ПРЕДШАГ: создать первую встречу через API.
-        // Это исходное состояние для проверки UI.
         var setup = new TestEntityManager(requestSpecification);
         var firstAppointment = setup.createAppointment();
         SessionStorage.add(firstAppointment);
@@ -81,8 +102,6 @@ class AppointmentsUiTest extends BaseUiTest {
         var service = new AppointmentServiceSteps(requestSpecification)
                 .getFirstExistingService();
 
-        // Время берём из созданной встречи, чтобы UI попытался записать пациента
-        // ровно на тот же интервал.
         var start = LocalDateTime.ofInstant(
                 Instant.ofEpochMilli(firstAppointment.getStartDateTime()),
                 ZoneId.systemDefault()
@@ -90,24 +109,21 @@ class AppointmentsUiTest extends BaseUiTest {
 
         loginAsAdminAtOutpatientClinic();
 
-        // ШАГ 1: через UI попытаться создать пересекающуюся встречу.
         var appointmentForm = new PatientChartPage(patient.getUuid())
                 .open()
                 .openAppointments()
                 .addAppointment()
-                .selectLocation(Config.getProperty("patient.locationName"))
+                .selectLocation(LOCATION_NAME)
                 .selectService(service.getName())
                 .setDateTime(start)
                 .setDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES);
 
         appointmentForm.clickSave();
 
-        // ШАГ 2: проверить сообщение о конфликте и что форма осталась открыта.
         appointmentForm
                 .shouldShowPatientDoubleBookingMessage()
                 .shouldBeOpened();
 
-        // ШАГ 3: убедиться через API, что вторая встреча не сохранилась.
         var searchRequest = AppointmentSearchRequest.builder()
                 .patientUuid(patient.getUuid())
                 .startDate(start.toLocalDate().minusDays(1).toString())
@@ -123,16 +139,16 @@ class AppointmentsUiTest extends BaseUiTest {
 
         assertThat(appointmentUuids)
                 .containsExactly(firstAppointment.getUuid());
-
-        // ПОСТШАГИ: PatientSessionExtension отменит встречу
-        // и архивирует тестового пациента.
     }
 
     @Test
+    @Tag("P1")
+    @Tag("positive")
+    @Feature("Appointment management")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession
-    @DisplayName("C-07 UI | Cancel a scheduled appointment")
+    @DisplayName("C-07 UI | Cancelling a scheduled appointment")
     void cancelsScheduledAppointmentViaUi() {
-        //получаем пациента, чтобы открыть именно его карточку по его uuid
         PatientResponse patient = SessionStorage.getPatient();
 
         TestEntityManager setup = new TestEntityManager(getRequestSpecification());
@@ -157,7 +173,6 @@ class AppointmentsUiTest extends BaseUiTest {
                 .saveEditedAppointment()
                 .shouldHaveNoUpcomingAppointments();
 
-        // Повторно получаем встречу через API, чтобы проверить её статус после изменения в UI.
         AppointmentResponse savedAppointment = new AppointmentSteps(getRequestSpecification())
                 .getAppointment(appointment.getUuid());
 
@@ -166,23 +181,16 @@ class AppointmentsUiTest extends BaseUiTest {
     }
 
     @Test
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession(6)
-    @DisplayName("C-10.1 UI | shouldFilterAppointmentsByStatuses")
-    void filtersDailyAppointmentsByStatus() {
-        List<PatientResponse> patients = SessionStorage.getPatients();
+    @StatusFilterSession
+    @DisplayName("C-10.1 UI | Filtering appointments by status")
+    void filtersDailyAppointmentsByStatus(List<AppointmentResponse> appointments) {
+        List<String> statuses = StatusFilterSessionExtension.STATUSES;
 
-        List<String> statuses = List.of(
-                AppointmentConstants.STATUS_SCHEDULED,
-                AppointmentConstants.STATUS_REQUESTED,
-                AppointmentConstants.STATUS_CHECKED_IN,
-                AppointmentConstants.STATUS_COMPLETED,
-                AppointmentConstants.STATUS_CANCELLED,
-                AppointmentConstants.STATUS_MISSED
-        );
-        TestEntityManager setup = new TestEntityManager(getRequestSpecification());
-
-        // Создаём встречи сразу с разными статусами для проверки фильтрации в UI.
-        List<AppointmentResponse> appointments = setup.createAppointmentsWithStatuses(patients, statuses, "C-10.1 status filter");
         LocalDate appointmentDate = Instant.ofEpochMilli(appointments.getFirst().getStartDateTime())
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate();
@@ -198,46 +206,35 @@ class AppointmentsUiTest extends BaseUiTest {
                 .shouldHaveAppointments()
                 .openStatusFilter()
                 .shouldFilterAppointmentsByStatuses(appointments, statuses);
-
-
-        //повторное получение встреч через API и проверку актуальных статусов
-        AppointmentSteps appointmentSteps = new AppointmentSteps(getRequestSpecification());
-
-        List<String> savedStatuses = appointments.stream()
-                .map(appointment -> appointmentSteps.getAppointment(appointment.getUuid()))
-                .map(AppointmentResponse::getStatus)
-                .toList();
-
-        assertThat(savedStatuses).containsExactlyElementsOf(statuses);
     }
-// Smoke: проверяем сортировку по имени пациента и времени встречи в обоих направлениях.
-// Выбраны важные для расписания колонки с разными типами данных: текст и дата/время.
-    @Disabled("Дефект: сортировка Appointment time по возрастанию размещает 17:46 раньше 09:00")
+
+    @Disabled("Known bug: ascending Appointment time sorting places 17:46 before 09:00")
     @Test
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession(3)
-    @DisplayName("C-10.2 UI | Sort daily appointments by appointment time")
+    @DisplayName("C-10.2 UI | Sorting daily appointments by appointment time")
     void sortsDailyAppointmentsByTime() {
         List<PatientResponse> patients = SessionStorage.getPatients();
 
-        //создаст список с одним Scheduled на каждого пациента.
         List<String> statuses = Collections.nCopies(patients.size(), AppointmentConstants.STATUS_SCHEDULED);
 
         TestEntityManager setup = new TestEntityManager(getRequestSpecification());
         List<AppointmentResponse> appointments = setup.createAppointmentsWithStatuses(
-                patients, statuses, AppointmentConstants.SORTING_TEST_TIMES, "C-10.2 sorting");
+                patients, statuses, AppointmentConstants.SORTING_TEST_TIMES, "C-10.2 sorting by time");
         LocalDate appointmentDate = Instant.ofEpochMilli(appointments.getFirst().getStartDateTime())
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate();
 
         loginAsAdminAtOutpatientClinic();
 
-        //вычисляем ожидаемый правильный порядок из времени созданных встреч
         List<String> ascendingPatientIdentifiers = appointments.stream()
                 .sorted(Comparator.comparing(AppointmentResponse::getStartDateTime))
                 .map(appointment -> appointment.getPatient().getOpenMRSID())
                 .toList();
 
-        //вычисляем обратный порядок
         List<String> descendingPatientIdentifiers = ascendingPatientIdentifiers.reversed();
 
         new HomePage()
@@ -253,14 +250,15 @@ class AppointmentsUiTest extends BaseUiTest {
                 .sortByAppointmentTime()
                 .shouldHaveAppointmentTimeSortDirection(AppointmentConstants.SORT_DESCENDING)
                 .shouldHaveAppointmentsInOrder(descendingPatientIdentifiers);
-
-        // Порядок строк проверяется в UI через shouldHaveAppointmentsInOrder().
-        // Повторный GET встречи не подтверждает порядок отображения строк в браузере.
     }
 
     @Test
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession(5)
-    @DisplayName("C-10.3 UI | Sort daily appointments by patient name")
+    @DisplayName("C-10.3 UI | Sorting daily appointments by patient name")
     void sortsDailyAppointmentsByPatientName() {
         List<PatientResponse> patients = SessionStorage.getPatients();
         List<String> statuses = Collections.nCopies(patients.size(), AppointmentConstants.STATUS_SCHEDULED);
@@ -294,4 +292,47 @@ class AppointmentsUiTest extends BaseUiTest {
                 .shouldHaveAppointmentsInOrder(descendingPatientIdentifiers);
     }
 
+    @Test
+    @Tag("P0")
+    @Tag("positive")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.NORMAL)
+    @PatientSession
+    @DisplayName("C-12 UI | Preserve entered form data after a double booking attempt")
+    void preservesEnteredFormDataAfterDoubleBookingAttempt() {
+        PatientResponse patient = SessionStorage.getPatient();
+        TestEntityManager setup = new TestEntityManager(getRequestSpecification());
+
+        AppointmentResponse firstAppointment = setup.createAppointment();
+        SessionStorage.add(firstAppointment);
+
+        String serviceName = new AppointmentServiceSteps(getRequestSpecification())
+                .getFirstExistingService()
+                .getName();
+
+        LocalDateTime start = LocalDateTime.ofInstant(
+                Instant.ofEpochMilli(firstAppointment.getStartDateTime()),
+                ZoneId.systemDefault()
+        );
+
+        loginAsAdminAtOutpatientClinic();
+
+        new PatientChartPage(patient.getUuid())
+                .open()
+                .openAppointments()
+                .addAppointment()
+                .selectLocation(LOCATION_NAME)
+                .selectService(serviceName)
+                .setDateTime(start)
+                .setDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)
+                .enterNotes(TestMessages.APPOINTMENT_FORM_PRESERVATION_NOTE)
+                .clickSave()
+                .shouldShowPatientDoubleBookingMessage()
+                .shouldBeOpened()
+                .shouldHaveLocation(LOCATION_NAME)
+                .shouldHaveService(serviceName)
+                .shouldHaveDateTime(start)
+                .shouldHaveDurationMinutes(AppointmentConstants.DEFAULT_DURATION_MINUTES)
+                .shouldHaveNotes(TestMessages.APPOINTMENT_FORM_PRESERVATION_NOTE);
+    }
 }

@@ -32,11 +32,14 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
     private TestEntityManager entityManager;
 
+    protected static final String ADMIN_USERNAME =
+            Config.getProperty("admin.username");
+
     @BeforeAll
     static void setupUi() {
-        boolean useSelenoid = Boolean.parseBoolean(
-                Config.getProperty("selenoid.enabled")
-        );
+        boolean useSelenoid = Boolean.parseBoolean(Config.getProperty("selenoid.enabled"));
+        boolean enableVideo = Boolean.parseBoolean(Config.getProperty("selenoid.enableVideo"));
+        boolean enableVnc = Boolean.parseBoolean(Config.getProperty("selenoid.enableVNC"));
 
         String uiHost = useSelenoid
                 ? Config.getProperty("ui.host")
@@ -45,24 +48,8 @@ public class BaseUiTest implements RequestSpecificationProvider {
         Configuration.baseUrl = uiHost + "/spa";
         Configuration.browser = Config.getProperty("browser");
         Configuration.browserSize = Config.getProperty("browserSize");
-
-        if (useSelenoid) {
-            Configuration.remote = Config.getProperty("selenoid.url");
-            Configuration.browserVersion = Config.getProperty("browserVersion");
-
-            String browserTimeZone = ZoneId.systemDefault().getId();
-
-            ChromeOptions options = new ChromeOptions();
-            options.setCapability("selenoid:options", Map.of(
-                    "enableVNC", true,
-                    "enableVideo", true,
-                    "enableLog", true,
-                    "env", List.of("TZ=" + browserTimeZone)
-            ));
-
-            Configuration.browserCapabilities = options;
-        }
         Configuration.timeout = Long.parseLong(Config.getProperty("ui.timeout"));
+        SelenideLogger.addListener("AllureSelenide", new AllureSelenide());
 
         if (useSelenoid) {
             Configuration.remote = Config.getProperty("selenoid.url");
@@ -72,8 +59,8 @@ public class BaseUiTest implements RequestSpecificationProvider {
 
             ChromeOptions options = new ChromeOptions();
             options.setCapability("selenoid:options", Map.of(
-                    "enableVNC", true,
-                    "enableVideo", true,
+                    "enableVNC", enableVnc,
+                    "enableVideo", enableVideo,
                     "enableLog", true,
                     "env", List.of("TZ=" + browserTimeZone)
             ));
@@ -95,6 +82,7 @@ public class BaseUiTest implements RequestSpecificationProvider {
     public RequestSpecification getRequestSpecification() {
         return RequestsSpecs.authAdminSpec();
     }
+
 
     protected HomePage loginAsAdminAtOutpatientClinic() {
         return new LoginPage()

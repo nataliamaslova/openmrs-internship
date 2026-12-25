@@ -1,6 +1,7 @@
 package org.openmrs.testing.ui.pages;
 
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.pages.AppointmentsPageLocators;
 import org.openmrs.testing.ui.pages.components.AppointmentForm;
 
@@ -29,8 +30,10 @@ public class AppointmentsPage extends BasePage<AppointmentsPage> {
     }
 
     public AppointmentForm addAppointment() {
-        locators.getAddAppointmentButton().shouldBe(visible).click();
-        return new AppointmentForm(patientUuid).shouldBeOpened();
+        return StepLogger.log("Open the appointment creation form for patient: " + patientUuid, () -> {
+            locators.getAddAppointmentButton().shouldBe(visible).click();
+            return new AppointmentForm(patientUuid).shouldBeOpened();
+        });
     }
 
     public AppointmentsPage shouldHaveAppointment() {
@@ -39,9 +42,11 @@ public class AppointmentsPage extends BasePage<AppointmentsPage> {
     }
 
     public AppointmentForm editAppointment() {
-        locators.getAppointmentOptionsButton().shouldBe(visible).click();
-        locators.getEditAppointmentMenuItem().shouldBe(visible).click();
-        return new AppointmentForm(patientUuid);
+        return StepLogger.log("Open the appointment editing form for patient: " + patientUuid, () -> {
+            locators.getAppointmentOptionsButton().shouldBe(visible).click();
+            locators.getEditAppointmentMenuItem().shouldBe(visible).click();
+            return new AppointmentForm(patientUuid);
+        });
     }
 
     public AppointmentsPage shouldHaveNoUpcomingAppointments() {

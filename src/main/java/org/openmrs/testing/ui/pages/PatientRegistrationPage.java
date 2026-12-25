@@ -2,7 +2,10 @@ package org.openmrs.testing.ui.pages;
 
 import com.codeborne.selenide.SelenideElement;
 import lombok.Getter;
+import org.openmrs.testing.api.models.patient_request.Address;
+import org.openmrs.testing.api.models.patient_request.NameRequest;
 import org.openmrs.testing.api.models.patient_request.PersonRequest;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.pages.PatientRegistrationPageLocators;
 
 import java.time.LocalDate;
@@ -28,19 +31,21 @@ public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
     }
 
     public PatientRegistrationPage fillPatientForm(PersonRequest person) {
-        var name = person.getNames().getFirst();
-        var address = person.getAddresses().getFirst();
+        return StepLogger.log("Fill in the patient registration form", () -> {
+            NameRequest name = person.getNames().getFirst();
+            Address address = person.getAddresses().getFirst();
 
-        return enterName(name.getGivenName(), name.getMiddleName(), name.getFamilyName())
-                .selectGender(person.getGender())
-                .enterBirthDate(LocalDate.parse(person.getBirthdate()))
-                .enterAddress(
-                        address.getAddress1(),
-                        address.getCityVillage(),
-                        address.getCountry(),
-                        address.getPostalCode()
-                )
-                .enterPhone(person.getAttributes().getFirst().getValue());
+            return enterName(name.getGivenName(), name.getMiddleName(), name.getFamilyName())
+                    .selectGender(person.getGender())
+                    .enterBirthDate(LocalDate.parse(person.getBirthdate()))
+                    .enterAddress(
+                            address.getAddress1(),
+                            address.getCityVillage(),
+                            address.getCountry(),
+                            address.getPostalCode()
+                    )
+                    .enterPhone(person.getAttributes().getFirst().getValue());
+        });
     }
 
     public PatientRegistrationPage enterName(
@@ -105,7 +110,10 @@ public class PatientRegistrationPage extends BasePage<PatientRegistrationPage> {
     }
 
     public void registerPatient() {
-        locators.getRegisterPatientButton().shouldBe(visible).click();
-        locators.getPageTitle().should(disappear);
+        StepLogger.log("Register the patient", () -> {
+            locators.getRegisterPatientButton().shouldBe(visible).click();
+            locators.getRegistrationSuccessMessage().shouldBe(visible);
+            locators.getPageTitle().should(disappear);
+        });
     }
 }

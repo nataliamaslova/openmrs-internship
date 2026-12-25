@@ -8,7 +8,10 @@ import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import org.openmrs.testing.api.requests.skeleton.Endpoint;
 import org.openmrs.testing.api.requests.skeleton.interfaces.SearchEndpointInterface;
+import org.openmrs.testing.common.helpers.StepLogger;
+
 import java.util.Map;
+
 import static io.restassured.RestAssured.given;
 
 public class SearchRequester extends HttpRequest
@@ -24,23 +27,27 @@ public class SearchRequester extends HttpRequest
 
     @Override
     public ValidatableResponse search(Map<String, ?> queryParameters) {
-        return given()
-                .spec(requestSpecification)
-                .queryParams(queryParameters)
-                .when()
-                .get(endpoint.getUrl())
-                .then()
-                .spec(responseSpecification);
+        return StepLogger.log("GET request to " + endpoint.getUrl(), () ->
+                given()
+                        .spec(requestSpecification)
+                        .queryParams(queryParameters)
+                        .when()
+                        .get(endpoint.getUrl())
+                        .then()
+                        .spec(responseSpecification)
+        );
     }
 
     @Override
     public ValidatableResponse search(BaseModel model) {
-        return given()
-                .spec(requestSpecification)
-                .body(model)
-                .when()
-                .post(endpoint.getUrl())
-                .then()
-                .spec(responseSpecification);
+        return StepLogger.log("POST request to " + endpoint.getUrl(), () ->
+                given()
+                        .spec(requestSpecification)
+                        .body(model)
+                        .when()
+                        .post(endpoint.getUrl())
+                        .then()
+                        .spec(responseSpecification)
+        );
     }
 }

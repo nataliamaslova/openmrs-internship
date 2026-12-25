@@ -12,12 +12,12 @@ import org.openmrs.testing.api.models.BaseModel;
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CreateDiagnosisRequest extends BaseModel {
-	private String patient;
-	private String encounter;
-	@JsonInclude(JsonInclude.Include.ALWAYS)
-	private String condition;
-	private DiagnosisRequest diagnosis;
-	private String certainty;
-	private Integer rank;
+    private String patient;
+    private String encounter;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private String condition;
+    private DiagnosisRequest diagnosis;
+    private String certainty;
+    private Integer rank;
 
 }
