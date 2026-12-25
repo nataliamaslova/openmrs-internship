@@ -90,17 +90,40 @@ jobs: # Этапы работы пайплайна
           "-DexcludedGroups=known-bug"
           "-Dsurefire.failIfNoSpecifiedTests=false"
 
-      # Отчёты сохраняются всегда, в том числе при упавших тестах
-      - name: Upload test reports
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v6
+      - name: Load test report history
+        uses: actions/checkout@v2
+        if: always()
         with:
-          name: test-reports
-          path: |
-            target/surefire-reports/
-            target/test-timings/
-          retention-days: 14
-          if-no-files-found: warn
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Build test report
+        uses: simple-elf/allure-report-action@1.7
+        if: always()
+        with:
+          gh-pages: gh-pages
+          allure_results: target/allure-results
+          allure_history: allure_history
+
+      - name: Publish test report
+        uses: peaceiris/actions-gh-pages@v3
+        if: always()
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: 'gh-pages'
+          publish_dir: allure-history
+
+#      # Отчёты сохраняются всегда, в том числе при упавших тестах
+#      - name: Upload test reports
+#        if: ${{ !cancelled() }}
+#        uses: actions/upload-artifact@v6
+#        with:
+#          name: test-reports
+#          path: |
+#            target/surefire-reports/
+#            target/test-timings/
+#          retention-days: 14
+#          if-no-files-found: warn
 
       # При падении — логи контейнеров, чтобы понять, что случилось со стендом
       - name: Upload UI failure reports
