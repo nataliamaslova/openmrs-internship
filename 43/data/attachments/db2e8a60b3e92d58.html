@@ -1,0 +1,65 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/encounter</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;patient&quot;: &quot;30463c7d-ada1-47c1-b7f3-fb8a38fb574a&quot;,
+    &quot;visit&quot;: &quot;c6a5fa31-1597-4810-8ba2-7ff1320746fa&quot;,
+    &quot;encounterType&quot;: &quot;67a71486-1a54-468f-ac3e-7091a9a79584&quot;,
+    &quot;location&quot;: &quot;44c3efb0-2583-4c80-a79e-1f756a03c0a1&quot;,
+    &quot;encounterDatetime&quot;: &quot;2026-12-25T20:35:26.000+0000&quot;,
+    &quot;encounterProviders&quot;: [
+        {
+            &quot;provider&quot;: &quot;705f5791-07a7-44b8-932f-a81f3526fc98&quot;,
+            &quot;encounterRole&quot;: &quot;240b26f9-dd88-4172-823d-4a8bfeb7841f&quot;
+        }
+    ],
+    &quot;obs&quot;: [
+        {
+            &quot;concept&quot;: &quot;5089AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+            &quot;value&quot;: 64.0
+        },
+        {
+            &quot;concept&quot;: &quot;5090AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+            &quot;value&quot;: 181.0
+        }
+    ]
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/encounter&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;patient&quot;: &quot;30463c7d-ada1-47c1-b7f3-fb8a38fb574a&quot;,
+    &quot;visit&quot;: &quot;c6a5fa31-1597-4810-8ba2-7ff1320746fa&quot;,
+    &quot;encounterType&quot;: &quot;67a71486-1a54-468f-ac3e-7091a9a79584&quot;,
+    &quot;location&quot;: &quot;44c3efb0-2583-4c80-a79e-1f756a03c0a1&quot;,
+    &quot;encounterDatetime&quot;: &quot;2026-12-25T20:35:26.000+0000&quot;,
+    &quot;encounterProviders&quot;: [
+        {
+            &quot;provider&quot;: &quot;705f5791-07a7-44b8-932f-a81f3526fc98&quot;,
+            &quot;encounterRole&quot;: &quot;240b26f9-dd88-4172-823d-4a8bfeb7841f&quot;
+        }
+    ],
+    &quot;obs&quot;: [
+        {
+            &quot;concept&quot;: &quot;5089AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+            &quot;value&quot;: 64.0
+        },
+        {
+            &quot;concept&quot;: &quot;5090AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+            &quot;value&quot;: 181.0
+        }
+    ]
+}&#39;
+    </div>
+
