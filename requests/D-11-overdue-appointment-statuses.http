@@ -1,0 +1,308 @@
+# D-11. Планировщик меняет статусы прошедших записей на приём
+# В IDEA выбераем окружение local. Запускаем запросы по одному сверху вниз.
+# Перед шагом 4 задаем два непересекающихся интервала за вчерашний день по времени сервера.
+# Пример формата: 2026-11-16T10:00:00.000Z.
+# Фоновые задачи обрабатывают все подходящие записи. Запускаем их на изолированном тестовом стенде.
+# Если после изменения настроек возникнет ошибка, выполняем шаги 9–10, чтобы вернуть исходные значения.
+
+@api = http://127.0.0.1:8080/openmrs/ws/rest/v1
+@identifierSourceUuid = ВСТАВЬ_UUID
+@identifierTypeUuid = ВСТАВЬ_UUID
+@locationUuid = ВСТАВЬ_UUID
+@providerUuid = ВСТАВЬ_UUID
+@serviceUuid = ВСТАВЬ_UUID
+@patientIdentifierA = ВСТАВЬ_ID
+@patientUuidA = ВСТАВЬ_UUID
+@patientIdentifierB = ВСТАВЬ_ID
+@patientUuidB = ВСТАВЬ_UUID
+@slotStartA = ВСТАВЬ_ДАТУ_И_ВРЕМЯ
+@slotEndA = ВСТАВЬ_ДАТУ_И_ВРЕМЯ
+@slotStartB = ВСТАВЬ_ДАТУ_И_ВРЕМЯ
+@slotEndB = ВСТАВЬ_ДАТУ_И_ВРЕМЯ
+@appointmentUuidA = ВСТАВЬ_UUID
+@appointmentUuidB = ВСТАВЬ_UUID
+@missedTaskName = Mark Appointment As Missed Task
+@completeTaskName = Mark Appointment As Complete Task
+@missedSettingUuid = ВСТАВЬ_UUID
+@completeSettingUuid = ВСТАВЬ_UUID
+@originalMissedValue = ВСТАВЬ_TRUE_ИЛИ_FALSE
+@originalCompleteValue = ВСТАВЬ_TRUE_ИЛИ_FALSE
+
+### 1а. Прочитать исходную настройку неявки
+# 200. Скопируй uuid в missedSettingUuid, а value — в originalMissedValue.
+GET {{api}}/systemsetting/SchedulerMarksMissed
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 1б. Прочитать исходную настройку завершения
+# 200. Скопируй uuid в completeSettingUuid, а value — в originalCompleteValue.
+GET {{api}}/systemsetting/SchedulerMarksComplete
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 1в. Найти фоновые задачи
+# 200. Найди задачи по окончаниям taskClass: MarkAppointmentAsMissedTask и MarkAppointmentAsCompleteTask.
+# Сверь их name со значениями missedTaskName и completeTaskName.
+GET {{api}}/taskdefinition?v=full&limit=100
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед выдачей ID. Найти генератор OpenMRS ID
+# 200. В results найди Generator for OpenMRS ID.
+# UUID самого генератора вставь в identifierSourceUuid, а identifierType.uuid — в identifierTypeUuid.
+GET {{api}}/idgen/identifiersource?v=full
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 2а. Выдать OpenMRS ID первому пациенту
+# 201. Скопируй identifier из ответа в patientIdentifierA.
+POST {{api}}/idgen/identifiersource/{{identifierSourceUuid}}/identifier
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{}
+
+### Перед созданием пациента. Найти локацию
+# 200. Выбери Outpatient Clinic или другую тестовую локацию для записи на приём.
+# Скопируй её uuid в locationUuid.
+GET {{api}}/location?tag=Appointment+Location&v=default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 2б. Создать первого тестового пациента
+# 201. Скопируй uuid из ответа в patientUuidA.
+POST {{api}}/patient
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "identifiers": [
+    {
+      "identifier": "{{patientIdentifierA}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ],
+  "person": {
+    "gender": "M",
+    "birthdate": "1990-01-01",
+    "names": [
+      {
+        "givenName": "Synthetic",
+        "familyName": "QA Scheduler Scheduled"
+      }
+    ]
+  }
+}
+
+### 2в. Выдать OpenMRS ID второму пациенту
+# 201. Скопируй identifier из ответа в patientIdentifierB.
+POST {{api}}/idgen/identifiersource/{{identifierSourceUuid}}/identifier
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{}
+
+### 2г. Создать второго тестового пациента
+# 201. Скопируй uuid из ответа в patientUuidB.
+POST {{api}}/patient
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "identifiers": [
+    {
+      "identifier": "{{patientIdentifierB}}",
+      "identifierType": "{{identifierTypeUuid}}",
+      "location": "{{locationUuid}}",
+      "preferred": true
+    }
+  ],
+  "person": {
+    "gender": "M",
+    "birthdate": "1990-01-01",
+    "names": [
+      {
+        "givenName": "Synthetic",
+        "familyName": "QA Scheduler Checked"
+      }
+    ]
+  }
+}
+
+### 3. Выбрать услугу для записи на приём
+# 200. Выбери услугу для выбранной локации. Скопируй UUID самой услуги в serviceUuid.
+GET {{api}}/appointmentService/all/default
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### Перед созданием записей. Найти исполнителя
+# 200. Выбери тестового исполнителя, доступного для услуги, и скопируй uuid в providerUuid.
+GET {{api}}/provider?v=ref
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 4а. Создать запись на прошедший приём для первого пациента
+# 200, статус Scheduled. Скопируй uuid в appointmentUuidA.
+POST {{api}}/appointment
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "patientUuid": "{{patientUuidA}}",
+  "serviceUuid": "{{serviceUuid}}",
+  "locationUuid": "{{locationUuid}}",
+  "providers": [
+    {
+      "uuid": "{{providerUuid}}"
+    }
+  ],
+  "appointmentKind": "Scheduled",
+  "status": "Scheduled",
+  "startDateTime": "{{slotStartA}}",
+  "endDateTime": "{{slotEndA}}"
+}
+
+### 4б. Создать запись на прошедший приём для второго пациента
+# 200, статус Scheduled. Скопируй uuid в appointmentUuidB.
+POST {{api}}/appointment
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "patientUuid": "{{patientUuidB}}",
+  "serviceUuid": "{{serviceUuid}}",
+  "locationUuid": "{{locationUuid}}",
+  "providers": [
+    {
+      "uuid": "{{providerUuid}}"
+    }
+  ],
+  "appointmentKind": "Scheduled",
+  "status": "Scheduled",
+  "startDateTime": "{{slotStartB}}",
+  "endDateTime": "{{slotEndB}}"
+}
+
+### 5. Отметить прибытие второго пациента
+# 200, статус CheckedIn.
+POST {{api}}/appointments/{{appointmentUuidB}}/status-change
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "toStatus": "CheckedIn",
+  "onDate": "{{slotStartB}}"
+}
+
+### 6а. Проверить исходный статус первой записи
+# 200, статус Scheduled. Время окончания в прошлом. endDateTime возвращается в миллисекундах Unix.
+GET {{api}}/appointments/{{appointmentUuidA}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 6б. Проверить исходный статус второй записи
+# 200, статус CheckedIn. Время окончания в прошлом. endDateTime возвращается в миллисекундах Unix.
+GET {{api}}/appointments/{{appointmentUuidB}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 7а. Включить автоматическую отметку неявки
+# 200. Повтори GET из шага 1а и сверь value = true. В originalMissedValue оставь значение из первого ответа.
+POST {{api}}/systemsetting/{{missedSettingUuid}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "value": "true"
+}
+
+### 7б. Включить автоматическое завершение приёма
+# 200. Повтори GET из шага 1б и сверь value = true. В originalCompleteValue оставь значение из первого ответа.
+POST {{api}}/systemsetting/{{completeSettingUuid}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "value": "true"
+}
+
+### 7в. Запустить задачу отметки неявки
+# 201. В tasks[0].name должно быть имя задачи отметки неявки.
+POST {{api}}/taskaction
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "action": "RUNTASK",
+  "tasks": ["{{missedTaskName}}"]
+}
+
+### 7г. Запустить задачу завершения приёма
+# 201. В tasks[0].name должно быть имя задачи завершения приёма.
+POST {{api}}/taskaction
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "action": "RUNTASK",
+  "tasks": ["{{completeTaskName}}"]
+}
+
+### 8а. Проверить, что первая запись отмечена как неявка
+# 200, статус Missed. Если задача ещё выполняется, повтори GET через несколько секунд.
+GET {{api}}/appointments/{{appointmentUuidA}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 8б. Проверить, что вторая запись завершена
+# 200, статус Completed. Если задача ещё выполняется, повтори GET через несколько секунд.
+GET {{api}}/appointments/{{appointmentUuidB}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 9а. Вернуть исходную настройку завершения приёма
+# 200. Используй originalCompleteValue из первого ответа шага 1б.
+POST {{api}}/systemsetting/{{completeSettingUuid}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "value": "{{originalCompleteValue}}"
+}
+
+### 9б. Вернуть исходную настройку отметки неявки
+# 200. Используй originalMissedValue из первого ответа шага 1а.
+POST {{api}}/systemsetting/{{missedSettingUuid}}
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "value": "{{originalMissedValue}}"
+}
+
+### 10а. Проверить восстановленную настройку завершения
+# 200. value совпадает с originalCompleteValue.
+GET {{api}}/systemsetting/SchedulerMarksComplete
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json
+
+### 10б. Проверить восстановленную настройку неявки
+# 200. value совпадает с originalMissedValue.
+GET {{api}}/systemsetting/SchedulerMarksMissed
+Authorization: Basic {{qaAdminUser}} {{qaAdminPassword}}
+Accept: application/json

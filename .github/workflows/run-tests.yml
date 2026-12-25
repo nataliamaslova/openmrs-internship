@@ -1,0 +1,203 @@
+name: Run tests
+
+# Триггер
+on: [ push, workflow_dispatch ]
+
+jobs: # Этапы работы пайплайна
+
+  # 1. Проверка кода до тестов: при ошибке прогон падает, стенд не поднимается
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: '21'
+          cache: maven
+
+      # Сборка: компилируется код тест-фреймворка
+      - name: Compile
+        run: ./mvnw -B test-compile
+
+      # Статический анализ: правила в checkstyle.xml
+      # Выполняется и после ошибки сборки — видны обе проблемы
+      - name: Checkstyle
+        if: ${{ !cancelled() }}
+        run: ./mvnw -B checkstyle:check
+
+
+  # 2. Поднятие стенда OpenMRS и Selenoid (docker-compose.yml); прогон тестов
+  tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    outputs:
+      stats: ${{ steps.stats.outputs.stats }}
+    env:
+      # В docker-compose.yml наружу открыт только gateway на 80 порту,
+      # он проксирует /openmrs на backend. Порт 8080 backend наружу не публикуется,
+      # поэтому host из config.properties (localhost:8080) в CI переопределяется.
+      OPENMRS_HOST: http://localhost:80/openmrs
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: '21'
+          cache: maven
+
+      # Cтенд стартует (docker-compose.yml)
+      - name: Start OpenMRS
+        run: docker compose up -d
+
+      # Первый старт OpenMRS 3 с созданием БД занимает 10–20 минут.
+      # Ждём, пока REST API через gateway начнёт отвечать 200.
+      - name: Wait for OpenMRS
+        run: |
+          url="$OPENMRS_HOST/ws/rest/v1/session"
+          for i in $(seq 1 180); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+            if [ "$code" = "200" ]; then
+              echo "OpenMRS is up after ~$((i*10))s"
+              exit 0
+            fi
+            if [ $((i % 6)) -eq 0 ]; then
+              echo "Still waiting (~$((i*10))s), HTTP $code"
+              docker compose ps
+            fi
+            sleep 10
+          done
+          echo "OpenMRS did not start in 30 minutes"
+          exit 1
+
+      # Selenoid запускает уже скачанные образы браузеров: скачиваем
+      - name: Pull browser images
+        run: BROWSER=chrome selenoid/pull-browsers.sh
+
+      # Config.getProperty() сначала читает System properties, поэтому -Dhost переопределяет config.properties
+      # Тесты с тегом known-bug — заведомо падающие, в CI исключены
+      - name: Run all tests
+        run: >
+          ./mvnw -B test -q
+          "-Dhost=$OPENMRS_HOST"
+          "-Dui.host=http://gateway/openmrs"
+          "-Dselenoid.enableVideo=false"
+          "-Dselenoid.enableVNC=false"
+          "-DexcludedGroups=known-bug"
+          "-Dsurefire.failIfNoSpecifiedTests=false"
+
+      - name: Load test report history
+        uses: actions/checkout@v6
+        if: always()
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Build test report
+        uses: simple-elf/allure-report-action@v1.15
+        if: always()
+        with:
+          gh_pages: gh-pages
+          allure_results: target/allure-results
+          allure_history: allure-history
+          allure_report: allure-report
+
+      - name: Publish test report
+        uses: peaceiris/actions-gh-pages@v4
+        if: always()
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: 'gh-pages'
+          publish_dir: allure-history
+
+      - name: Collect test statistics
+        id: stats
+        if: always()
+        run: |
+          file=allure-report/widgets/summary.json
+          if [ -f "$file" ]; then
+            jq -r '.statistic | select(.total > 0)
+              | "stats=Всего \(.total): ✅ \(.passed)  ❌ \(.failed)  ⚠️ \(.broken)  ⏭ \(.skipped)"' \
+              "$file" >> "$GITHUB_OUTPUT"
+          fi
+
+      # При падении — логи контейнеров, чтобы понять, что случилось со стендом
+      - name: Upload UI failure reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-failure-reports
+          path: build/reports/tests/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Dump container logs
+        if: ${{ failure() }}
+        run: |
+          docker compose ps -a > docker-logs.txt
+          docker compose logs --no-color >> docker-logs.txt
+
+      - name: Upload container logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: docker-logs
+          path: docker-logs.txt
+          retention-days: 7
+
+      - name: Stop OpenMRS
+        if: ${{ always() }}
+        run: docker compose down -v
+
+  # 3. Уведомление в Telegram: отправляется при любом исходе прогона
+  notify:
+    needs: [ build, tests ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { }
+    steps:
+      - name: Send Telegram message
+        env:
+          THREAD_ID: ${{ vars.TELEGRAM_THREAD_ID }}
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+          STATS: ${{ needs.tests.outputs.stats }}
+          BRANCH: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/${{ github.run_number }}/
+        run: |
+          case "$TESTS_RESULT" in
+            success)   status="✅ Прогон успешен" ;;
+            failure)   status="❌ Прогон завершился с ошибкой" ;;
+            cancelled) status="⚪ Прогон отменён" ;;
+            *)         status="❌ Тесты не запускались (build: $BUILD_RESULT)" ;;
+          esac
+           text="$status"$'\n'"OpenMRS, прогон #$RUN_NUMBER"$'\n'"Ветка: $BRANCH"$'\n'"Запустил: $ACTOR"
+          if [ -n "$STATS" ]; then
+            text+=$'\n\n'"$STATS"$'\n\n'"Allure: $REPORT_URL"
+          fi
+          text+=$'\n'"GitHub Actions: $RUN_URL"
+          args=()
+          if [ -n "$THREAD_ID" ]; then
+            args+=(--data-urlencode "message_thread_id=$THREAD_ID")
+          fi
+
+           curl -sS --fail-with-body --retry 3 \
+            "https://api.telegram.org/bot$BOT_TOKEN/sendMessage" \
+            --data-urlencode "chat_id=$CHAT_ID" \
+            --data-urlencode "text=$text" \
+            --data-urlencode 'link_preview_options={"is_disabled":true}' \
+            "${args[@]}"
