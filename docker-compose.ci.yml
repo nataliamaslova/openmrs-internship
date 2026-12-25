@@ -66,7 +66,7 @@ services:
 
   # Запускает браузер в контейнере, к нему подключаются UI-тесты по сети
   selenoid:
-    image: aerokube/selenoid:latest
+    image: aerokube/selenoid:2.6.0
     ports:
       - "4444:4444"
     volumes:
