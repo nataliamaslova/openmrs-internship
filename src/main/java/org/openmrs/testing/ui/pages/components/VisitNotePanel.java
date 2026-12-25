@@ -1,6 +1,7 @@
 package org.openmrs.testing.ui.pages.components;
 
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.components.VisitNotePanelLocators;
 
 import static com.codeborne.selenide.Condition.exactText;
@@ -19,19 +20,23 @@ public class VisitNotePanel {
     }
 
     public VisitNotePanel addDiagnosis(String diagnosis) {
-        locators.getDiagnosisSearch().shouldBe(visible).setValue(diagnosis);
+        return StepLogger.log("Add diagnosis: " + diagnosis, () -> {
+            locators.getDiagnosisSearch().shouldBe(visible).setValue(diagnosis);
 
-        locators.getDiagnosisResults()
-                .findBy(exactText(diagnosis))
-                .shouldBe(visible)
-                .click();
+            locators.getDiagnosisResults()
+                    .findBy(exactText(diagnosis))
+                    .shouldBe(visible)
+                    .click();
 
-        return this;
+            return this;
+        });
     }
 
     public VisitNotePanel markDiagnosisAsPrimary(String diagnosis) {
-        locators.primaryCheckboxLabelForDiagnosis(diagnosis).shouldBe(visible).click();
-        return this;
+        return StepLogger.log("Mark diagnosis as primary: " + diagnosis, () -> {
+            locators.primaryCheckboxLabelForDiagnosis(diagnosis).shouldBe(visible).click();
+            return this;
+        });
     }
 
     public VisitNotePanel enterNotes(String notes) {
@@ -40,7 +45,9 @@ public class VisitNotePanel {
     }
 
     public void save() {
-        locators.getSaveButton().shouldBe(visible).click();
-        locators.getPanelTitle().should(disappear);
+        StepLogger.log("Save the visit note", () -> {
+            locators.getSaveButton().shouldBe(visible).click();
+            locators.getPanelTitle().should(disappear);
+        });
     }
 }

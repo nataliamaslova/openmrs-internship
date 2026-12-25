@@ -12,6 +12,7 @@ import org.openmrs.testing.api.requests.skeleton.enums.ReferenceEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.CrudRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.ReferenceRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.common.helpers.StepLogger;
 
 import java.util.List;
 import java.util.Map;
@@ -109,43 +110,51 @@ public class EncounterSteps {
     }
 
     public EncounterResponse createEncounter(CreateEncounterRequest request) {
-        return new CrudRequester(
-                requestSpecification,
-                EncounterEndpoint.CREATE,
-                ResponseSpecs.created()
-        )
-                .create(request)
-                .extract()
-                .as(EncounterResponse.class);
+        return StepLogger.log("Create an encounter", () -> {
+            return new CrudRequester(
+                    requestSpecification,
+                    EncounterEndpoint.CREATE,
+                    ResponseSpecs.created()
+            )
+                    .create(request)
+                    .extract()
+                    .as(EncounterResponse.class);
+        });
     }
 
     public EncounterResponse getEncounter(String uuid) {
-        return new CrudRequester(
-                requestSpecification,
-                EncounterEndpoint.GET_BY_UUID,
-                ResponseSpecs.ok()
-        )
-                .get(uuid, Map.of("v", "full"))
-                .extract()
-                .as(EncounterResponse.class);
+        return StepLogger.log("Get encounter: " + uuid, () -> {
+            return new CrudRequester(
+                    requestSpecification,
+                    EncounterEndpoint.GET_BY_UUID,
+                    ResponseSpecs.ok()
+            )
+                    .get(uuid, Map.of("v", "full"))
+                    .extract()
+                    .as(EncounterResponse.class);
+        });
     }
 
     public void deleteDiagnosis(String uuid, String reason) {
-        new CrudRequester(
-                requestSpecification,
-                EncounterEndpoint.DELETE_DIAGNOSIS,
-                ResponseSpecs.noContent()
-        )
-                .delete(uuid, Map.of("reason", reason));
+        StepLogger.log("Delete diagnosis " + uuid + ": " + reason, () -> {
+            new CrudRequester(
+                    requestSpecification,
+                    EncounterEndpoint.DELETE_DIAGNOSIS,
+                    ResponseSpecs.noContent()
+            )
+                    .delete(uuid, Map.of("reason", reason));
+        });
     }
 
     public void deleteEncounter(String uuid, String reason) {
-        new CrudRequester(
-                requestSpecification,
-                EncounterEndpoint.DELETE,
-                ResponseSpecs.noContent()
-        )
-                .delete(uuid, Map.of("reason", reason));
+        StepLogger.log("Delete encounter " + uuid + ": " + reason, () -> {
+            new CrudRequester(
+                    requestSpecification,
+                    EncounterEndpoint.DELETE,
+                    ResponseSpecs.noContent()
+            )
+                    .delete(uuid, Map.of("reason", reason));
+        });
     }
 
     /**

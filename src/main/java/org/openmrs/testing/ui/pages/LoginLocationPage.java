@@ -2,6 +2,7 @@ package org.openmrs.testing.ui.pages;
 
 import com.codeborne.selenide.Condition;
 import lombok.Getter;
+import org.openmrs.testing.common.helpers.StepLogger;
 import org.openmrs.testing.ui.locators.pages.LoginLocationPageLocators;
 
 @Getter
@@ -14,15 +15,17 @@ public class LoginLocationPage extends BasePage<LoginLocationPage> {
     }
 
     public HomePage selectOutpatientClinic() {
-        locators.getOutpatientClinic()
-                .shouldBe(Condition.visible)
-                .click();
+        return StepLogger.log("Select Outpatient Clinic as the session location", () -> {
+            locators.getOutpatientClinic()
+                    .shouldBe(Condition.visible)
+                    .click();
 
-        locators.getConfirmLocationButton()
-                .shouldBe(Condition.visible)
-                .click();
+            locators.getConfirmLocationButton()
+                    .shouldBe(Condition.visible)
+                    .click();
 
-        return new HomePage().shouldBeOpened();
+            return new HomePage().shouldBeOpened();
+        });
     }
 
     @Override

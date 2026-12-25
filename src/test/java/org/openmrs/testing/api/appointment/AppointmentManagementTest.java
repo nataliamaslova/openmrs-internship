@@ -1,5 +1,9 @@
 package org.openmrs.testing.api.appointment;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -35,6 +39,8 @@ import static org.openmrs.testing.api.constants.AppointmentConstants.RECURRENCE_
 import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_CANCELLED;
 import static org.openmrs.testing.api.constants.AppointmentConstants.STATUS_SCHEDULED;
 
+@Epic("Appointments")
+@Feature("Appointment management")
 @Tag("api")
 public class AppointmentManagementTest extends BaseApiTest {
 
@@ -69,6 +75,7 @@ public class AppointmentManagementTest extends BaseApiTest {
     @Test
     @Tag("P1")
     @Tag("positive")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession
     @DisplayName("C-06 API | Reschedule an existing appointment")
     void rescheduleAppointmentTest() {
@@ -142,6 +149,7 @@ public class AppointmentManagementTest extends BaseApiTest {
     @Test
     @Tag("P1")
     @Tag("positive")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession
     @DisplayName("C-07 API | Cancel a scheduled appointment")
     void cancelScheduledAppointmentTest() {
@@ -204,6 +212,7 @@ public class AppointmentManagementTest extends BaseApiTest {
     @Test
     @Tag("P1")
     @Tag("positive")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession
     @DisplayName("C-08 API | Create seven weekly recurring appointments on Mondays")
     void createWeeklyRecurringAppointmentsTest() {

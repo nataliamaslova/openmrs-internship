@@ -13,6 +13,7 @@ import org.openmrs.testing.api.requests.skeleton.requesters.AuthRequester;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.RequestsSpecs;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.common.helpers.StepLogger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,19 +40,23 @@ public class AuthSteps {
      * Если вход не удался, тест падает сразу: дальше проверять нечего.
      * Идентификатор сессии берётся из cookie JSESSIONID, а если её нет, из поля sessionId тела */
     public AuthSession login(String username, String password) {
-        ExtractableResponse<Response> response = requestLogin(username, password, ResponseSpecs.ok()).extract();
-        SessionResponse body = response.as(SessionResponse.class);
-        String sessionId = sessionId(response.response(), body);
-        if (sessionId == null || sessionId.isBlank()) {
-            throw new IllegalStateException(
-                    "The login response contains neither cookie " + SESSION_COOKIE + " nor sessionId");
-        }
-        return new AuthSession(sessionId, body);
+        return StepLogger.log("Log in as user: " + username, () -> {
+            ExtractableResponse<Response> response = requestLogin(username, password, ResponseSpecs.ok()).extract();
+            SessionResponse body = response.as(SessionResponse.class);
+            String sessionId = sessionId(response.response(), body);
+            if (sessionId == null || sessionId.isBlank()) {
+                throw new IllegalStateException(
+                        "The login response contains neither cookie " + SESSION_COOKIE + " nor sessionId");
+            }
+            return new AuthSession(sessionId, body);
+        });
     }
 
     /** Попытка входа без проверки результата: для негативных тестов */
     public Response attemptLogin(String username, String password) {
-        return requestLogin(username, password, ResponseSpecs.anyStatus()).extract().response();
+        return StepLogger.log("Attempt to log in as user: " + username, () -> {
+            return requestLogin(username, password, ResponseSpecs.anyStatus()).extract().response();
+        });
     }
 
     /** GET /session с Basic-данными; ожидаемый ответ задаёт вызывающий шаг */
@@ -63,11 +68,13 @@ public class AuthSteps {
     /** Несколько неудачных попыток подряд;
      * ответы возвращаются, проверяет их тест */
     public List<Response> failLogin(String username, String wrongPassword, int times) {
-        List<Response> responses = new ArrayList<>();
-        for (int i = 0; i < times; i++) {
-            responses.add(attemptLogin(username, wrongPassword));
-        }
-        return responses;
+        return StepLogger.log("Attempt to log in " + times + " times with an incorrect password for user: " + username, () -> {
+            List<Response> responses = new ArrayList<>();
+            for (int i = 0; i < times; i++) {
+                responses.add(attemptLogin(username, wrongPassword));
+            }
+            return responses;
+        });
     }
 
     /** Выход; ожидается 204
@@ -78,9 +85,11 @@ public class AuthSteps {
      * если сервер ответит иначе, тест упадёт на этом шаге с AssertionError
      * */
     public void logout(String sessionId) {
-        new AuthRequester(RequestsSpecs.sessionSpec(sessionId), AuthEndpoint.DELETE_SESSION,
-                ResponseSpecs.noContent())
-                .logout();
+        StepLogger.log("Log out", () -> {
+            new AuthRequester(RequestsSpecs.sessionSpec(sessionId), AuthEndpoint.DELETE_SESSION,
+                    ResponseSpecs.noContent())
+                    .logout();
+        });
     }
 
     /** Для очистки: выход не должен менять результат теста */
@@ -97,12 +106,16 @@ public class AuthSteps {
 
     /** GET /session только с cookie, ответ как есть: для проверки отказа */
     public Response sessionResponse(String sessionId) {
-        return requestSession(sessionId, ResponseSpecs.anyStatus()).extract().response();
+        return StepLogger.log("Get the session response", () -> {
+            return requestSession(sessionId, ResponseSpecs.anyStatus()).extract().response();
+        });
     }
 
     /** GET /session только с cookie; ожидается 200 */
     public SessionResponse sessionInfo(String sessionId) {
-        return requestSession(sessionId, ResponseSpecs.ok()).extract().as(SessionResponse.class);
+        return StepLogger.log("Get session information", () -> {
+            return requestSession(sessionId, ResponseSpecs.ok()).extract().as(SessionResponse.class);
+        });
     }
 
     private ValidatableResponse requestSession(String sessionId, ResponseSpecification expected) {
@@ -117,10 +130,12 @@ public class AuthSteps {
      * и 401 для мёртвой решает тест
      */
     public int probeProtectedResource(String sessionId) {
-        return new SearchRequester(RequestsSpecs.sessionSpec(sessionId), PatientEndpoint.SEARCH,
-                ResponseSpecs.anyStatus())
-                .search(Map.of("q", "a", "limit", 1))
-                .extract().statusCode();
+        return StepLogger.log("Request a protected resource using the session cookie", () -> {
+            return new SearchRequester(RequestsSpecs.sessionSpec(sessionId), PatientEndpoint.SEARCH,
+                    ResponseSpecs.anyStatus())
+                    .search(Map.of("q", "a", "limit", 1))
+                    .extract().statusCode();
+        });
     }
 
     /** Идентификатор сессии: cookie, а если её нет,

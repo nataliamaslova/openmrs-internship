@@ -1,5 +1,9 @@
 package org.openmrs.testing.ui.appointments;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -35,6 +39,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+
+@Epic("Appointments")
 @Tag("ui")
 class AppointmentsUiTest extends BaseUiTest {
 
@@ -44,6 +50,8 @@ class AppointmentsUiTest extends BaseUiTest {
     @Test
     @Tag("P0")
     @Tag("positive")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.CRITICAL)
     @PatientSession
     @DisplayName("C-01 UI | Creating an appointment with the default Scheduled status")
     void createsScheduledAppointment() {
@@ -79,6 +87,8 @@ class AppointmentsUiTest extends BaseUiTest {
     @Test
     @Tag("P0")
     @Tag("negative")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.CRITICAL)
     @PatientSession
     @DisplayName("C-02 UI | Showing a warning and not saving a double booking")
     void showsConflictAndDoesNotSaveOverlappingAppointment() {
@@ -134,6 +144,8 @@ class AppointmentsUiTest extends BaseUiTest {
     @Test
     @Tag("P1")
     @Tag("positive")
+    @Feature("Appointment management")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession
     @DisplayName("C-07 UI | Cancelling a scheduled appointment")
     void cancelsScheduledAppointmentViaUi() {
@@ -168,9 +180,11 @@ class AppointmentsUiTest extends BaseUiTest {
                 .isEqualTo(AppointmentConstants.STATUS_CANCELLED);
     }
 
-        @Test
+    @Test
     @Tag("P0")
     @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession(6)
     @StatusFilterSession
     @DisplayName("C-10.1 UI | Filtering appointments by status")
@@ -198,6 +212,8 @@ class AppointmentsUiTest extends BaseUiTest {
     @Test
     @Tag("P0")
     @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession(3)
     @DisplayName("C-10.2 UI | Sorting daily appointments by appointment time")
     void sortsDailyAppointmentsByTime() {
@@ -239,6 +255,8 @@ class AppointmentsUiTest extends BaseUiTest {
     @Test
     @Tag("P0")
     @Tag("positive")
+    @Feature("Appointment search")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession(5)
     @DisplayName("C-10.3 UI | Sorting daily appointments by patient name")
     void sortsDailyAppointmentsByPatientName() {
@@ -277,6 +295,8 @@ class AppointmentsUiTest extends BaseUiTest {
     @Test
     @Tag("P0")
     @Tag("positive")
+    @Feature("Appointment creation")
+    @Severity(SeverityLevel.NORMAL)
     @PatientSession
     @DisplayName("C-12 UI | Preserve entered form data after a double booking attempt")
     void preservesEnteredFormDataAfterDoubleBookingAttempt() {

@@ -1,5 +1,9 @@
 package org.openmrs.testing.api.patient;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
 import org.apache.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,8 +48,10 @@ import static org.openmrs.testing.api.models.comparison.ModelAssertions.assertTh
  * Пациенты создаются через TestEntityManager (entities) и удаляются после теста,
  * в том числе если сервер по ошибке создал пациента в негативном сценарии
  */
+@Epic("Patients")
+@Feature("Patient registration")
 @Tag("api")
-@Tag("patient")
+
 public class PatientTestPlanSuiteB01B04Test extends BaseApiTest {
 
     private TestDataFactory factory;
@@ -60,6 +66,7 @@ public class PatientTestPlanSuiteB01B04Test extends BaseApiTest {
     @Test
     @Tag("P0")
     @Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("B-01 API | Registering a patient with a full set of valid data")
     void registersPatientWithFullValidData() {
         String phone = RandomData.randomDigits(10);
@@ -79,6 +86,7 @@ public class PatientTestPlanSuiteB01B04Test extends BaseApiTest {
     @Test
     @Tag("P0")
     @Tag("positive")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("B-02  API | Registering a patient with required fields only")
     void registersPatientWithRequiredFieldsOnly() {
         PatientRequest request = factory.patientWithRequiredFieldsOnly();
@@ -93,6 +101,7 @@ public class PatientTestPlanSuiteB01B04Test extends BaseApiTest {
     @MethodSource("emptyRequiredFields")
     @Tag("P0")
     @Tag("negative")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("B-03 API | Registering a patient with an empty required field — reject")
     void rejectsPatientWithEmptyRequiredField(Consumer<PatientRequest> makeFieldEmpty, String expectedField) {
         PatientRequest request = factory.validPatientRequest();
@@ -123,6 +132,7 @@ public class PatientTestPlanSuiteB01B04Test extends BaseApiTest {
     @Test
     @Tag("P0")
     @Tag("negative")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("B-03.1 API | Registering a patient with an empty family name — reject")
     void rejectsPatientWithEmptyFamilyName() {
         PatientRequest request = factory.validPatientRequest();
@@ -139,6 +149,7 @@ public class PatientTestPlanSuiteB01B04Test extends BaseApiTest {
     @Test
     @Tag("P0")
     @Tag("negative")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("B-04  API | Registering a patient with a future birthdate — reject")
     void rejectsPatientWithBirthdateInFuture() {
         PatientRequest request = factory.patientWithBirthdateInFuture();

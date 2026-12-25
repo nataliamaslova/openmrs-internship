@@ -1,5 +1,9 @@
 package org.openmrs.testing.api.patient;
 
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +41,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openmrs.testing.api.constants.TestMessages.PATIENT_FIELD_LENGTH_VALIDATION_ERROR;
 
-
+@Epic("Patients")
 @Tag("api")
 public class PatientValidationTest extends BaseApiTest {
     private PatientSteps patientSteps;
@@ -52,6 +56,8 @@ public class PatientValidationTest extends BaseApiTest {
     @Test
     @Tag("P0")
     @Tag("negative")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("B-05 API | Rejecting patient creation when birthdate is more than 140 years ago")
     void rejectsPatientCreationWhenBirthdateIsMoreThan140YearsAgo() {
         PatientRequest patient = testDataFactory.patientWithBirthdateMoreThan140YearsAgo();
@@ -74,6 +80,8 @@ public class PatientValidationTest extends BaseApiTest {
      */
     @Tag("P0")
     @Tag("positive")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.CRITICAL)
     @ParameterizedTest(name = "Non-standard {0} format: {1}")
     @MethodSource("invalidPatientFormats")
     @DisplayName("B-06 API | Accepting patient data with non-standard phone, email, or postal code formats")
@@ -103,11 +111,12 @@ public class PatientValidationTest extends BaseApiTest {
 
     @Tag("P0")
     @Tag("positive")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.CRITICAL)
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("patientNamesWithSpecialCharacters")
     @DisplayName("B-07 API | Preserving apostrophes, hyphens, and accented letters in patient names")
     void preservesSpecialCharactersInPatientNames(String givenName, String familyName) {
-        // Фабрика получает OpenMRS ID и собирает запрос с именем и фамилией из параметров теста.
         PatientRequest patient = testDataFactory.patientWithSpecialCharactersInName(givenName, familyName);
 
         PatientResponse createdPatient = entities.createPatient(patient);
@@ -141,6 +150,8 @@ public class PatientValidationTest extends BaseApiTest {
     @DisplayName("B-08.1 API | Preserving patient field values within the length limit")
     @Tag("P1")
     @Tag("positive")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.NORMAL)
     @ParameterizedTest(name = "{0}, length {1}")
     @MethodSource("patientFieldLengthsWithinLimit")
     void preservesPatientFieldValueWithinLengthLimit(PatientLengthField field, int length) {
@@ -172,6 +183,8 @@ public class PatientValidationTest extends BaseApiTest {
     @Tag("known-bug")
     @Tag("P1")
     @Tag("negative")
+    @Feature("Patient data validation")
+    @Severity(SeverityLevel.NORMAL)
     @ParameterizedTest(name = "{0}, length {1}")
     @MethodSource("patientFieldLengthsOverLimit")
     @DisplayName("B-08.2 API | Rejecting patient field values over the length limit")
@@ -206,6 +219,8 @@ public class PatientValidationTest extends BaseApiTest {
     @Test
     @Tag("P0")
     @Tag("negative")
+    @Feature("Duplicate patient detection")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("B-09 API | Repeating registration must not silently create a duplicate patient")
     void doesNotSilentlyCreateDuplicatePatient() {
 
@@ -226,6 +241,8 @@ public class PatientValidationTest extends BaseApiTest {
     @Test
     @Tag("P1")
     @Tag("negative")
+    @Feature("Patient identifier uniqueness")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("B-10 API | Rejecting an identifier already assigned to another patient")
     void rejectsIdentifierAlreadyAssignedToAnotherPatient() {
         PatientRequest firstRequest = testDataFactory.validPatientRequest();
@@ -245,6 +262,8 @@ public class PatientValidationTest extends BaseApiTest {
     @DisplayName("B-11 API | Finding a patient immediately after registration")
     @Tag("P0")
     @Tag("positive")
+    @Feature("Patient search")
+    @Severity(SeverityLevel.CRITICAL)
     @ParameterizedTest(name = "Find patient by {0}")
     @ValueSource(strings = {"name", "OpenMRS ID"})
     void findsPatientImmediatelyAfterRegistration(String searchBy) {
@@ -265,6 +284,8 @@ public class PatientValidationTest extends BaseApiTest {
     @Test
     @Tag("P1")
     @Tag("positive")
+    @Feature("Patient details update")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("B-12 API | Editing patient details after registration")
     void editsPatientDetailsAfterRegistration() {
         PatientRequest request = testDataFactory.patientWithEmailAndMiddleName();

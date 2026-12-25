@@ -5,6 +5,7 @@ import org.openmrs.testing.api.models.systemsettings_response.SystemSettingsResp
 import org.openmrs.testing.api.requests.skeleton.enums.SystemSettingsEndpoint;
 import org.openmrs.testing.api.requests.skeleton.requesters.SearchRequester;
 import org.openmrs.testing.api.specs.ResponseSpecs;
+import org.openmrs.testing.common.helpers.StepLogger;
 
 import java.util.List;
 import java.util.Map;
@@ -23,16 +24,18 @@ public class SystemSettingsSteps {
     }
 
     public Optional<String> findValue(String property) {
-        List<SystemSettingsResponse> results = new SearchRequester(
-                requestSpecification, SystemSettingsEndpoint.SEARCH, ResponseSpecs.ok())
-                .search(Map.of("q", property, "v", "full"))
-                .extract().jsonPath().getList("results", SystemSettingsResponse.class);
+        return StepLogger.log("Find system setting: " + property, () -> {
+            List<SystemSettingsResponse> results = new SearchRequester(
+                    requestSpecification, SystemSettingsEndpoint.SEARCH, ResponseSpecs.ok())
+                    .search(Map.of("q", property, "v", "full"))
+                    .extract().jsonPath().getList("results", SystemSettingsResponse.class);
 
-        return results.stream()
-                .filter(setting -> property.equals(setting.getProperty()))
-                .map(SystemSettingsResponse::getValue)
-                .filter(value -> value != null && !value.isBlank())
-                .findFirst();
+            return results.stream()
+                    .filter(setting -> property.equals(setting.getProperty()))
+                    .map(SystemSettingsResponse::getValue)
+                    .filter(value -> value != null && !value.isBlank())
+                    .findFirst();
+        });
     }
 
     /** Порог блокировки берётся со стенда;
