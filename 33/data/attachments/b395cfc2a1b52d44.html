@@ -1,0 +1,29 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/appointments/search</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;patientUuid&quot;: &quot;5a15795e-a403-4e6c-9154-3c211397750e&quot;,
+    &quot;startDate&quot;: &quot;2026-12-27&quot;,
+    &quot;endDate&quot;: &quot;2026-12-29&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/appointments/search&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;patientUuid&quot;: &quot;5a15795e-a403-4e6c-9154-3c211397750e&quot;,
+    &quot;startDate&quot;: &quot;2026-12-27&quot;,
+    &quot;endDate&quot;: &quot;2026-12-29&quot;
+}&#39;
+    </div>
+

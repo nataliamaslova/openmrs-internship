@@ -1,0 +1,59 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/order</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;patient&quot;: &quot;536e7942-0a90-4991-aaff-ed9b44a8f1a5&quot;,
+    &quot;encounter&quot;: &quot;73d1d218-32da-4ae1-82fd-f6b9bff47584&quot;,
+    &quot;orderer&quot;: &quot;feeefffb-53e8-479c-a878-f06dadafb659&quot;,
+    &quot;orderType&quot;: &quot;131168f4-15f5-102d-96e4-000c29c2a5d7&quot;,
+    &quot;careSetting&quot;: &quot;6f0c9a92-6f24-11e3-af88-005056821db0&quot;,
+    &quot;type&quot;: &quot;drugorder&quot;,
+    &quot;drug&quot;: &quot;88ebec22-c9c9-4e5a-8111-f44a70c7f2a0&quot;,
+    &quot;dosingType&quot;: &quot;org.openmrs.SimpleDosingInstructions&quot;,
+    &quot;dose&quot;: 1.0,
+    &quot;doseUnits&quot;: &quot;1513AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+    &quot;route&quot;: &quot;160240AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+    &quot;frequency&quot;: &quot;136ebdb7-e989-47cf-8ec2-4e8b2ffe0ab3&quot;,
+    &quot;quantity&quot;: 10.0,
+    &quot;quantityUnits&quot;: &quot;1513AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+    &quot;numRefills&quot;: 0,
+    &quot;action&quot;: &quot;NEW&quot;,
+    &quot;urgency&quot;: &quot;ROUTINE&quot;,
+    &quot;dateActivated&quot;: &quot;2026-12-25T11:40:57.000+0000&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/order&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;patient&quot;: &quot;536e7942-0a90-4991-aaff-ed9b44a8f1a5&quot;,
+    &quot;encounter&quot;: &quot;73d1d218-32da-4ae1-82fd-f6b9bff47584&quot;,
+    &quot;orderer&quot;: &quot;feeefffb-53e8-479c-a878-f06dadafb659&quot;,
+    &quot;orderType&quot;: &quot;131168f4-15f5-102d-96e4-000c29c2a5d7&quot;,
+    &quot;careSetting&quot;: &quot;6f0c9a92-6f24-11e3-af88-005056821db0&quot;,
+    &quot;type&quot;: &quot;drugorder&quot;,
+    &quot;drug&quot;: &quot;88ebec22-c9c9-4e5a-8111-f44a70c7f2a0&quot;,
+    &quot;dosingType&quot;: &quot;org.openmrs.SimpleDosingInstructions&quot;,
+    &quot;dose&quot;: 1.0,
+    &quot;doseUnits&quot;: &quot;1513AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+    &quot;route&quot;: &quot;160240AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+    &quot;frequency&quot;: &quot;136ebdb7-e989-47cf-8ec2-4e8b2ffe0ab3&quot;,
+    &quot;quantity&quot;: 10.0,
+    &quot;quantityUnits&quot;: &quot;1513AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+    &quot;numRefills&quot;: 0,
+    &quot;action&quot;: &quot;NEW&quot;,
+    &quot;urgency&quot;: &quot;ROUTINE&quot;,
+    &quot;dateActivated&quot;: &quot;2026-12-25T11:40:57.000+0000&quot;
+}&#39;
+    </div>
+
