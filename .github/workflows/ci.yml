@@ -1,0 +1,159 @@
+name: CI — автотесты
+
+on:
+  push:
+    branches: [ dev ]
+  pull_request:
+    branches: [ dev ]
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: Какие тесты запускать
+        type: choice
+        options: [ all, api, ui ]
+        default: all
+
+jobs:
+  build-and-analysis:
+    name: Сборка и статический анализ
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Java 21 + кэш Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Сборка проекта (без запуска тестов)
+        run: mvn -ntp -B clean test-compile -DskipTests
+
+      - name: SpotBugs
+        run: mvn -ntp -B -DskipTests com.github.spotbugs:spotbugs-maven-plugin:4.8.6.0:spotbugs
+
+      # Checkstyle: проверяет стиль кода. ModelComparator.java исключён:
+      # в нём switch с guard'ом (case X when ...), который грамматика Checkstyle
+      # не умеет парсить ни в одной версии (проверено на 3.5.0 и 3.6.0).
+      - name: Checkstyle
+        run: mvn -ntp -B -DskipTests "-Dcheckstyle.excludes=**/ModelComparator.java" org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:checkstyle
+
+      - name: PMD
+        run: mvn -ntp -B -DskipTests org.apache.maven.plugins:maven-pmd-plugin:3.25.0:pmd
+
+      - name: Сохранить отчёты анализа
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis
+          path: |
+            target/spotbugsXml.xml
+            target/checkstyle-result.xml
+            target/pmd.xml
+          retention-days: 14
+
+  api-tests:
+    name: API-тесты (OpenMRS в Docker + Allure)
+    if: github.event_name != 'workflow_dispatch' || inputs.suites == 'all' || inputs.suites == 'api'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Java 21 + кэш Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Очистить Docker-контейнеры перед запуском
+        run: docker compose -f docker-compose.ci.yml down --volumes --remove-orphans
+
+      - name: Поднять OpenMRS-бэкенд (база + бэкенд)
+        run: docker compose -f docker-compose.ci.yml up -d --wait db backend
+
+      - name: Запуск API-тестов
+        run: mvn -ntp -B clean test -Dtest="org.openmrs.testing.api.**"
+        env:
+          host: http://localhost:8080/openmrs
+
+      - name: Очистить Docker-контейнеры после тестов
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down --volumes --remove-orphans
+
+      - name: Сформировать Allure-отчёт
+        if: always()
+        run: mvn -ntp -B io.qameta.allure:allure-maven:2.12.0:report
+
+      - name: Сохранить Allure-отчёт
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-api-${{ github.run_id }}
+          path: target/site/allure-maven-plugin/
+          retention-days: 14
+
+      - name: Сохранить surefire-отчёты
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-api-${{ github.run_id }}
+          path: target/surefire-reports/
+          retention-days: 14
+
+  ui-tests:
+    name: UI-тесты (Selenoid в Docker + Allure)
+    if: github.event_name != 'workflow_dispatch' || inputs.suites == 'all' || inputs.suites == 'ui'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Java 21 + кэш Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Очистить Docker-контейнеры перед запуском
+        run: docker compose -f docker-compose.ci.yml down --volumes --remove-orphans
+
+      - name: Поднять OpenMRS (база + бэкенд + фронтенд + gateway) и Selenoid
+        run: docker compose -f docker-compose.ci.yml up -d --wait db backend frontend gateway selenoid
+
+      - name: Запуск UI-тестов
+        run: mvn -ntp -B clean test -Dtest="org.openmrs.testing.ui.**" -Dui.host=http://host.docker.internal:80
+        env:
+          host: http://localhost:8080/openmrs
+          selenoid.url: http://localhost:4444/wd/hub
+
+      - name: Сформировать Allure-отчёт
+        if: always()
+        run: mvn -ntp -B io.qameta.allure:allure-maven:2.12.0:report
+
+      - name: Сохранить Allure-отчёт
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-ui-${{ github.run_id }}
+          path: target/site/allure-maven-plugin/
+          retention-days: 14
+
+      - name: Сохранить surefire-отчёты
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-ui-${{ github.run_id }}
+          path: target/surefire-reports/
+          retention-days: 14
+
+      - name: Очистить Docker-контейнеры после тестов
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down --volumes --remove-orphans
