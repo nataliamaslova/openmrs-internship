@@ -1,0 +1,81 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/patient</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;identifiers&quot;: [
+        {
+            &quot;identifier&quot;: &quot;1000299&quot;,
+            &quot;identifierType&quot;: &quot;05a29f94-c0ed-11e2-94be-8c13b969e334&quot;,
+            &quot;location&quot;: &quot;44c3efb0-2583-4c80-a79e-1f756a03c0a1&quot;,
+            &quot;preferred&quot;: true
+        }
+    ],
+    &quot;person&quot;: {
+        &quot;gender&quot;: &quot;M&quot;,
+        &quot;birthdate&quot;: &quot;1995-09-22&quot;,
+        &quot;birthdateEstimated&quot;: false,
+        &quot;dead&quot;: false,
+        &quot;names&quot;: [
+            {
+                &quot;givenName&quot;: &quot;uchlz8C1kF&quot;,
+                &quot;middleName&quot;: &quot;EwFH&quot;,
+                &quot;familyName&quot;: &quot;HtXjGZg&quot;
+            }
+        ],
+        &quot;addresses&quot;: [
+            {
+                &quot;address1&quot;: &quot;Test street 597&quot;,
+                &quot;cityVillage&quot;: &quot;Test city oEQfRaUt&quot;,
+                &quot;country&quot;: &quot;Test country&quot;,
+                &quot;postalCode&quot;: &quot;867116&quot;
+            }
+        ]
+    }
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/patient&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;identifiers&quot;: [
+        {
+            &quot;identifier&quot;: &quot;1000299&quot;,
+            &quot;identifierType&quot;: &quot;05a29f94-c0ed-11e2-94be-8c13b969e334&quot;,
+            &quot;location&quot;: &quot;44c3efb0-2583-4c80-a79e-1f756a03c0a1&quot;,
+            &quot;preferred&quot;: true
+        }
+    ],
+    &quot;person&quot;: {
+        &quot;gender&quot;: &quot;M&quot;,
+        &quot;birthdate&quot;: &quot;1995-09-22&quot;,
+        &quot;birthdateEstimated&quot;: false,
+        &quot;dead&quot;: false,
+        &quot;names&quot;: [
+            {
+                &quot;givenName&quot;: &quot;uchlz8C1kF&quot;,
+                &quot;middleName&quot;: &quot;EwFH&quot;,
+                &quot;familyName&quot;: &quot;HtXjGZg&quot;
+            }
+        ],
+        &quot;addresses&quot;: [
+            {
+                &quot;address1&quot;: &quot;Test street 597&quot;,
+                &quot;cityVillage&quot;: &quot;Test city oEQfRaUt&quot;,
+                &quot;country&quot;: &quot;Test country&quot;,
+                &quot;postalCode&quot;: &quot;867116&quot;
+            }
+        ]
+    }
+}&#39;
+    </div>
+

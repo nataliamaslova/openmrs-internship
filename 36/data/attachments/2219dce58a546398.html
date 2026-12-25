@@ -1,0 +1,47 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/appointment</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;patientUuid&quot;: &quot;b44fb24f-dbf7-49be-85e1-09b820fe420b&quot;,
+    &quot;serviceUuid&quot;: &quot;7ba3aa21-cc56-47ca-bb4d-a60549f666c0&quot;,
+    &quot;locationUuid&quot;: null,
+    &quot;providers&quot;: [
+        
+    ],
+    &quot;appointmentKind&quot;: &quot;Scheduled&quot;,
+    &quot;status&quot;: null,
+    &quot;comments&quot;: &quot;Comments&quot;,
+    &quot;startDateTime&quot;: &quot;2026-12-25T12:58:38.152+0000&quot;,
+    &quot;endDateTime&quot;: &quot;2026-12-25T13:28:38.152+0000&quot;,
+    &quot;dateAppointmentScheduled&quot;: &quot;2026-12-25T12:58:38.421+0000&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/appointment&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;patientUuid&quot;: &quot;b44fb24f-dbf7-49be-85e1-09b820fe420b&quot;,
+    &quot;serviceUuid&quot;: &quot;7ba3aa21-cc56-47ca-bb4d-a60549f666c0&quot;,
+    &quot;locationUuid&quot;: null,
+    &quot;providers&quot;: [
+        
+    ],
+    &quot;appointmentKind&quot;: &quot;Scheduled&quot;,
+    &quot;status&quot;: null,
+    &quot;comments&quot;: &quot;Comments&quot;,
+    &quot;startDateTime&quot;: &quot;2026-12-25T12:58:38.152+0000&quot;,
+    &quot;endDateTime&quot;: &quot;2026-12-25T13:28:38.152+0000&quot;,
+    &quot;dateAppointmentScheduled&quot;: &quot;2026-12-25T12:58:38.421+0000&quot;
+}&#39;
+    </div>
+

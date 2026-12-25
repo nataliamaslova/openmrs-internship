@@ -1,0 +1,71 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/patient</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;identifiers&quot;: [
+        
+    ],
+    &quot;person&quot;: {
+        &quot;gender&quot;: &quot;M&quot;,
+        &quot;birthdate&quot;: &quot;1965-05-09&quot;,
+        &quot;birthdateEstimated&quot;: false,
+        &quot;dead&quot;: false,
+        &quot;names&quot;: [
+            {
+                &quot;givenName&quot;: &quot;PbSlbb8MKd&quot;,
+                &quot;middleName&quot;: &quot;Fx2FY&quot;,
+                &quot;familyName&quot;: &quot;Z9CpGB7&quot;
+            }
+        ],
+        &quot;addresses&quot;: [
+            {
+                &quot;address1&quot;: &quot;Test street 38&quot;,
+                &quot;cityVillage&quot;: &quot;Test city C8xn0Rd3&quot;,
+                &quot;country&quot;: &quot;Test country&quot;,
+                &quot;postalCode&quot;: &quot;877052&quot;
+            }
+        ]
+    }
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/patient&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;identifiers&quot;: [
+        
+    ],
+    &quot;person&quot;: {
+        &quot;gender&quot;: &quot;M&quot;,
+        &quot;birthdate&quot;: &quot;1965-05-09&quot;,
+        &quot;birthdateEstimated&quot;: false,
+        &quot;dead&quot;: false,
+        &quot;names&quot;: [
+            {
+                &quot;givenName&quot;: &quot;PbSlbb8MKd&quot;,
+                &quot;middleName&quot;: &quot;Fx2FY&quot;,
+                &quot;familyName&quot;: &quot;Z9CpGB7&quot;
+            }
+        ],
+        &quot;addresses&quot;: [
+            {
+                &quot;address1&quot;: &quot;Test street 38&quot;,
+                &quot;cityVillage&quot;: &quot;Test city C8xn0Rd3&quot;,
+                &quot;country&quot;: &quot;Test country&quot;,
+                &quot;postalCode&quot;: &quot;877052&quot;
+            }
+        ]
+    }
+}&#39;
+    </div>
+
