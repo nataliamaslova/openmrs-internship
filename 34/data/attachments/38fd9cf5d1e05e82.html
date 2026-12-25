@@ -1,0 +1,29 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/appointments/2d34986b-ff9a-4b9d-9b9d-d657ae6c2ffd/status-change</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;toStatus&quot;: &quot;Cancelled&quot;,
+    &quot;onDate&quot;: &quot;2026-12-25T12:05:31.053Z&quot;,
+    &quot;timeZone&quot;: &quot;UTC&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/appointments/2d34986b-ff9a-4b9d-9b9d-d657ae6c2ffd/status-change&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;toStatus&quot;: &quot;Cancelled&quot;,
+    &quot;onDate&quot;: &quot;2026-12-25T12:05:31.053Z&quot;,
+    &quot;timeZone&quot;: &quot;UTC&quot;
+}&#39;
+    </div>
+

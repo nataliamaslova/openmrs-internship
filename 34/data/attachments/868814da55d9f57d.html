@@ -1,0 +1,200 @@
+<div>Status code 201 </div>
+
+
+<h4>Body</h4>
+<div>
+    <pre class="preformated-text">
+{
+    &quot;uuid&quot;: &quot;fe870cf7-7532-4d71-8a7d-ecb2e3183fd8&quot;,
+    &quot;orderNumber&quot;: &quot;ORD-190&quot;,
+    &quot;accessionNumber&quot;: null,
+    &quot;patient&quot;: {
+        &quot;uuid&quot;: &quot;9cc41143-9083-4949-b484-b18e43c4b09a&quot;,
+        &quot;display&quot;: &quot;10002HT - Cd8n AIm qusC&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/patient/9cc41143-9083-4949-b484-b18e43c4b09a&quot;,
+                &quot;resourceAlias&quot;: &quot;patient&quot;
+            }
+        ]
+    },
+    &quot;concept&quot;: {
+        &quot;uuid&quot;: &quot;70116AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+        &quot;display&quot;: &quot;Acetaminophen&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/concept/70116AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+                &quot;resourceAlias&quot;: &quot;concept&quot;
+            }
+        ]
+    },
+    &quot;action&quot;: &quot;NEW&quot;,
+    &quot;careSetting&quot;: {
+        &quot;uuid&quot;: &quot;6f0c9a92-6f24-11e3-af88-005056821db0&quot;,
+        &quot;display&quot;: &quot;Outpatient&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/caresetting/6f0c9a92-6f24-11e3-af88-005056821db0&quot;,
+                &quot;resourceAlias&quot;: &quot;caresetting&quot;
+            }
+        ]
+    },
+    &quot;previousOrder&quot;: null,
+    &quot;dateActivated&quot;: &quot;2026-12-25T12:04:30.000+0000&quot;,
+    &quot;scheduledDate&quot;: null,
+    &quot;dateStopped&quot;: null,
+    &quot;autoExpireDate&quot;: null,
+    &quot;encounter&quot;: {
+        &quot;uuid&quot;: &quot;0fd4f7c4-c00d-40ea-9e8b-2c912aabbd48&quot;,
+        &quot;display&quot;: &quot;Visit Note 12/25/2026&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/encounter/0fd4f7c4-c00d-40ea-9e8b-2c912aabbd48&quot;,
+                &quot;resourceAlias&quot;: &quot;encounter&quot;
+            }
+        ]
+    },
+    &quot;orderer&quot;: {
+        &quot;uuid&quot;: &quot;74c5d772-0281-428e-b111-8b477520cd4a&quot;,
+        &quot;display&quot;: &quot;admin - Super User&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/provider/74c5d772-0281-428e-b111-8b477520cd4a&quot;,
+                &quot;resourceAlias&quot;: &quot;provider&quot;
+            }
+        ]
+    },
+    &quot;orderReason&quot;: null,
+    &quot;orderReasonNonCoded&quot;: null,
+    &quot;orderType&quot;: {
+        &quot;uuid&quot;: &quot;131168f4-15f5-102d-96e4-000c29c2a5d7&quot;,
+        &quot;display&quot;: &quot;Drug Order&quot;,
+        &quot;name&quot;: &quot;Drug Order&quot;,
+        &quot;javaClassName&quot;: &quot;org.openmrs.DrugOrder&quot;,
+        &quot;retired&quot;: false,
+        &quot;description&quot;: &quot;An order for a medication to be given to the patient&quot;,
+        &quot;conceptClasses&quot;: [
+            
+        ],
+        &quot;parent&quot;: null,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/ordertype/131168f4-15f5-102d-96e4-000c29c2a5d7&quot;,
+                &quot;resourceAlias&quot;: &quot;ordertype&quot;
+            },
+            {
+                &quot;rel&quot;: &quot;full&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/ordertype/131168f4-15f5-102d-96e4-000c29c2a5d7?v=full&quot;,
+                &quot;resourceAlias&quot;: &quot;ordertype&quot;
+            }
+        ],
+        &quot;resourceVersion&quot;: &quot;1.10&quot;
+    },
+    &quot;urgency&quot;: &quot;ROUTINE&quot;,
+    &quot;instructions&quot;: null,
+    &quot;commentToFulfiller&quot;: null,
+    &quot;display&quot;: &quot;(NEW) Paracetamol 100mg: 1.0 Tablet Oral Once daily&quot;,
+    &quot;drug&quot;: {
+        &quot;uuid&quot;: &quot;88ebec22-c9c9-4e5a-8111-f44a70c7f2a0&quot;,
+        &quot;display&quot;: &quot;Paracetamol 100mg&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/drug/88ebec22-c9c9-4e5a-8111-f44a70c7f2a0&quot;,
+                &quot;resourceAlias&quot;: &quot;drug&quot;
+            }
+        ]
+    },
+    &quot;dosingType&quot;: &quot;org.openmrs.SimpleDosingInstructions&quot;,
+    &quot;dose&quot;: 1.0,
+    &quot;doseUnits&quot;: {
+        &quot;uuid&quot;: &quot;1513AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+        &quot;display&quot;: &quot;Tablet&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/concept/1513AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+                &quot;resourceAlias&quot;: &quot;concept&quot;
+            }
+        ]
+    },
+    &quot;frequency&quot;: {
+        &quot;uuid&quot;: &quot;136ebdb7-e989-47cf-8ec2-4e8b2ffe0ab3&quot;,
+        &quot;display&quot;: &quot;Once daily&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/orderfrequency/136ebdb7-e989-47cf-8ec2-4e8b2ffe0ab3&quot;,
+                &quot;resourceAlias&quot;: &quot;orderfrequency&quot;
+            }
+        ]
+    },
+    &quot;asNeeded&quot;: false,
+    &quot;asNeededCondition&quot;: null,
+    &quot;quantity&quot;: 10.0,
+    &quot;quantityUnits&quot;: {
+        &quot;uuid&quot;: &quot;1513AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+        &quot;display&quot;: &quot;Tablet&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/concept/1513AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+                &quot;resourceAlias&quot;: &quot;concept&quot;
+            }
+        ]
+    },
+    &quot;numRefills&quot;: 0,
+    &quot;dosingInstructions&quot;: null,
+    &quot;duration&quot;: null,
+    &quot;durationUnits&quot;: null,
+    &quot;route&quot;: {
+        &quot;uuid&quot;: &quot;160240AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+        &quot;display&quot;: &quot;Oral&quot;,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/concept/160240AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&quot;,
+                &quot;resourceAlias&quot;: &quot;concept&quot;
+            }
+        ]
+    },
+    &quot;brandName&quot;: null,
+    &quot;dispenseAsWritten&quot;: false,
+    &quot;drugNonCoded&quot;: null,
+    &quot;links&quot;: [
+        {
+            &quot;rel&quot;: &quot;self&quot;,
+            &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/order/fe870cf7-7532-4d71-8a7d-ecb2e3183fd8&quot;,
+            &quot;resourceAlias&quot;: &quot;order&quot;
+        },
+        {
+            &quot;rel&quot;: &quot;full&quot;,
+            &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/order/fe870cf7-7532-4d71-8a7d-ecb2e3183fd8?v=full&quot;,
+            &quot;resourceAlias&quot;: &quot;order&quot;
+        }
+    ],
+    &quot;type&quot;: &quot;drugorder&quot;,
+    &quot;resourceVersion&quot;: &quot;1.10&quot;
+}    </pre>
+</div>
+
+<h4>Headers</h4>
+<div>
+        <div>Server: nginx/1.31.7</div>
+        <div>X-Content-Type-Options: nosniff</div>
+        <div>Content-Security-Policy: default-src &#39;self&#39; &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; localhost localhost:*; base-uri &#39;self&#39;; font-src &#39;self&#39;; img-src &#39;self&#39; data:; object-src &#39;self&#39; blob:; frame-src &#39;self&#39; blob: localhost localhost:*; frame-ancestors &#39;self&#39; ;</div>
+        <div>Connection: keep-alive</div>
+        <div>Set-Cookie: JSESSIONID=06F2D44A316DAAC55D8E8555AE138B41; Path=/openmrs; HttpOnly</div>
+        <div>Content-Length: 3833</div>
+        <div>X-XSS-Protection: 1; mode=block</div>
+        <div>Date: Fri, 25 Dec 2026 12:04:32 GMT</div>
+        <div>Content-Type: application/json;charset=UTF-8</div>
+</div>
+
+
