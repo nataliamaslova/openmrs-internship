@@ -7,7 +7,10 @@ import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 import org.openmrs.testing.api.requests.skeleton.Endpoint;
 import org.openmrs.testing.api.requests.skeleton.interfaces.ReferenceEndpointInterface;
+import org.openmrs.testing.common.helpers.StepLogger;
+
 import java.util.Map;
+
 import static io.restassured.RestAssured.given;
 
 public class ReferenceRequester extends HttpRequest
@@ -36,13 +39,15 @@ public class ReferenceRequester extends HttpRequest
             Map<String, ?> pathParameters,
             Map<String, ?> queryParameters
     ) {
-        return given()
-                .spec(requestSpecification)
-                .pathParams(pathParameters)
-                .queryParams(queryParameters)
-                .when()
-                .get(endpoint.getUrl())
-                .then()
-                .spec(responseSpecification);
+        return StepLogger.log("GET request to " + endpoint.getUrl(), () ->
+                given()
+                        .spec(requestSpecification)
+                        .pathParams(pathParameters)
+                        .queryParams(queryParameters)
+                        .when()
+                        .get(endpoint.getUrl())
+                        .then()
+                        .spec(responseSpecification)
+        );
     }
 }
