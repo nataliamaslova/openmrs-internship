@@ -116,18 +116,6 @@ jobs: # Этапы работы пайплайна
           publish_branch: 'gh-pages'
           publish_dir: allure-history
 
-#      # Отчёты сохраняются всегда, в том числе при упавших тестах
-#      - name: Upload test reports
-#        if: ${{ !cancelled() }}
-#        uses: actions/upload-artifact@v6
-#        with:
-#          name: test-reports
-#          path: |
-#            target/surefire-reports/
-#            target/test-timings/
-#          retention-days: 14
-#          if-no-files-found: warn
-
       # При падении — логи контейнеров, чтобы понять, что случилось со стендом
       - name: Upload UI failure reports
         if: ${{ failure() }}
