@@ -1,0 +1,115 @@
+<div>Status code 201 </div>
+
+
+<h4>Body</h4>
+<div>
+    <pre class="preformated-text">
+{
+    &quot;uuid&quot;: &quot;a281c703-c653-4b12-8ee3-e17d6f6bab56&quot;,
+    &quot;display&quot;: &quot;10004ND - FOWX 5qif DuC&quot;,
+    &quot;identifiers&quot;: [
+        {
+            &quot;uuid&quot;: &quot;17032d78-82c0-4d40-98d5-8fb799d2d185&quot;,
+            &quot;display&quot;: &quot;OpenMRS ID = 10004ND&quot;,
+            &quot;links&quot;: [
+                {
+                    &quot;rel&quot;: &quot;self&quot;,
+                    &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/patient/a281c703-c653-4b12-8ee3-e17d6f6bab56/identifier/17032d78-82c0-4d40-98d5-8fb799d2d185&quot;,
+                    &quot;resourceAlias&quot;: &quot;identifier&quot;
+                }
+            ]
+        }
+    ],
+    &quot;person&quot;: {
+        &quot;uuid&quot;: &quot;a281c703-c653-4b12-8ee3-e17d6f6bab56&quot;,
+        &quot;display&quot;: &quot;FOWX 5qif DuC&quot;,
+        &quot;gender&quot;: &quot;M&quot;,
+        &quot;age&quot;: 47,
+        &quot;birthdate&quot;: &quot;1979-06-28T00:00:00.000+0000&quot;,
+        &quot;birthdateEstimated&quot;: false,
+        &quot;dead&quot;: false,
+        &quot;deathDate&quot;: null,
+        &quot;causeOfDeath&quot;: null,
+        &quot;preferredName&quot;: {
+            &quot;uuid&quot;: &quot;f86228c6-ee09-40cb-9fdd-850c6844086d&quot;,
+            &quot;display&quot;: &quot;FOWX 5qif DuC&quot;,
+            &quot;links&quot;: [
+                {
+                    &quot;rel&quot;: &quot;self&quot;,
+                    &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/person/a281c703-c653-4b12-8ee3-e17d6f6bab56/name/f86228c6-ee09-40cb-9fdd-850c6844086d&quot;,
+                    &quot;resourceAlias&quot;: &quot;name&quot;
+                }
+            ]
+        },
+        &quot;preferredAddress&quot;: {
+            &quot;uuid&quot;: &quot;8f6b60e8-30b2-4c73-8b6a-d59b58814fde&quot;,
+            &quot;display&quot;: &quot;Test street 312&quot;,
+            &quot;links&quot;: [
+                {
+                    &quot;rel&quot;: &quot;self&quot;,
+                    &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/person/a281c703-c653-4b12-8ee3-e17d6f6bab56/address/8f6b60e8-30b2-4c73-8b6a-d59b58814fde&quot;,
+                    &quot;resourceAlias&quot;: &quot;address&quot;
+                }
+            ]
+        },
+        &quot;attributes&quot;: [
+            {
+                &quot;uuid&quot;: &quot;1314e820-b634-4091-835b-736887a6d602&quot;,
+                &quot;display&quot;: &quot;lckttbijjipdmzvcszqupyptgimmxyvggkwbde@example.com&quot;,
+                &quot;links&quot;: [
+                    {
+                        &quot;rel&quot;: &quot;self&quot;,
+                        &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/person/a281c703-c653-4b12-8ee3-e17d6f6bab56/attribute/1314e820-b634-4091-835b-736887a6d602&quot;,
+                        &quot;resourceAlias&quot;: &quot;attribute&quot;
+                    }
+                ]
+            }
+        ],
+        &quot;voided&quot;: false,
+        &quot;birthtime&quot;: null,
+        &quot;deathdateEstimated&quot;: false,
+        &quot;links&quot;: [
+            {
+                &quot;rel&quot;: &quot;self&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/person/a281c703-c653-4b12-8ee3-e17d6f6bab56&quot;,
+                &quot;resourceAlias&quot;: &quot;person&quot;
+            },
+            {
+                &quot;rel&quot;: &quot;full&quot;,
+                &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/person/a281c703-c653-4b12-8ee3-e17d6f6bab56?v=full&quot;,
+                &quot;resourceAlias&quot;: &quot;person&quot;
+            }
+        ],
+        &quot;resourceVersion&quot;: &quot;1.11&quot;
+    },
+    &quot;voided&quot;: false,
+    &quot;links&quot;: [
+        {
+            &quot;rel&quot;: &quot;self&quot;,
+            &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/patient/a281c703-c653-4b12-8ee3-e17d6f6bab56&quot;,
+            &quot;resourceAlias&quot;: &quot;patient&quot;
+        },
+        {
+            &quot;rel&quot;: &quot;full&quot;,
+            &quot;uri&quot;: &quot;http://localhost/openmrs/ws/rest/v1/patient/a281c703-c653-4b12-8ee3-e17d6f6bab56?v=full&quot;,
+            &quot;resourceAlias&quot;: &quot;patient&quot;
+        }
+    ],
+    &quot;resourceVersion&quot;: &quot;1.8&quot;
+}    </pre>
+</div>
+
+<h4>Headers</h4>
+<div>
+        <div>Server: nginx/1.31.7</div>
+        <div>X-Content-Type-Options: nosniff</div>
+        <div>Content-Security-Policy: default-src &#39;self&#39; &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; localhost localhost:*; base-uri &#39;self&#39;; font-src &#39;self&#39;; img-src &#39;self&#39; data:; object-src &#39;self&#39; blob:; frame-src &#39;self&#39; blob: localhost localhost:*; frame-ancestors &#39;self&#39; ;</div>
+        <div>Connection: keep-alive</div>
+        <div>Set-Cookie: JSESSIONID=27F1D1FE513A1B0B4F8B531E0CFBBEA4; Path=/openmrs; HttpOnly</div>
+        <div>Content-Length: 2130</div>
+        <div>X-XSS-Protection: 1; mode=block</div>
+        <div>Date: Fri, 25 Dec 2026 12:42:20 GMT</div>
+        <div>Content-Type: application/json;charset=UTF-8</div>
+</div>
+
+
