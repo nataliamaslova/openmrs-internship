@@ -578,8 +578,13 @@ public class TestEntityManager {
 
     private void safeCancelAppointment(String uuid) {
         try {
-            AppointmentResponse appointment = appointmentSteps.getAppointment(uuid);
-            if (AppointmentConstants.STATUS_COMPLETED.equals(appointment.getStatus())) {
+            String status = appointmentSteps.getAppointment(uuid).getStatus();
+            if (AppointmentConstants.STATUS_CANCELLED.equals(status)) {
+                return;
+            }
+            if (AppointmentConstants.STATUS_MISSED.equals(status)) {
+                appointmentSteps.changeAppointmentStatus(uuid, AppointmentConstants.STATUS_SCHEDULED);
+            } else if (AppointmentConstants.STATUS_COMPLETED.equals(status)) {
                 appointmentSteps.undoLastStatusChange(uuid);
             }
             appointmentSteps.cancelAppointment(uuid);
