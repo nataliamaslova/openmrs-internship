@@ -1,0 +1,53 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/appointmentService</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;name&quot;: &quot;API Test C-05 b2849d6f-4c8d-4345-bf4d-df343979f965&quot;,
+    &quot;description&quot;: &quot;Temporary service for C-05 API test&quot;,
+    &quot;specialityUuid&quot;: &quot;9f2a8cd0-32c6-4844-8df7-1ac9c4d79943&quot;,
+    &quot;locationUuid&quot;: &quot;1ce1b7d4-c865-4178-82b0-5932e51503d6&quot;,
+    &quot;durationMins&quot;: 20,
+    &quot;color&quot;: &quot;#A8DADC&quot;,
+    &quot;weeklyAvailability&quot;: [
+        {
+            &quot;dayOfWeek&quot;: &quot;MONDAY&quot;,
+            &quot;startTime&quot;: &quot;09:00:00&quot;,
+            &quot;endTime&quot;: &quot;12:00:00&quot;,
+            &quot;maxAppointmentsLimit&quot;: 5,
+            &quot;voided&quot;: false
+        }
+    ]
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/appointmentService&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;name&quot;: &quot;API Test C-05 b2849d6f-4c8d-4345-bf4d-df343979f965&quot;,
+    &quot;description&quot;: &quot;Temporary service for C-05 API test&quot;,
+    &quot;specialityUuid&quot;: &quot;9f2a8cd0-32c6-4844-8df7-1ac9c4d79943&quot;,
+    &quot;locationUuid&quot;: &quot;1ce1b7d4-c865-4178-82b0-5932e51503d6&quot;,
+    &quot;durationMins&quot;: 20,
+    &quot;color&quot;: &quot;#A8DADC&quot;,
+    &quot;weeklyAvailability&quot;: [
+        {
+            &quot;dayOfWeek&quot;: &quot;MONDAY&quot;,
+            &quot;startTime&quot;: &quot;09:00:00&quot;,
+            &quot;endTime&quot;: &quot;12:00:00&quot;,
+            &quot;maxAppointmentsLimit&quot;: 5,
+            &quot;voided&quot;: false
+        }
+    ]
+}&#39;
+    </div>
+

@@ -1,0 +1,47 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/appointment</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;patientUuid&quot;: &quot;e658198f-2d94-409f-afff-0c136528e073&quot;,
+    &quot;serviceUuid&quot;: &quot;7ba3aa21-cc56-47ca-bb4d-a60549f666c0&quot;,
+    &quot;locationUuid&quot;: &quot;1ce1b7d4-c865-4178-82b0-5932e51503d6&quot;,
+    &quot;providers&quot;: [
+        
+    ],
+    &quot;appointmentKind&quot;: &quot;Scheduled&quot;,
+    &quot;status&quot;: null,
+    &quot;comments&quot;: &quot;C-11. Назначение встречи архивному пациенту — отказ&quot;,
+    &quot;startDateTime&quot;: &quot;2026-12-26T10:00:00.000+0000&quot;,
+    &quot;endDateTime&quot;: &quot;2026-12-26T10:30:00.000+0000&quot;,
+    &quot;dateAppointmentScheduled&quot;: &quot;2026-12-25T15:56:44.528+0000&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/appointment&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;patientUuid&quot;: &quot;e658198f-2d94-409f-afff-0c136528e073&quot;,
+    &quot;serviceUuid&quot;: &quot;7ba3aa21-cc56-47ca-bb4d-a60549f666c0&quot;,
+    &quot;locationUuid&quot;: &quot;1ce1b7d4-c865-4178-82b0-5932e51503d6&quot;,
+    &quot;providers&quot;: [
+        
+    ],
+    &quot;appointmentKind&quot;: &quot;Scheduled&quot;,
+    &quot;status&quot;: null,
+    &quot;comments&quot;: &quot;C-11. Назначение встречи архивному пациенту — отказ&quot;,
+    &quot;startDateTime&quot;: &quot;2026-12-26T10:00:00.000+0000&quot;,
+    &quot;endDateTime&quot;: &quot;2026-12-26T10:30:00.000+0000&quot;,
+    &quot;dateAppointmentScheduled&quot;: &quot;2026-12-25T15:56:44.528+0000&quot;
+}&#39;
+    </div>
+

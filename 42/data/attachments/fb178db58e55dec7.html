@@ -1,0 +1,35 @@
+<div>POST to http://localhost:80/openmrs/ws/rest/v1/visit</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;patient&quot;: &quot;23583158-e495-42cf-9400-4eeb3b991de1&quot;,
+    &quot;visitType&quot;: &quot;7b0f5697-27e3-40c4-8bae-f4049abfb4ed&quot;,
+    &quot;startDatetime&quot;: null,
+    &quot;location&quot;: null,
+    &quot;indication&quot;: null,
+    &quot;encounters&quot;: null
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:80/openmrs/ws/rest/v1/visit&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;patient&quot;: &quot;23583158-e495-42cf-9400-4eeb3b991de1&quot;,
+    &quot;visitType&quot;: &quot;7b0f5697-27e3-40c4-8bae-f4049abfb4ed&quot;,
+    &quot;startDatetime&quot;: null,
+    &quot;location&quot;: null,
+    &quot;indication&quot;: null,
+    &quot;encounters&quot;: null
+}&#39;
+    </div>
+
