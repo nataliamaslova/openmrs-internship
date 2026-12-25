@@ -98,14 +98,24 @@
         <dependency>
             <groupId>io.qameta.allure</groupId>
             <artifactId>allure-jupiter</artifactId>
-            <scope>test</scope>
         </dependency>
 
         <!-- слушатель для Selenide: шаги + скриншоты при падении -->
         <dependency>
             <groupId>io.qameta.allure</groupId>
             <artifactId>allure-selenide</artifactId>
-            <scope>test</scope>
+        </dependency>
+
+        <!-- Для API тестов с RestAssured -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-rest-assured</artifactId>
+        </dependency>
+
+        <!-- Для улучшения отображения assertThat -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-assertj</artifactId>
         </dependency>
 
         <dependency>
