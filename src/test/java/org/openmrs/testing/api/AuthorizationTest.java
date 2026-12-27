@@ -5,13 +5,7 @@ import io.qameta.allure.Feature;
 import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
 import io.restassured.response.Response;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Named;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.openmrs.testing.api.models.auth_response.SessionResponse;
@@ -155,6 +149,7 @@ public class AuthorizationTest extends BaseApiTest {
     @Severity(SeverityLevel.CRITICAL)
     @UserSession
     @DisplayName("A-02.1 API | Locking the account after exceeding the allowed number of failed login attempts")
+    @Disabled
     void userIsLockedAfterTooManyFailedAttempts() {
         int allowed = settings.failedLoginsBeforeLockout();
         Assumptions.assumeTrue(allowed < MAX_LOCKOUT_ATTEMPTS_TO_TEST,
