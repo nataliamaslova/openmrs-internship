@@ -35,6 +35,13 @@ public class Config {
 
 
     public static String getProperty(String key) {
+        // 1. Сначала переменная окружения (CI, Docker)
+        String envValue = System.getenv(key);
+        if (envValue != null) {
+            return envValue;
+        }
+        // 2. Затем системное свойство (-Dключ=значение при запуске Maven)
+        // 3. Затем значение из config.properties / config.local.properties
         return System.getProperty(key, INSTANCE.properties.getProperty(key));
     }
 

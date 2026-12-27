@@ -6,9 +6,8 @@
         "image": "selenoid/vnc:chrome_128.0",
         "port": "4444",
         "path": "/",
-        "tmpfs": {
-          "/tmp": "size=512m"
-        }
+        "shmSize": 1073741824,
+        "hosts": ["host.docker.internal:host-gateway"]
       }
     }
   }
